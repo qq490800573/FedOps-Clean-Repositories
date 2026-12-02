@@ -1,0 +1,6 @@
+# Android Conversion extension for Main Studio.
+# Does not replace the original Python FL environment.
+services:
+  studio-api-dev:
+    environment:
+      FEDOPS_DEVICE_CONVERTER_PYTHON: /workspace/.fedops-studio/android-converter/.venv/bin/python

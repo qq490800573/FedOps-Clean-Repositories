@@ -1,0 +1,81 @@
+# fedops-web-home 롤백용: /fedops 기준 경로 전환 이전 상태 (2026-09-28 live)
+#
+# 이미지 588119e… 는 도메인 루트(/)에서 서빙하고 Console 링크가 /fedops/task 를 가리킨다.
+# https-ingress.rollback.yaml 과 짝으로 적용한다.
+#
+# 적용: kubectl apply -f deployments/fedops-web-home.rollback.yaml
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: fedops-web-home
+  namespace: fedops
+spec:
+  replicas: 1
+  strategy:
+    type: RollingUpdate
+    rollingUpdate:
+      maxUnavailable: 0
+      maxSurge: 1
+  selector:
+    matchLabels:
+      app: fedops-web-home
+  template:
+    metadata:
+      labels:
+        app: fedops-web-home
+    spec:
+      imagePullSecrets:
+        - name: harbor-pull-secret
+      containers:
+        - name: nginx
+          image: ccl.gachon.ac.kr:40014/fedops1/fedops-web:588119ea33a860a6bfd7aa13ab56be82888ce15a
+          imagePullPolicy: IfNotPresent
+          ports:
+            - containerPort: 8010
+          env:
+            # 링크 주소는 이미지가 아니라 여기서 정한다(docker/runtime-config.sh → /runtime-config.js)
+            - name: FEDOPS_CONSOLE_URL
+              value: https://ccl.gachon.ac.kr/fedops/task
+            - name: FEDOPS_REGISTRY_URL
+              value: https://ccl.gachon.ac.kr/fedops/registry
+          readinessProbe:
+            httpGet:
+              path: /healthz
+              port: 8010
+            periodSeconds: 5
+          livenessProbe:
+            httpGet:
+              path: /healthz
+              port: 8010
+            periodSeconds: 30
+          resources:
+            requests:
+              cpu: 10m
+              memory: 32Mi
+            limits:
+              memory: 128Mi
+---
+apiVersion: v1
+kind: Service
+metadata:
+  name: fedops-web-home-service
+  namespace: fedops
+spec:
+  type: ClusterIP
+  selector:
+    app: fedops-web-home
+  ports:
+    - protocol: TCP
+      port: 80
+      targetPort: 8010
+---
+# https-ingress는 ingress-nginx 네임스페이스에 있어 같은 네임스페이스의 Service만 가리킬 수 있다.
+# 기존 headless-to-fedops-web-* 와 같은 ExternalName 방식으로 연결한다.
+apiVersion: v1
+kind: Service
+metadata:
+  name: headless-to-fedops-web-home-service
+  namespace: ingress-nginx
+spec:
+  type: ExternalName
+  externalName: fedops-web-home-service.fedops.svc.cluster.local

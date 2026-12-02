@@ -1,0 +1,37 @@
+apiVersion: networking.istio.io/v1alpha3
+kind: VirtualService
+metadata:
+  name: fedops-manager-http-recovery
+  namespace: fedops
+  labels:
+    app.kubernetes.io/part-of: fedops
+    fedops.io/recovery-phase: p-fit-26
+spec:
+  hosts:
+    - host.docker.internal
+    - 127.0.0.1
+  gateways:
+    - fedops/fedops-gateway
+  http:
+    - name: main-manager
+      match:
+        - uri:
+            prefix: /fedops/services/manager/
+        - uri:
+            exact: /fedops/services/manager
+      rewrite:
+        uri: /
+      route:
+        - destination:
+            host: server-manager-service.fedops.svc.cluster.local
+            port:
+              number: 8000
+    - name: legacy-flse-compatibility
+      match:
+        - uri:
+            prefix: /FLSe/
+      route:
+        - destination:
+            host: server-manager-service.fedops.svc.cluster.local
+            port:
+              number: 8000

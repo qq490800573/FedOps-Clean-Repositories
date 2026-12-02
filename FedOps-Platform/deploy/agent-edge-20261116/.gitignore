@@ -1,0 +1,5 @@
+*.log
+*.apk
+*-before.json
+*-after.json
+backend/src/

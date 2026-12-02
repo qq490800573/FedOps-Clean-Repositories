@@ -1,0 +1,26 @@
+{
+  "taskVersion": 1,
+  "enabled": true,
+  "taskId": "cclweightfl",
+  "runtime": "onnxruntime_training",
+  "label": {
+    "expression": "next(weight_records.value)",
+    "transform": "identity"
+  },
+  "training": {
+    "featureInput": "input",
+    "labelInput": "target",
+    "predictionOutput": "output",
+    "labelShape": [1, 1],
+    "loss": "mse",
+    "optimizer": "adamw",
+    "learningRate": 0.001,
+    "epochs": 3
+  },
+  "artifacts": {
+    "trainingModel": "training_model.onnx",
+    "evaluationModel": "eval_model.onnx",
+    "optimizerModel": "optimizer_model.onnx",
+    "checkpoint": "checkpoint"
+  }
+}

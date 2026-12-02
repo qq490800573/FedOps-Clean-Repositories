@@ -1,0 +1,16 @@
+.git
+.venv
+.workspace
+.runtime
+.release
+node_modules
+apps/studio-web/dist
+**/__pycache__
+**/*.py[cod]
+.DS_Store
+.env
+.env.*
+**/.env
+**/.env.*
+**/*.pem
+**/*.key

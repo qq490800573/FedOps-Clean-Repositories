@@ -1,0 +1,12 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <color name="black">#FF000000</color>
+    <color name="app_background">#121212</color>
+    <color name="frame_layout_background">#1E1E1E</color>
+    <color name="edittext_bg">#252525</color>
+    <color name="text_primary">#FFFFFF</color>
+    <color name="text_secondary">#AAAAAA</color>
+    <color name="text_hint">#CCCCCC</color>
+    <color name="result_background">#2A2A2A</color>
+    <color name="white">#FFFFFFFF</color>
+</resources>

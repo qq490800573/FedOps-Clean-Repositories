@@ -1,0 +1,89 @@
+# ccl.gachon.ac.kr 경로: /fedops/* → FedOps 1.3 홈페이지, /fedops/console/* → FedOps-Web(Console)
+#
+# 도메인 루트(/)와 이전 루트 경로는 홈페이지 nginx가 /fedops/... 로 302 리다이렉트한다.
+# 이전 Console 주소(/fedops/task, /fedops/registry, /fedops/login …)도 홈페이지 nginx가
+# /fedops/console/... 로 302 리다이렉트한다(nginx.conf).
+#
+# 변경점(2026-09-28 live, generation 36 대비)
+#   /fedops      frontend → headless-to-fedops-web-home-service
+#   /fedops/console, /socket.io, /ws, /fedops/api, /backend  변경 없음
+#
+# 별도 Ingress(fedops-artifact-upload-ingress, fedops-validation-upload-ingress,
+# argo-workflow-ui-ingress)는 더 긴/Exact 경로라 그대로 우선한다. 수정하지 않는다.
+#
+# 적용 순서·확인·롤백은 README.md 참고. 되돌리기: kubectl apply -f deployments/https-ingress.rollback.yaml
+apiVersion: networking.k8s.io/v1
+kind: Ingress
+metadata:
+  name: https-ingress
+  namespace: ingress-nginx
+  annotations:
+    cert-manager.io/cluster-issuer: letsencrypt-prod
+    kubernetes.io/ingress.class: nginx
+    kubernetes.io/tls-acme: 'true'
+    nginx.ingress.kubernetes.io/enable-websocket: 'false'
+    nginx.ingress.kubernetes.io/ssl-redirect: 'true'
+spec:
+  ingressClassName: nginx
+  tls:
+    - hosts:
+        - ccl.gachon.ac.kr
+      secretName: letsencrypt-prod
+  rules:
+    - host: ccl.gachon.ac.kr
+      http:
+        paths:
+          # FedOps 1.3 홈페이지 — 루트는 nginx가 /fedops/ 로 리다이렉트
+          - path: /
+            pathType: Prefix
+            backend:
+              service:
+                name: headless-to-fedops-web-home-service
+                port:
+                  number: 80
+          - path: /fedops
+            pathType: Prefix
+            backend:
+              service:
+                name: headless-to-fedops-web-home-service
+                port:
+                  number: 80
+          # FedOps-Web Console
+          - path: /fedops/console
+            pathType: Prefix
+            backend:
+              service:
+                name: headless-to-fedops-web-frontend-service
+                port:
+                  number: 80
+          # ingress-nginx는 '.'이 든 경로를 Prefix로 받지 않는다(v1.10 경고, v1.12부터 거부).
+          # ImplementationSpecific은 ingress-nginx에서 prefix 매칭으로 동작한다.
+          - path: /socket.io
+            pathType: ImplementationSpecific
+            backend:
+              service:
+                name: headless-to-fedops-web-frontend-service
+                port:
+                  number: 80
+          - path: /ws
+            pathType: Exact
+            backend:
+              service:
+                name: headless-to-fedops-web-frontend-service
+                port:
+                  number: 80
+          # FedOps-Web backend
+          - path: /fedops/api
+            pathType: Prefix
+            backend:
+              service:
+                name: headless-to-fedops-web-backend-service
+                port:
+                  number: 4000
+          - path: /backend
+            pathType: Prefix
+            backend:
+              service:
+                name: headless-to-fedops-web-backend-service
+                port:
+                  number: 4000

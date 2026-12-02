@@ -1,0 +1,10 @@
+{
+  "files": [
+    "SBA/docs/FEDOPS_SBA_P0_DELIVERY.md",
+    "SBA/docs/FEDOPS_SBA_P1_DEVICE_STATUS.md",
+    "SBA/docs/candidates/device-registration-v1.openapi.yaml",
+    "SBA/docs/delivery-v2-integration/DELIVERY.md",
+    "SBA/docs/delivery-v2-integration/END-TO-END.md"
+  ],
+  "policy": "Retained locally; generated evidence/snapshots, unrelated drafts, raw data, private keys, or backup artifacts are not part of this source publication."
+}

@@ -1,0 +1,80 @@
+{
+  "schemaVersion": 3,
+  "gates": {
+    "G0": {
+      "status": "PASS",
+      "versions": {
+        "global-v26": "adf4cef991bea1693f92f5e4042a14ac9d962bd1d5ac481f6c8249ae25abb088"
+      }
+    },
+    "G1": {
+      "status": "PASS",
+      "tensorCount": 14,
+      "fingerprint": "37d308896eb142a90235bf28ec73bf967e7a726d99cb4bcadadce658780ddb05"
+    },
+    "G2": {
+      "status": "PASS",
+      "versions": {
+        "global-v26": {
+          "maxAbsError": 2.86102294921875e-06,
+          "meanAbsError": 1.5974044345057337e-06,
+          "sourceSha256": "adf4cef991bea1693f92f5e4042a14ac9d962bd1d5ac481f6c8249ae25abb088"
+        }
+      },
+      "distinctSourceHashes": false,
+      "switchingDemonstrated": false
+    },
+    "G3": {
+      "status": "PASS",
+      "testOnly": true,
+      "loss": 2.7202250957489014,
+      "updatedTensorCount": 12,
+      "updatedNames": [
+        "features.1.bias",
+        "features.4.weight",
+        "features.5.weight",
+        "features.5.bias",
+        "features.8.weight",
+        "features.9.weight",
+        "features.9.bias",
+        "features.12.weight",
+        "features.13.weight",
+        "features.13.bias",
+        "classifier.1.weight",
+        "classifier.1.bias"
+      ],
+      "tensorCount": 14,
+      "sampleWeights": [
+        3,
+        5
+      ],
+      "flowerWireVerified": false,
+      "androidVerified": false
+    },
+    "G4": {
+      "status": "SKIPPED",
+      "reason": "MAKE_ORT_TRAINING_ARTIFACTS=False"
+    },
+    "G5": {
+      "status": "SKIPPED",
+      "reason": "RUN_ORT_TRAINING_SMOKE=False"
+    },
+    "G6": {
+      "status": "NOT_TESTED",
+      "reason": "Requires Android real Flower round + Server aggregation evidence"
+    }
+  },
+  "environment": {
+    "python": "3.11.15",
+    "torch": "2.13.0+cu130",
+    "onnx": "1.23.0",
+    "onnxruntime": "1.30.0"
+  },
+  "dynamicTemplateSha256": "03a1db3d3a92b515320f8460f82a257f23eaf175170e7e3f8d2cd65ed2a72a27",
+  "notes": [
+    "15-input dynamic inference is NOT the legacy 1-input Release-v4 model.",
+    "G3 uses test-only optimizer/loss; not FedOps baseline training.py.",
+    "One checkpoint does not demonstrate switching between distinct historical weights.",
+    "No claim of FL training via ORT unless a true device round is observed."
+  ]
+}

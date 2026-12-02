@@ -1,0 +1,192 @@
+openapi: 3.1.0
+info:
+  title: FedOps Device Registration candidate — NOT IMPLEMENTED OR DEPLOYED
+  version: 0.0.1-draft
+  description: |
+    Isolated proposal only. No current Android adapter calls these routes.
+    Backend review, implementation, permission tests and manual deployment approval
+    are required. Registration and declared capabilities NEVER certify execution.
+    Account identity is derived exclusively from the existing authenticated session.
+    HTTPS is required outside explicitly trusted local debug deployments.
+security:
+  - FedOpsSession: []
+paths:
+  /fedops/api/device-registration/v1/capabilities:
+    get:
+      summary: Proposed authenticated contract discovery (not an existing endpoint)
+      responses:
+        '200':
+          description: Stable serverInstanceId and supported registration/presence versions
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [schemaVersion, serverInstanceId, registrationSupported, presenceSupported]
+                properties:
+                  schemaVersion: {const: '1.0.0'}
+                  serverInstanceId: {type: string, minLength: 1}
+                  registrationSupported: {const: true}
+                  presenceSupported: {type: boolean}
+        '401': {$ref: '#/components/responses/Unauthorized'}
+        '404': {description: Unsupported contract; do not fall back to legacy FL registration}
+  /fedops/api/device-registration/v1/challenges:
+    post:
+      summary: Proposed account-, installation-, key- and server-bound one-use challenge
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              additionalProperties: false
+              required: [installationId, publicKeySpki, purpose]
+              properties:
+                purpose: {enum: [register, presence]}
+                installationId: {type: string, format: uuid}
+                publicKeySpki: {type: string, contentEncoding: base64}
+      responses:
+        '201':
+          description: Nonce expires within 60 seconds; binds account, installation, key, serverInstanceId and operation purpose
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [challengeId, nonce, expiresAt, serverInstanceId]
+                properties:
+                  challengeId: {type: string}
+                  nonce: {type: string}
+                  expiresAt: {type: string, format: date-time}
+                  serverInstanceId: {type: string}
+        '401': {$ref: '#/components/responses/Unauthorized'}
+        '403': {description: Account registration policy denies this operation}
+  /fedops/api/device-registration/v1/installations/{installationId}:
+    parameters:
+      - in: path
+        name: installationId
+        required: true
+        schema: {type: string, format: uuid}
+    get:
+      summary: Proposed read of the current account's installation registration
+      responses:
+        '200':
+          description: Registration of this installation under the current account and server
+          content:
+            application/json:
+              schema: {$ref: '#/components/schemas/Registration'}
+        '401': {$ref: '#/components/responses/Unauthorized'}
+        '403': {description: Not authorized to read this registration}
+        '404': {description: No registration or unsupported contract; discovery disambiguates}
+    put:
+      parameters:
+        - in: header
+          name: Idempotency-Key
+          required: true
+          schema: {type: string, minLength: 16, maxLength: 128}
+      summary: Proposed idempotent registration/upsert, independent of Task and transport
+      description: |
+        Unique identity is (serverInstanceId, authenticated accountId, installationId).
+        Sign a canonical server-defined, expiring nonce with an Android Keystore P-256 key.
+        Existing key binding cannot be replaced by a new public key merely by knowing
+        installationId. A UUID or Android ID alone never authenticates a device.
+        Identical repeated registrations return the existing deviceId, not another row.
+        Bind the idempotency key to account, server, operation and request digest.
+        Cache only an already-validated result for an exact retry, so a consumed nonce
+        cannot create a second registration. Conflicting body/key reuse returns 409.
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              additionalProperties: false
+              required: [challengeId, signature, publicKeySpki, declaredCapabilities]
+              properties:
+                challengeId: {type: string}
+                signature: {type: string, contentEncoding: base64}
+                publicKeySpki: {type: string, contentEncoding: base64}
+                declaredCapabilities:
+                  type: object
+                  additionalProperties: false
+                  required: [platform, androidApiLevel, abis]
+                  properties:
+                    platform: {const: android}
+                    androidApiLevel: {type: integer, minimum: 30}
+                    abis: {type: array, items: {type: string}, uniqueItems: true}
+                    ortVersion: {type: [string, 'null']}
+                    inferenceAdapterAvailable: {type: boolean}
+                    trainingLibraryAvailable: {type: boolean}
+      responses:
+        '200':
+          description: Existing registration reused; no certification or task permission granted
+          content:
+            application/json:
+              schema: {$ref: '#/components/schemas/Registration'}
+        '201':
+          description: First registration, bound to this authenticated account and installation key
+          content:
+            application/json:
+              schema: {$ref: '#/components/schemas/Registration'}
+        '401': {$ref: '#/components/responses/Unauthorized'}
+        '403': {description: Account policy or signature/challenge verification failed}
+        '409': {description: Existing key conflict; explicit administrative recovery required}
+  /fedops/api/device-registration/v1/installations/{installationId}/presence:
+    parameters:
+      - in: path
+        name: installationId
+        required: true
+        schema: {type: string, format: uuid}
+    post:
+      summary: Optional proposed authenticated foreground lease renewal
+      description: |
+        Requires the registration-bound key proof and current session. No arbitrary
+        client online flag or timestamp is accepted. Server records receipt time,
+        derives online/offline and expiry, and invalidates session leases on logout
+        or session revocation. This is a proposal, not an existing heartbeat API.
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              additionalProperties: false
+              required: [challengeId, signature]
+              properties:
+                challengeId: {type: string}
+                signature: {type: string, contentEncoding: base64}
+      responses:
+        '200':
+          description: Server-issued lease with a maximum 90 second lifetime
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [state, lastSeenAt, expiresAt, serverTime]
+                properties:
+                  state: {enum: [online, offline]}
+                  lastSeenAt: {type: string, format: date-time}
+                  expiresAt: {type: string, format: date-time}
+                  serverTime: {type: string, format: date-time}
+        '401': {$ref: '#/components/responses/Unauthorized'}
+        '403': {description: Device key or session binding not authorized}
+        '404': {description: Registration or Presence feature unavailable}
+components:
+  securitySchemes:
+    FedOpsSession:
+      type: apiKey
+      in: cookie
+      name: access_token
+      description: Use the existing authenticated FedOps session; confirm deployed cookie name before implementation
+  responses:
+    Unauthorized: {description: Authentication required or session expired}
+  schemas:
+    Registration:
+      type: object
+      additionalProperties: false
+      required: [deviceId, serverInstanceId, installationId, registeredAt, status, executionCertification]
+      properties:
+        deviceId: {type: string, description: Server-issued public record ID, not a bearer credential}
+        serverInstanceId: {type: string}
+        installationId: {type: string, format: uuid}
+        registeredAt: {type: string, format: date-time}
+        status: {const: registered}
+        executionCertification: {const: not-established}

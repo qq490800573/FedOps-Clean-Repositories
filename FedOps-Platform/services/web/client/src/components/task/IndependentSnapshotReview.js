@@ -1,0 +1,10 @@
+import React,{useState,useEffect,useCallback} from 'react';
+import {Box,Button,Typography,Alert} from '@mui/material';
+import client from '../../lib/api/client';
+// Kept filename for route/import compatibility. Historical independent audits are read-only.
+export default function IndependentSnapshotReview({taskId}){
+ const [data,setData]=useState(null),[error,setError]=useState('');
+ const load=useCallback(async()=>{try{setError('');const r=await client.get(`/fedops/api/task-releases/tasks/${encodeURIComponent(taskId)}/snapshot-reviews`);if(r.data.reviewPolicy!=='OWNER_MANAGED')throw Error('ARTIFACT_REVIEW_POLICY_MISMATCH');setData(r.data);}catch(e){setError(e.response?.data?.detail||e.response?.data?.code||e.message||'ARTIFACT_REVIEW_STATUS_UNAVAILABLE');}},[taskId]);
+ useEffect(()=>{setData(null);load();},[load]);
+ return <Box sx={{mt:2}}><Typography variant="h6">Artifact Review &amp; Publication Status</Typography><Button onClick={load}>Refresh Artifact Review Status</Button>{error&&<Alert severity="error">{String(error)}</Alert>}{data&&<><Typography>Policy: {data.reviewPolicy} · Current Task Owner: {data.ownerIdentity||'See Task ownership'}</Typography><Alert severity="info">{data.nextAction} Device downloads still require separate Main Owner approval.</Alert>{!data.items.length&&<Typography>No verified Snapshot is available for the current Published Source. Owner: inspect Studio Run Output.</Typography>}{data.items.map(row=><Box key={row.runId} sx={{p:1,border:'1px solid',borderColor:'divider'}}><Typography>Release: {row.releaseId} · Owner Review: {row.status} · Artifact: {row.publicationStatus}</Typography><Typography sx={{overflowWrap:'anywhere'}}>Run: {row.runId}<br/>Snapshot: {row.snapshotDigest}<br/>Source: {row.sourceDigest}</Typography>{row.ownerReview&&<Typography>Approver: {row.ownerReview.reviewerIdentity} · {row.ownerReview.timestamp} · {row.ownerReview.decision} · {row.ownerReview.reviewType}</Typography>}{row.history?.length>0&&<details><summary>Independent Review History — read-only</summary><pre style={{whiteSpace:'pre-wrap'}}>{JSON.stringify(row.history,null,2)}</pre></details>}</Box>)}</>}</Box>;
+}

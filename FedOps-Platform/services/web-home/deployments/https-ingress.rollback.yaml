@@ -1,0 +1,82 @@
+# https-ingress 롤백용: /fedops 기준 경로 전환 이전 상태 (2026-09-28 live, generation 36)
+#
+# 홈페이지가 도메인 루트(/)에, Console이 /fedops/* 에 있던 상태다.
+# 되돌릴 때는 이 파일과 함께 fedops-web-home.rollback.yaml(이미지 588119e…)을 적용하고,
+# FedOps-Web main의 Console 경로 변경을 revert해 프론트엔드를 재시작한다(README.md "롤백").
+#
+# 적용: kubectl apply -f deployments/https-ingress.rollback.yaml
+apiVersion: networking.k8s.io/v1
+kind: Ingress
+metadata:
+  name: https-ingress
+  namespace: ingress-nginx
+  annotations:
+    cert-manager.io/cluster-issuer: letsencrypt-prod
+    kubernetes.io/ingress.class: nginx
+    kubernetes.io/tls-acme: 'true'
+    nginx.ingress.kubernetes.io/enable-websocket: 'false'
+    nginx.ingress.kubernetes.io/ssl-redirect: 'true'
+spec:
+  ingressClassName: nginx
+  tls:
+    - hosts:
+        - ccl.gachon.ac.kr
+      secretName: letsencrypt-prod
+  rules:
+    - host: ccl.gachon.ac.kr
+      http:
+        paths:
+          # FedOps 1.3 홈페이지 (Docs·Blog·News 리다이렉트 포함)
+          - path: /
+            pathType: Prefix
+            backend:
+              service:
+                name: headless-to-fedops-web-home-service
+                port:
+                  number: 80
+          # FedOps-Web Console
+          - path: /fedops
+            pathType: Prefix
+            backend:
+              service:
+                name: headless-to-fedops-web-frontend-service
+                port:
+                  number: 80
+          - path: /fedops/console
+            pathType: Prefix
+            backend:
+              service:
+                name: headless-to-fedops-web-frontend-service
+                port:
+                  number: 80
+          # ingress-nginx는 '.'이 든 경로를 Prefix로 받지 않는다(v1.10 경고, v1.12부터 거부).
+          # ImplementationSpecific은 ingress-nginx에서 prefix 매칭으로 동작한다.
+          - path: /socket.io
+            pathType: ImplementationSpecific
+            backend:
+              service:
+                name: headless-to-fedops-web-frontend-service
+                port:
+                  number: 80
+          - path: /ws
+            pathType: Exact
+            backend:
+              service:
+                name: headless-to-fedops-web-frontend-service
+                port:
+                  number: 80
+          # FedOps-Web backend
+          - path: /fedops/api
+            pathType: Prefix
+            backend:
+              service:
+                name: headless-to-fedops-web-backend-service
+                port:
+                  number: 4000
+          - path: /backend
+            pathType: Prefix
+            backend:
+              service:
+                name: headless-to-fedops-web-backend-service
+                port:
+                  number: 4000

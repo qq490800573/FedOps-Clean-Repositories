@@ -1,0 +1,44 @@
+import test from 'node:test';import assert from 'node:assert/strict';
+import Koa from 'koa';import Router from 'koa-router';
+import routes from '../src/api/taskReleases/index.js';
+import Task from '../src/models/task.js';import Participant from '../src/models/task_participant.js';
+import Release from '../src/models/task_release.js';import Sets from '../src/models/platform_artifact_set.js';
+import Model from '../src/models/model_version.js';
+import {buildDefaultTaskRuntimeContract} from '../src/lib/taskRuntimeContract.js';
+import {publishedModelMetadata} from '../src/services/publishedModelMetadata.js';
+import {serverManifest} from './fixtures/server-artifact-sample.mjs';import {manifestDigest} from '../src/services/platformArtifactSets.js';
+test('model metadata rejects unpublished/withdrawn and reports actual graph roles',()=>{
+ const m=serverManifest(),s=m.provenance.source;
+ const release={releaseId:s.releaseId,revision:s.revision,status:'deprecated',publishedAt:new Date('2026-01-01'),modelVersionId:m.modelVersionId,bundleSha256:s.sourceReleaseBundleSha256,manifestSha256:s.sourceReleaseManifestSha256};
+ const set={manifest:m,status:'published',artifactSetId:m.artifactSetId,manifestSha256:manifestDigest(m),modelVersionId:m.modelVersionId};
+ const item=publishedModelMetadata(release,[set]);assert.equal(item.artifacts[0].trainingFilesPresent,true);
+ assert.equal(publishedModelMetadata(release,[]).availability,'WAITING_OWNER_ARTIFACT_PUBLICATION');
+ for(const status of ['ready','candidate','withdrawn'])assert.throws(()=>publishedModelMetadata({...release,status},[set]));
+ assert.throws(()=>publishedModelMetadata({...release,withdrawnAt:new Date()},[set]));
+ assert.equal(publishedModelMetadata({...release,modelVersionId:'0'.repeat(24)},[set]).artifacts.length,0);
+});
+test('actual Android catalog route allows Owner/Approved, denies other identities, and never upgrades historical identity',async t=>{
+ const taskId='a'.repeat(24),owner='1'.repeat(24),actor='2'.repeat(24);let approved=true;
+ const task={_id:taskId,ownerId:owner,visibility:'private',registryStatus:'published',currentPublishedReleaseId:'release-new',runtimeContract:buildDefaultTaskRuntimeContract({version:'0.19.1'})};
+ const history=[{taskId,releaseId:'release-new',revision:2,status:'published',publishedAt:new Date('2026-01-02'),modelVersionId:'b'.repeat(24)}, {taskId,releaseId:'release-old',revision:1,status:'deprecated',publishedAt:new Date('2026-01-01'),modelVersionId:'c'.repeat(24)}];
+ t.mock.method(Task,'findById',async id=>id===taskId?task:null);
+ t.mock.method(Participant,'exists',async q=>!q.reviewedBy&&approved&&String(q.userId)===actor?{_id:'membership'}:null);
+ t.mock.method(Participant,'findOne',q=>({select:()=>({lean:async()=>approved&&String(q.userId)===actor?{status:'approved'}:null})}));
+ t.mock.method(Release,'find',q=>{assert.deepEqual(q.status,{$in:['published','deprecated']});assert.equal(q.withdrawnAt,null);return{sort:()=>({lean:async()=>history})}});
+ t.mock.method(Sets,'find',()=>({lean:async()=>[]}));
+ t.mock.method(Release,'findOne',async q=>{assert.equal(q.withdrawnAt,null);return history.find(r=>r.releaseId===q.releaseId)?{...history.find(r=>r.releaseId===q.releaseId),files:[]}:null});
+ t.mock.method(Model,'findById',()=>({lean:async()=>null}));
+ const app=new Koa();app.silent=true;app.use(async(ctx,next)=>{const id=ctx.get('X-Isolated-Actor');if(id)ctx.state.user={_id:id};await next()});
+ const router=new Router();router.use('/fedops/api/task-releases',routes.routes(),routes.allowedMethods());app.use(router.routes()).use(router.allowedMethods());
+ const server=app.listen(0,'127.0.0.1');await new Promise(r=>server.once('listening',r));t.after(()=>new Promise(r=>server.close(r)));
+ const url=`http://127.0.0.1:${server.address().port}/fedops/api/task-releases/tasks/${taskId}/releases?view=android`;
+ const get=id=>fetch(url,{headers:id?{'X-Isolated-Actor':id}:{}});
+ assert.equal((await get(null)).status,401);assert.equal((await get(owner)).status,200);
+ const response=await get(actor);assert.equal(response.status,200);const catalog=await response.json();assert.equal(catalog.currentPublishedReleaseId,'release-new');assert.deepEqual(catalog.items.map(r=>r.releaseId),['release-new','release-old']);assert.equal(catalog.items[1].availability,'WAITING_OWNER_ARTIFACT_PUBLICATION');
+
+ const base=url.split('/releases?')[0];
+ const context=await fetch(base+'/context',{headers:{'X-Isolated-Actor':actor}});assert.equal(context.status,200);const contextBody=await context.json();assert.equal(contextBody.permissions.isParticipant,true);assert.equal(contextBody.permissions.canPublish,false);
+ const historical=await fetch(base+'/releases/release-old?view=android',{headers:{'X-Isolated-Actor':actor}});assert.equal(historical.status,200);assert.equal((await historical.json()).releaseId,'release-old');
+ const legacy=await fetch(base+'/releases',{headers:{'X-Isolated-Actor':actor}});assert.equal(legacy.status,403);
+ approved=false;assert.equal((await get(actor)).status,403);assert.equal((await get('3'.repeat(24))).status,403);
+});

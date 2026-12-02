@@ -1,0 +1,7 @@
+{
+  "schemaVersion": 1,
+  "taskRuntimeKey": "local-dev-ecgtoolai-7ad45e",
+  "optimizer": "UNRESOLVED_REQUIRES_BASELINE_TRAINING_CONFIG",
+  "loss": "UNRESOLVED_REQUIRES_BASELINE_TRAINING_CONFIG",
+  "note": "G3 only simulates 14-tensor local training and FedAvg; existing Kotlin ECG runtime unchanged"
+}

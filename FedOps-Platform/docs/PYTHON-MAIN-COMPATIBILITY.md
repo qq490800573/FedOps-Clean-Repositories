@@ -1,0 +1,3 @@
+# Python Main Compatibility
+
+The retained Python path is Task -> Local Train/Export -> Candidate Submit -> Owner/Admin Publish -> Campaign -> Server/Client FIT/EVALUATE -> Aggregation. Python Loss, Optimizer, tensor and aggregation implementations are copied without changes. Stop requires runtime stop evidence; a stopped Allocation must remain stopped. Resume uses a new Allocation and token; Published identity and Source remain stable. LC-01B, ACCEL-06B and ACCEL-09 compatibility mechanisms are retained. Android Conversion, Snapshot and ArtifactSet have separate lifecycles. Existing tests and historical runtime results do not prove fresh UI E2E in these clean repositories.

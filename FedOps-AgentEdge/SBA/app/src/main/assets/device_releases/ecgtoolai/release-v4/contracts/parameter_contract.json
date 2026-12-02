@@ -1,0 +1,130 @@
+{
+  "schemaVersion": 1,
+  "taskRuntimeKey": "local-dev-ecgtoolai-7ad45e",
+  "fingerprint": "37d308896eb142a90235bf28ec73bf967e7a726d99cb4bcadadce658780ddb05",
+  "tensorCount": 14,
+  "elementCount": 85541,
+  "tensors": [
+    {
+      "name": "features.0.weight",
+      "shape": [
+        32,
+        1,
+        7
+      ],
+      "dtype": "float32",
+      "elements": 224
+    },
+    {
+      "name": "features.1.weight",
+      "shape": [
+        32
+      ],
+      "dtype": "float32",
+      "elements": 32
+    },
+    {
+      "name": "features.1.bias",
+      "shape": [
+        32
+      ],
+      "dtype": "float32",
+      "elements": 32
+    },
+    {
+      "name": "features.4.weight",
+      "shape": [
+        64,
+        32,
+        5
+      ],
+      "dtype": "float32",
+      "elements": 10240
+    },
+    {
+      "name": "features.5.weight",
+      "shape": [
+        64
+      ],
+      "dtype": "float32",
+      "elements": 64
+    },
+    {
+      "name": "features.5.bias",
+      "shape": [
+        64
+      ],
+      "dtype": "float32",
+      "elements": 64
+    },
+    {
+      "name": "features.8.weight",
+      "shape": [
+        128,
+        64,
+        3
+      ],
+      "dtype": "float32",
+      "elements": 24576
+    },
+    {
+      "name": "features.9.weight",
+      "shape": [
+        128
+      ],
+      "dtype": "float32",
+      "elements": 128
+    },
+    {
+      "name": "features.9.bias",
+      "shape": [
+        128
+      ],
+      "dtype": "float32",
+      "elements": 128
+    },
+    {
+      "name": "features.12.weight",
+      "shape": [
+        128,
+        128,
+        3
+      ],
+      "dtype": "float32",
+      "elements": 49152
+    },
+    {
+      "name": "features.13.weight",
+      "shape": [
+        128
+      ],
+      "dtype": "float32",
+      "elements": 128
+    },
+    {
+      "name": "features.13.bias",
+      "shape": [
+        128
+      ],
+      "dtype": "float32",
+      "elements": 128
+    },
+    {
+      "name": "classifier.1.weight",
+      "shape": [
+        5,
+        128
+      ],
+      "dtype": "float32",
+      "elements": 640
+    },
+    {
+      "name": "classifier.1.bias",
+      "shape": [
+        5
+      ],
+      "dtype": "float32",
+      "elements": 5
+    }
+  ]
+}

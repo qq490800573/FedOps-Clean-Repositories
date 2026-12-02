@@ -1,0 +1,128 @@
+{
+  "date": "2026-10-21",
+  "scope": "Platform Registry only; no deployment or persistent Registry writes",
+  "requests": [
+    {
+      "service": "platform",
+      "method": "POST",
+      "path": "/api/auth/login",
+      "status": 200
+    },
+    {
+      "service": "platform",
+      "method": "GET",
+      "path": "/api/task-releases/tasks/6acddb910c31073434568dd5/releases/release-5a5c7e06-95db-4bfb-8528-d0ebac943d74",
+      "status": 200
+    },
+    {
+      "service": "platform",
+      "method": "GET",
+      "path": "/api/task-releases/tasks/6acddb910c31073434568dd5/device-artifacts",
+      "status": 200
+    },
+    {
+      "service": "platform",
+      "method": "GET",
+      "path": "/api/task-releases/tasks/6acddb910c31073434568dd5/releases",
+      "status": 200
+    },
+    {
+      "service": "platform",
+      "method": "GET",
+      "path": "/api/task-releases/tasks/6acddb910c31073434568dd5/platform-artifact-capabilities",
+      "status": 404
+    }
+  ],
+  "releaseLifecycle": [
+    {
+      "releaseId": "release-5a5c7e06-95db-4bfb-8528-d0ebac943d74",
+      "revision": 6,
+      "status": "ready"
+    },
+    {
+      "releaseId": "release-eafab6f5-d4ca-4375-b388-cb116e0d633e",
+      "revision": 5,
+      "status": "published"
+    },
+    {
+      "releaseId": "release-e2da94ec-4afa-482e-8342-fbda5264e85e",
+      "revision": 4,
+      "status": "deprecated"
+    },
+    {
+      "releaseId": "release-35264b61-190a-42cd-82ec-3a51e64545c4",
+      "revision": 3,
+      "status": "deprecated"
+    },
+    {
+      "releaseId": "release-2ce13273-fe54-4abd-b99d-0928ef671671",
+      "revision": 2,
+      "status": "deprecated"
+    },
+    {
+      "releaseId": "release-8e928f88-d351-4c44-9e95-c4be036c89c0",
+      "revision": 1,
+      "status": "deprecated"
+    }
+  ],
+  "sourceContext": {
+    "status": "resolved",
+    "release": {
+      "releaseId": "release-5a5c7e06-95db-4bfb-8528-d0ebac943d74",
+      "revision": 6,
+      "status": "ready",
+      "modelIdentity": {
+        "taskId": "6acddb910c31073434568dd5",
+        "modelVersionId": "6ace3ee8224ca141ad579c5b",
+        "checkpointSha256": "c2d0db67cbe79341ed63f6b7b9efc6d0e0716a57acf5691d051fa79d770a7c5f",
+        "parameterSignatureFingerprint": "37d308896eb142a90235bf28ec73bf967e7a726d99cb4bcadadce658780ddb05"
+      }
+    },
+    "sourceIdentityDigest": "f78caffc7e9ef9d51cc1534a8f2a6e3952546a9bf67ca1d388d76b8b0aa493e1",
+    "evidence": [
+      {
+        "runId": "a45eea5e-d5e2-49a8-ae21-b7110882b541",
+        "status": "matched"
+      },
+      {
+        "runId": "6b16541d-dd85-4e53-84dc-b0233ef1a411",
+        "status": "historical"
+      },
+      {
+        "runId": "fd1692ce-5a91-4af4-a582-d288998b4ced",
+        "status": "historical"
+      }
+    ],
+    "writesSupported": false,
+    "conversionSupported": true,
+    "reasonCodes": [
+      "EXACT_RELEASE_WRITES_UNSUPPORTED",
+      "SNAPSHOT_MODEL_MATCH_ONLY_NOT_RELEASE_APPROVAL"
+    ]
+  },
+  "runningSourceApproval": {
+    "requestedRunId": "a45eea5e-d5e2-49a8-ae21-b7110882b541",
+    "returnedRunId": null,
+    "returnedSourceDigest": null,
+    "snapshot": {
+      "schemaVersion": "2.0.0",
+      "snapshotDigest": "537549e3678413a1bbdba7e91d9faec3a4a23fd6b014759d7c4e69aea0c741e9",
+      "status": "approved",
+      "reviewerEligible": true
+    },
+    "acceptedForSourceRegistration": false
+  },
+  "unitAndRegressionTests": {
+    "passed": 135,
+    "failed": 0,
+    "realRegistryAcceptance": false
+  },
+  "remoteWriteOperationsExecuted": [],
+  "remainingGates": [
+    "Deployment and schema packaging",
+    "Trusted source approval service configuration",
+    "Exact source-bound authorized approval",
+    "Source-bound Android ABI/ORT/device evidence",
+    "FL training runtime artifacts and capabilities"
+  ]
+}

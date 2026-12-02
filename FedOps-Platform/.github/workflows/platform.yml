@@ -1,0 +1,205 @@
+name: Platform images and Helm
+on:
+  pull_request:
+  push:
+    branches: [main]
+  workflow_dispatch:
+permissions:
+  contents: read
+concurrency:
+  group: platform-${{ github.ref }}
+  cancel-in-progress: false
+jobs:
+  changes:
+    runs-on: ubuntu-latest
+    outputs:
+      checks: ${{ steps.plan.outputs.checks }}
+      publish: ${{ steps.plan.outputs.publish }}
+      has_images: ${{ steps.plan.outputs.has_images }}
+      matrix: ${{ steps.plan.outputs.matrix }}
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          fetch-depth: 0
+      - uses: actions/setup-python@v7
+        with:
+          python-version: '3.12'
+      - id: plan
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: python scripts/plan-ci.py
+      - uses: actions/upload-artifact@v7
+        with:
+          name: publication-plan
+          include-hidden-files: true
+          path: |
+            .ci/plan.json
+            .ci/previous.json
+  checks:
+    needs: changes
+    if: needs.changes.outputs.checks == 'true'
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-python@v7
+        with:
+          python-version: '3.12'
+      - uses: actions/setup-node@v7
+        with:
+          node-version: '20'
+      - uses: azure/setup-helm@v4.3.0
+        with:
+          version: v3.17.3
+      - run: pip install PyYAML==6.0.2
+      - run: python tests/verify_profiles.py && python tests/verify_helpers.py && python tests/verify_platform.py
+      - run: python tests/verify_release.py
+      - run: python tests/verify_ci_plan.py
+      - run: python tests/verify_image_platforms.py
+      - run: node --test services/web/server/test/platform-email.test.js
+      - run: python -m unittest discover -s services/server/server_manager/tests -p 'test_runtime_profiles.py' -v
+        env:
+          PYTHONPATH: services/server/server_manager
+      - name: Verify tutorial data service
+        run: |
+          python -m venv .venv-tutorial
+          .venv-tutorial/bin/pip install -r services/tutorial-data/requirements.lock -r services/tutorial-data/requirements-test.txt
+          .venv-tutorial/bin/python -m unittest discover -s services/tutorial-data/tests -v
+      - name: Verify Console tests and compilation
+        working-directory: services/web/client
+        run: |
+          npx --yes yarn@1.22.22 install --frozen-lockfile --non-interactive
+          CI=true npx --yes yarn@1.22.22 test --watchAll=false --runInBand
+          CI=false npx --yes yarn@1.22.22 build
+        env:
+          WEB_BACKEND_PROXY_TARGET: http://127.0.0.1:9
+          OBJECT_STORAGE_PROXY_TARGET: http://127.0.0.1:9
+          OBJECT_STORAGE_PUBLIC_ORIGIN: http://127.0.0.1:9
+      - run: npm ci --no-audit --no-fund && npm test && npx tsc --noEmit && npm run format:check && npm run build
+        working-directory: services/web-home
+      - run: npm ci --no-audit --no-fund && npm test
+        working-directory: services/web/server
+        env:
+          FL_SERVER_MANAGER_URL: http://127.0.0.1:9
+          REGISTRY_API_BASE_URL: http://127.0.0.1:9
+      - name: Require publication credentials on main only
+        if: github.ref == 'refs/heads/main' && needs.changes.outputs.publish == 'true'
+        env:
+          HUB_USER: ${{ vars.DOCKERHUB_USERNAME }}
+          HUB_TOKEN: ${{ secrets.DOCKERHUB_TOKEN }}
+        run: |
+          test -n "$HUB_USER" && test -n "$HUB_TOKEN" || { echo 'Set DOCKERHUB_USERNAME and DOCKERHUB_TOKEN with gachonccl push access.'; exit 1; }
+  images:
+    needs: [changes, checks]
+    if: needs.changes.outputs.has_images == 'true'
+    runs-on: ubuntu-latest
+    strategy:
+      fail-fast: false
+      matrix: ${{ fromJSON(needs.changes.outputs.matrix) }}
+    steps:
+      - uses: actions/checkout@v7
+      - uses: docker/setup-qemu-action@v4
+        with:
+          platforms: arm64
+      - uses: docker/setup-buildx-action@v4
+      - uses: docker/login-action@v4
+        if: github.ref == 'refs/heads/main' && github.event_name != 'pull_request'
+        with:
+          username: ${{ vars.DOCKERHUB_USERNAME }}
+          password: ${{ secrets.DOCKERHUB_TOKEN }}
+      - uses: docker/build-push-action@v7
+        id: image
+        with:
+          context: ${{ matrix.context }}
+          platforms: linux/amd64,linux/arm64
+          push: ${{ github.ref == 'refs/heads/main' && github.event_name != 'pull_request' }}
+          tags: docker.io/gachonccl/fedops-${{ matrix.role }}:sha-${{ github.sha }}-${{ github.run_id }}-${{ github.run_attempt }}
+          labels: |
+            org.opencontainers.image.source=https://github.com/${{ github.repository }}
+            org.opencontainers.image.revision=${{ github.sha }}
+          cache-from: type=gha,scope=${{ matrix.role }}
+          cache-to: type=gha,mode=max,scope=${{ matrix.role }}
+      - name: Record immutable digest
+        if: github.ref == 'refs/heads/main' && github.event_name != 'pull_request'
+        env:
+          ROLE: ${{ matrix.role }}
+          DIGEST: ${{ steps.image.outputs.digest }}
+        run: |
+          python3 scripts/verify-image-platforms.py "docker.io/gachonccl/fedops-$ROLE@$DIGEST"
+          mkdir -p digests
+          printf '%s' "$DIGEST" > "digests/$ROLE.txt"
+      - uses: actions/upload-artifact@v7
+        if: github.ref == 'refs/heads/main' && github.event_name != 'pull_request'
+        with:
+          name: digest-${{ matrix.role }}
+          path: digests/*.txt
+  helm:
+    needs: [changes, checks, images]
+    if: >-
+      always() && github.ref == 'refs/heads/main' && github.event_name != 'pull_request' &&
+      needs.changes.outputs.publish == 'true' && needs.checks.result == 'success' &&
+      (needs.images.result == 'success' || needs.images.result == 'skipped')
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-python@v7
+        with:
+          python-version: '3.12'
+      - uses: docker/setup-buildx-action@v4
+      - uses: azure/setup-helm@v4.3.0
+        with:
+          version: v3.17.3
+      - uses: actions/download-artifact@v8
+        if: needs.changes.outputs.has_images == 'true'
+        with:
+          pattern: digest-*
+          path: .release/digests
+          merge-multiple: true
+      - uses: actions/download-artifact@v8
+        with:
+          name: publication-plan
+          path: .ci
+      - run: pip install PyYAML==6.0.2
+      - name: Assemble exact image and chart release
+        env:
+          SOURCE_SHA: ${{ github.sha }}
+        run: |
+          VERSION="0.4.0-main.${GITHUB_RUN_NUMBER}.${GITHUB_RUN_ATTEMPT}"
+          echo "VERSION=$VERSION" >> "$GITHUB_ENV"
+          python scripts/package-release.py --version "$VERSION" --commit "$SOURCE_SHA" --plan .ci/plan.json --previous .ci/previous.json
+          python scripts/verify-image-platforms.py --release .release/release.json
+          helm lint .release/chart --strict --kube-version 1.35.4 -f charts/fedops/tests/static-values.yaml -f .release/images.yaml
+          helm package .release/chart --destination .release
+      - name: Publish chart to Docker Hub OCI
+        env:
+          HUB_USER: ${{ vars.DOCKERHUB_USERNAME }}
+          HUB_TOKEN: ${{ secrets.DOCKERHUB_TOKEN }}
+        run: |
+          printf '%s' "$HUB_TOKEN" | helm registry login registry-1.docker.io --username "$HUB_USER" --password-stdin
+          helm push ".release/fedops-$VERSION.tgz" oci://registry-1.docker.io/gachonccl
+          mkdir -p .release/verify
+          helm pull oci://registry-1.docker.io/gachonccl/fedops --version "$VERSION" --destination .release/verify
+          cmp ".release/fedops-$VERSION.tgz" ".release/verify/fedops-$VERSION.tgz"
+      - name: Publish release record (never deploy to a cluster)
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          gh release create "helm-$VERSION" --target "$GITHUB_SHA" --title "FedOps Platform $VERSION" --generate-notes ".release/fedops-$VERSION.tgz" .release/images.yaml .release/release.json
+  ci-result:
+    name: CI result
+    needs: [changes, checks, images, helm]
+    if: always()
+    runs-on: ubuntu-latest
+    steps:
+      - env:
+          RESULTS: ${{ toJSON(needs) }}
+        run: |
+          python - <<'PY'
+          import json, os
+          jobs = json.loads(os.environ['RESULTS'])
+          assert jobs['changes']['result'] == 'success', 'Change detection failed'
+          for name, job in jobs.items():
+              assert job['result'] in ('success', 'skipped'), f'{name}: {job["result"]}'
+          print('Required checks passed (unneeded jobs skipped).')
+          PY

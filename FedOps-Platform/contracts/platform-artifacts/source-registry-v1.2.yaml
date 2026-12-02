@@ -1,0 +1,143 @@
+openapi: 3.1.0
+info: {title: FedOps Source-bound ArtifactSet Registry, version: 1.2.0}
+servers: [{url: /fedops/api/task-releases}]
+security: [{FedOpsSession: []}]
+paths:
+  /tasks/{taskId}/platform-artifact-capabilities:
+    parameters: [{$ref: '#/components/parameters/TaskId'}]
+    get:
+      responses:
+        '200':
+          description: Supported schema versions and versioned publication policies. Configuration is not evidence of device execution.
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [schemaVersions, sourceBound, trustedApprovalConfigured, independentPublish, ownerDownloads, publicationPolicies, deviceExecutionCertificationRequired]
+                properties:
+                  schemaVersions: {type: array, items: {type: string}}
+                  sourceBound: {const: true}
+                  trustedApprovalConfigured: {type: boolean}
+                  independentPublish: {const: true}
+                  ownerDownloads: {const: true}
+                  publicationPolicies: {type: array, items: {const: server-artifact-publication-v1}}
+                  deviceExecutionCertificationRequired: {const: true}
+                  deviceReleasePublication: {const: false}
+        '401': {$ref: '#/components/responses/Unauthorized'}
+        '403': {$ref: '#/components/responses/Forbidden'}
+  /tasks/{taskId}/platform-artifacts:
+    parameters: [{$ref: '#/components/parameters/TaskId'}]
+    post:
+      description: Owner-only; validates exact Ready or Published source Release, immutable Snapshot approval and scoped Runtime evidence. Server publication policy v1 requires real ORT Training validation and cannot certify Android; manifests without that policy retain the legacy device-runtime gate. Does not mutate Main Release.
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [manifest]
+              properties:
+                manifest: {$ref: './v1/source-artifact-set.schema.json'}
+      responses:
+        '200': {$ref: '#/components/responses/ArtifactSet'}
+        '401': {$ref: '#/components/responses/Unauthorized'}
+        '403': {$ref: '#/components/responses/Forbidden'}
+        '409': {$ref: '#/components/responses/Conflict'}
+        '422': {description: Schema or model identity rejected}
+        '503': {description: Trusted approval or Registry storage unavailable}
+  /tasks/{taskId}/platform-artifacts/{artifactSetId}:
+    parameters: [{$ref: '#/components/parameters/TaskId'}, {$ref: '#/components/parameters/ArtifactSetId'}]
+    get:
+      responses:
+        '200': {$ref: '#/components/responses/ArtifactSet'}
+        '401': {$ref: '#/components/responses/Unauthorized'}
+        '403': {$ref: '#/components/responses/Forbidden'}
+        '404': {description: ArtifactSet not found in owned Task}
+  /tasks/{taskId}/platform-artifacts/{artifactSetId}/verify:
+    parameters: [{$ref: '#/components/parameters/TaskId'}, {$ref: '#/components/parameters/ArtifactSetId'}]
+    post:
+      description: Fenced verification lease; rechecks source, trusted approval and every stored file. Ready means verified, not Published.
+      responses:
+        '200': {$ref: '#/components/responses/ArtifactSet'}
+        '409': {$ref: '#/components/responses/Conflict'}
+        '503': {description: Trusted approval or Registry unavailable}
+  /tasks/{taskId}/platform-artifacts/{artifactSetId}/publish:
+    parameters: [{$ref: '#/components/parameters/TaskId'}, {$ref: '#/components/parameters/ArtifactSetId'}]
+    post:
+      description: Explicit Owner action for 1.2 Ready sets; live approval/source/runtime revalidation. No Device Release or Main Publish side effect.
+      responses:
+        '200': {$ref: '#/components/responses/ArtifactSet'}
+        '401': {$ref: '#/components/responses/Unauthorized'}
+        '403': {$ref: '#/components/responses/Forbidden'}
+        '409': {$ref: '#/components/responses/Conflict'}
+  /tasks/{taskId}/platform-artifacts/{artifactSetId}/files/{fileId}:
+    parameters: [{$ref: '#/components/parameters/TaskId'}, {$ref: '#/components/parameters/ArtifactSetId'}, {name: fileId, in: path, required: true, schema: {type: string}}]
+    put:
+      description: Canonical base64url relative file ID; immutable declared size/SHA-256. Recoverable source upload fencing; no storage credentials exposed.
+      parameters:
+        - {name: X-FedOps-SHA256, in: header, required: true, schema: {type: string, pattern: '^[a-f0-9]{64}$'}}
+        - {name: Content-Length, in: header, required: true, schema: {type: integer, minimum: 0}}
+      requestBody:
+        content:
+          application/octet-stream:
+            schema: {type: string, format: binary}
+      responses:
+        '200': {description: Verified Registry receipt}
+        '409': {$ref: '#/components/responses/Conflict'}
+        '422': {description: Size or SHA-256 mismatch}
+    get:
+      description: Owner-only precise Ready/Published ArtifactSet download. Independent of Main current Published Release; not Device Release authorization.
+      responses:
+        '200':
+          description: File verified against immutable Registry Manifest before streaming
+          headers:
+            X-Content-SHA256: {schema: {type: string}}
+            Content-Length: {schema: {type: integer}}
+            Cache-Control: {schema: {const: no-store}}
+          content:
+            application/octet-stream:
+              schema: {type: string, format: binary}
+        '400': {description: Non-canonical file ID}
+        '401': {$ref: '#/components/responses/Unauthorized'}
+        '403': {$ref: '#/components/responses/Forbidden'}
+        '404': {description: Task/set/file not found}
+        '409': {$ref: '#/components/responses/Conflict'}
+components:
+  securitySchemes:
+    FedOpsSession: {type: apiKey, in: cookie, name: access_token}
+  parameters:
+    TaskId: {name: taskId, in: path, required: true, schema: {type: string, pattern: '^[a-f0-9]{24}$'}}
+    ArtifactSetId: {name: artifactSetId, in: path, required: true, schema: {type: string}}
+  responses:
+    Unauthorized: {description: FedOps login required}
+    Forbidden: {description: Task Owner required}
+    Conflict: {description: Source, approval, runtime, integrity, lease or lifecycle conflict}
+    ArtifactSet:
+      description: Full manifest, provenance, immutable file inventory and current Registry lifecycle
+      content:
+        application/json:
+          schema:
+            type: object
+            required: [artifactSetId, taskId, modelVersionId, schemaVersion, status, manifestSha256, manifest, provenance, files]
+            properties:
+              artifactSetId: {type: string}
+              taskId: {type: string}
+              modelVersionId: {type: string}
+              schemaVersion: {const: 1.2.0}
+              status: {enum: [uploading, verifying, ready, failed, published]}
+              manifestSha256: {type: string, pattern: '^[a-f0-9]{64}$'}
+              manifest: {$ref: './v1/source-artifact-set.schema.json'}
+              provenance: {type: object}
+              readyAt: {type: [string, 'null']}
+              publishedAt: {type: [string, 'null']}
+              failureCode: {type: [string, 'null']}
+              files:
+                type: array
+                items:
+                  type: object
+                  required: [path, fileId, size, sha256]
+                  properties:
+                    path: {type: string}
+                    fileId: {type: string}
+                    size: {type: integer, minimum: 0}
+                    sha256: {type: string, pattern: '^[a-f0-9]{64}$'}

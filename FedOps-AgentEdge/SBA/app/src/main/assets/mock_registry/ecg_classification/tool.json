@@ -1,0 +1,27 @@
+{
+  "tool": {
+    "id": "ecg_classification",
+    "name": "ECG 분류",
+    "description": "256-point ECG beat를 N/S/V/F/Q 5개 클래스로 분류합니다.",
+    "agentDescription": "로컬 ECG 신호를 분석하여 N, S, V, F, Q 클래스로 분류합니다."
+  },
+  "inputPolicy": {
+    "windowType": "windowHours",
+    "windowSize": 1,
+    "missingValue": 0
+  },
+  "input": [
+    {
+      "sourceId": [
+        "ecg.signal"
+      ],
+      "transformId": "identity"
+    }
+  ],
+  "output": {
+    "name": "logits",
+    "unit": "",
+    "format": "%.4f",
+    "transform": "softmax"
+  }
+}

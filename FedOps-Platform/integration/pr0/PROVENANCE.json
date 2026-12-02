@@ -1,0 +1,69 @@
+{
+  "schemaVersion": "1.0.0",
+  "project": "platform",
+  "sourceKind": "Original Main local source snapshot",
+  "sourcePath": "/mnt/e/MERL-ICML2024/FedOps-Platform-main/FedOps-Platform-main",
+  "upstreamComparison": {
+    "remote": "https://github.com/gachon-CCLab/FedOps-Platform.git",
+    "ref": "refs/heads/main",
+    "identifiesSnapshot": true,
+    "status": "compared",
+    "commit": "4e26f72aef7a925d3caab8188af3971700e1b2ed",
+    "matchingFiles": 1027,
+    "snapshotOnly": [],
+    "modifiedFiles": [],
+    "upstreamOnly": []
+  },
+  "originalAggregateCommit": "4e26f72aef7a925d3caab8188af3971700e1b2ed",
+  "limitations": [
+    "Independent .git is absent in source snapshot.",
+    "Component provenance references are not an aggregate Main commit.",
+    "Excluded environment examples and tutorial dataset are intentionally not imported; source hashes are preserved.",
+    "No F5 business state, credentials, artifacts or runtime history imported."
+  ],
+  "sourceContentSha256": "d94b1bc3238664d38a26f9137ad231051a0eb781004de93b3d7d5c1f01f4d926",
+  "importedContentSha256": "3e90ed619dd94987fcb8185735379f3c094243ed948b7a20fcd28a1fd419e7ed",
+  "sourceEvidenceFiles": [
+    {
+      "path": "README.md",
+      "size": 21145,
+      "sha256": "9ecb7d7bfe3035fa51a5a49ead6d89902a74c22b46a91493657ed3e8b9c3b2db"
+    },
+    {
+      "path": ".github/workflows/platform.yml",
+      "size": 8598,
+      "sha256": "6912b7059056baace94ec120e44451dc9ea6b066c45f61fd7aa580c45890cd21"
+    },
+    {
+      "path": "docs/SOURCES.md",
+      "size": 1792,
+      "sha256": "4758c25bcf0a0b24b8d47a462c994b0c179f4fcfebbae8b8b629b41aa6c265b4"
+    },
+    {
+      "path": "services/mail-auth/SOURCE_PROVENANCE.json",
+      "size": 5891,
+      "sha256": "81b9dcaf39470889fc2e85a2b8365eab4854d4aa018f30c36c30dfd8d9fc630b"
+    },
+    {
+      "path": "services/registry/SOURCE_PROVENANCE.json",
+      "size": 16037,
+      "sha256": "a002cd24264ef8dffdbb4e4706e5433a4c20788366a2b307d801e989c06d8b3c"
+    },
+    {
+      "path": "services/server/SOURCE_PROVENANCE.json",
+      "size": 11212,
+      "sha256": "7125c4b7d556167019f1107c9aed0355d0b620bb54aff50c8dbc18ce05ac2310"
+    },
+    {
+      "path": "services/tutorial-data/SOURCE_PROVENANCE.json",
+      "size": 1172,
+      "sha256": "39e54757b5c164ffd5164fc5c254529ce671a9ae792478050f012492b6b2a96e"
+    },
+    {
+      "path": "services/web/SOURCE_PROVENANCE.json",
+      "size": 186015,
+      "sha256": "d46f0b0489a4efc7a15d0f711a66776318a5eb7896361f613a16ada350503f3f"
+    }
+  ],
+  "createdAtUTC": "2026-11-03T12:16:56.489692+00:00"
+}

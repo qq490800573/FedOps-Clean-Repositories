@@ -1,0 +1,73 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://contracts.fedops.example/platform-artifacts/v1/release-binding.schema.json",
+  "title": "FedOps release-binding v1",
+  "type": "object",
+  "required": [
+    "schemaVersion",
+    "taskId",
+    "releaseId",
+    "modelVersionId",
+    "artifactSets"
+  ],
+  "properties": {
+    "schemaVersion": {
+      "type": "string",
+      "pattern": "^1\\.(0|[1-9][0-9]*)\\.(0|[1-9][0-9]*)$"
+    },
+    "taskId": {
+      "type": "string",
+      "minLength": 1,
+      "maxLength": 256
+    },
+    "releaseId": {
+      "type": "string",
+      "minLength": 1,
+      "maxLength": 256
+    },
+    "modelVersionId": {
+      "type": "string",
+      "minLength": 1,
+      "maxLength": 256
+    },
+    "artifactSets": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "properties": {
+          "artifactSetId": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 256
+          },
+          "targetPlatform": {
+            "type": "string",
+            "enum": [
+              "android",
+              "ios",
+              "linux",
+              "edge"
+            ]
+          },
+          "runtimeProviderId": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 256
+          },
+          "manifestSha256": {
+            "type": "string",
+            "pattern": "^[a-f0-9]{64}$"
+          }
+        },
+        "required": [
+          "artifactSetId",
+          "targetPlatform",
+          "runtimeProviderId",
+          "manifestSha256"
+        ],
+        "additionalProperties": false
+      }
+    }
+  },
+  "additionalProperties": false
+}

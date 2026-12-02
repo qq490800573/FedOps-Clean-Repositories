@@ -1,0 +1,28 @@
+{
+  "schemaVersion": 1,
+  "taskRuntimeKey": "local-dev-ecgtoolai-7ad45e",
+  "input": {
+    "name": "ecg",
+    "shape": [
+      "batch",
+      1,
+      256
+    ],
+    "dtype": "float32"
+  },
+  "target": {
+    "name": "heartbeat_class",
+    "shape": [
+      "batch"
+    ],
+    "dtype": "int64",
+    "classes": [
+      "N",
+      "S",
+      "V",
+      "F",
+      "Q"
+    ]
+  },
+  "preprocessing": "per-heartbeat z-score normalization"
+}

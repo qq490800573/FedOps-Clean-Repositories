@@ -1,0 +1,105 @@
+# =========================
+# Android / Gradle
+# =========================
+.gradle/
+**/.gradle/
+**/build/
+**/.idea/
+*.iml
+local.properties
+**/local.properties
+
+# Android outputs
+*.apk
+*.aab
+*.ap_
+*.dex
+
+# =========================
+# OS / IDE
+# =========================
+.DS_Store
+Thumbs.db
+.vscode/
+
+# =========================
+# Logs / Temp
+# =========================
+*.log
+*.tmp
+*.temp
+*.cache
+
+# =========================
+# Python
+# =========================
+__pycache__/
+*.py[cod]
+.venv/
+venv/
+
+# =========================
+# Local runtime data
+# =========================
+.fedops-local-logs/
+
+# =========================
+# Large ML artifacts
+# =========================
+*.pth
+*.pt
+*.ckpt
+
+# Uncomment later if ONNX models
+# should NOT be stored in Git
+# *.onnx
+
+# =========================
+# Android NDK / CMake
+# =========================
+.cxx/
+**/.cxx/
+.externalNativeBuild/
+**/.externalNativeBuild/
+.cmake/
+**/.cmake/
+
+# Native build outputs
+*.o
+*.obj
+*.a
+# Test TLS keys are generated ephemerally; never publish private key stores.
+SBA/app/src/test/resources/*.p12
+
+# GitHub integration hygiene (runtime data stays local)
+**/.local-state/
+**/.local-secrets/
+**/.pytest_cache/
+**/.ruff_cache/
+**/__pycache__/
+**/.venv/
+**/node_modules/
+**/.gradle/
+**/.cxx/
+**/.externalNativeBuild/
+*.apk
+*.aab
+*.jks
+*.keystore
+*.p12
+*.pem
+*.key
+.env
+.env.*
+!**/.env.example
+!**/.env.*.example
+*kubeconfig*
+hs_err_pid*.log
+replay_pid*.log
+
+# Unverified seed and runtime databases are not source inputs.
+**/rag_seed/documents/rag.sqlite
+*.sqlite
+*.sqlite3
+*.db-wal
+*.db-shm

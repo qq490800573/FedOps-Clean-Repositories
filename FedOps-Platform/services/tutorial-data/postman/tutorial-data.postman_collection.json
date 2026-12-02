@@ -1,0 +1,476 @@
+{
+  "info": {
+    "_postman_id": "e65f4232-e0a8-4a35-9429-a6fe3cb2039c",
+    "name": "FedOps Tutorial Data API",
+    "description": "FedOps 튜토리얼 데이터 배포 API (services/tutorial-data).\n\n1) **코드 발급** → 컬렉션 변수 `code` 에 자동 저장\n2) **내 데이터 받기** 를 3번까지 → 각각 다른 몫, 4번째 409\n3) 보관 기한: 첫 데이터 요청 후 24시간\n\n`baseUrl` — 로컬 `http://localhost:8020/tutorial`, 클러스터 `https://ccl.gachon.ac.kr/tutorial` (배포 후)",
+    "schema": "https://schema.getpostman.com/json/collection/v2.1.0/collection.json"
+  },
+  "item": [
+    {
+      "name": "코드 발급",
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test('201 Created', () => pm.response.to.have.status(201));",
+              "const body = pm.response.json();",
+              "pm.test('code 형식 XXXX-XXXX', () => pm.expect(body.code).to.match(/^[A-Z2-9]{4}-[A-Z2-9]{4}$/));",
+              "pm.collectionVariables.set('code', body.code);",
+              "console.log('발급된 코드:', body.code, '만료:', body.expires_at);"
+            ]
+          }
+        }
+      ],
+      "request": {
+        "method": "POST",
+        "header": [],
+        "url": {
+          "raw": "{{baseUrl}}/api/codes",
+          "host": [
+            "{{baseUrl}}"
+          ],
+          "path": [
+            "api",
+            "codes"
+          ]
+        },
+        "description": "새 코드를 발급하고 컬렉션 변수 `code` 에 저장한다. 이후 요청은 이 코드를 쓴다."
+      },
+      "response": []
+    },
+    {
+      "name": "내 데이터 받기",
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "if (pm.response.code === 200) {",
+              "  pm.test('CSV 로 내려온다', () => pm.expect(pm.response.headers.get('Content-Type')).to.include('text/csv'));",
+              "  const lines = pm.response.text().trim().split('\\n');",
+              "  const rows = Number(pm.response.headers.get('X-Rows'));",
+              "  pm.test('X-Rows = 데이터 행 수', () => pm.expect(lines.length - 1).to.eql(rows));",
+              "  pm.test('헤더 마지막 열은 target', () => pm.expect(lines[0].split(',').pop()).to.eql('target'));",
+              "  console.log(`받은 행 ${rows}, 남은 몫 ${pm.response.headers.get('X-Remaining')}`);",
+              "} else {",
+              "  pm.test('3몫을 다 받았으면 409', () => pm.response.to.have.status(409));",
+              "}"
+            ]
+          }
+        }
+      ],
+      "request": {
+        "method": "POST",
+        "header": [],
+        "url": {
+          "raw": "{{baseUrl}}/api/codes/{{code}}/dataset",
+          "host": [
+            "{{baseUrl}}"
+          ],
+          "path": [
+            "api",
+            "codes",
+            "{{code}}",
+            "dataset"
+          ]
+        },
+        "description": "다음 몫을 dataset_<코드>_<몇 번째>.csv 로 받는다. 같은 코드로 3번까지 200, 4번째부터 409.\n파일로 저장하려면 Send 옆 ▾ → **Send and Download**.\n헤더: X-Rows(내 몫 행 수), X-Remaining(남은 몫 수), X-Expires-At(보관 기한)."
+      },
+      "response": []
+    },
+    {
+      "name": "남은 몫 조회",
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test('200 OK', () => pm.response.to.have.status(200));",
+              "const body = pm.response.json();",
+              "pm.test('remaining·expires_at 만 있다', () => pm.expect(Object.keys(body).sort()).to.eql(['expires_at', 'remaining']));",
+              "console.log('남은 몫:', body.remaining);"
+            ]
+          }
+        }
+      ],
+      "request": {
+        "method": "GET",
+        "header": [],
+        "url": {
+          "raw": "{{baseUrl}}/api/codes/{{code}}",
+          "host": [
+            "{{baseUrl}}"
+          ],
+          "path": [
+            "api",
+            "codes",
+            "{{code}}"
+          ]
+        },
+        "description": "몫을 소모하지 않는다."
+      },
+      "response": []
+    },
+    {
+      "name": "헬스체크",
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test('ok', () => pm.expect(pm.response.json().ok).to.eql(true));"
+            ]
+          }
+        }
+      ],
+      "request": {
+        "method": "GET",
+        "header": [],
+        "url": {
+          "raw": "{{baseUrl}}/healthz",
+          "host": [
+            "{{baseUrl}}"
+          ],
+          "path": [
+            "healthz"
+          ]
+        },
+        "description": ""
+      },
+      "response": []
+    },
+    {
+      "name": "시나리오: 참여자 3명 (Runner 로 순서대로 실행)",
+      "description": "Collection Runner 로 이 폴더를 실행하면 코드 발급 → 3명 받기 → 4번째 409 → 상태 0 을 한 번에 확인한다.",
+      "item": [
+        {
+          "name": "코드 발급",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('201 Created', () => pm.response.to.have.status(201));",
+                  "const body = pm.response.json();",
+                  "pm.test('code 형식 XXXX-XXXX', () => pm.expect(body.code).to.match(/^[A-Z2-9]{4}-[A-Z2-9]{4}$/));",
+                  "pm.collectionVariables.set('code', body.code);",
+                  "console.log('발급된 코드:', body.code, '만료:', body.expires_at);"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/api/codes",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "codes"
+              ]
+            },
+            "description": "새 코드를 발급하고 컬렉션 변수 `code` 에 저장한다. 이후 요청은 이 코드를 쓴다."
+          },
+          "response": []
+        },
+        {
+          "name": "1번째 참여자 받기",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('1번째 요청은 200', () => pm.response.to.have.status(200));",
+                  "pm.test('남은 몫 2', () => pm.expect(pm.response.headers.get('X-Remaining')).to.eql('2'));",
+                  "console.log(`1번째 참여자: ${pm.response.headers.get('X-Rows')}행`);"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/api/codes/{{code}}/dataset",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "codes",
+                "{{code}}",
+                "dataset"
+              ]
+            },
+            "description": ""
+          },
+          "response": []
+        },
+        {
+          "name": "2번째 참여자 받기",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('2번째 요청은 200', () => pm.response.to.have.status(200));",
+                  "pm.test('남은 몫 1', () => pm.expect(pm.response.headers.get('X-Remaining')).to.eql('1'));",
+                  "console.log(`2번째 참여자: ${pm.response.headers.get('X-Rows')}행`);"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/api/codes/{{code}}/dataset",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "codes",
+                "{{code}}",
+                "dataset"
+              ]
+            },
+            "description": ""
+          },
+          "response": []
+        },
+        {
+          "name": "3번째 참여자 받기",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('3번째 요청은 200', () => pm.response.to.have.status(200));",
+                  "pm.test('남은 몫 0', () => pm.expect(pm.response.headers.get('X-Remaining')).to.eql('0'));",
+                  "console.log(`3번째 참여자: ${pm.response.headers.get('X-Rows')}행`);"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/api/codes/{{code}}/dataset",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "codes",
+                "{{code}}",
+                "dataset"
+              ]
+            },
+            "description": ""
+          },
+          "response": []
+        },
+        {
+          "name": "4번째 요청 (거절)",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('4번째 요청은 409', () => pm.response.to.have.status(409));"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/api/codes/{{code}}/dataset",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "codes",
+                "{{code}}",
+                "dataset"
+              ]
+            },
+            "description": ""
+          },
+          "response": []
+        },
+        {
+          "name": "상태: 남은 몫 0",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('remaining 0', () => pm.expect(pm.response.json().remaining).to.eql(0));"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/api/codes/{{code}}",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "codes",
+                "{{code}}"
+              ]
+            },
+            "description": ""
+          },
+          "response": []
+        }
+      ]
+    },
+    {
+      "name": "오류 확인",
+      "item": [
+        {
+          "name": "없는 코드 → 404",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('404', () => pm.response.to.have.status(404));"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/api/codes/ZZZZ-ZZZZ/dataset",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "codes",
+                "ZZZZ-ZZZZ",
+                "dataset"
+              ]
+            },
+            "description": ""
+          },
+          "response": []
+        },
+        {
+          "name": "GET 으로는 받을 수 없음 → 405",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('405 (몫이 소모되지 않는다)', () => pm.response.to.have.status(405));"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/api/codes/{{code}}/dataset",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "codes",
+                "{{code}}",
+                "dataset"
+              ]
+            },
+            "description": ""
+          },
+          "response": []
+        },
+        {
+          "name": "소문자·하이픈 없이도 같은 코드",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('200', () => pm.response.to.have.status(200));"
+                ]
+              }
+            },
+            {
+              "listen": "prerequest",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.collectionVariables.set('codeLoose', (pm.collectionVariables.get('code') || '').replace('-', '').toLowerCase());"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/api/codes/{{codeLoose}}",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "codes",
+                "{{codeLoose}}"
+              ]
+            },
+            "description": ""
+          },
+          "response": []
+        }
+      ]
+    }
+  ],
+  "variable": [
+    {
+      "key": "baseUrl",
+      "value": "http://localhost:8020/tutorial"
+    },
+    {
+      "key": "code",
+      "value": ""
+    },
+    {
+      "key": "codeLoose",
+      "value": ""
+    }
+  ]
+}

@@ -1,0 +1,45 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://contracts.fedops.example/platform-artifacts/v1/artifact-resolution.schema.json",
+  "title": "FedOps artifact-resolution v1",
+  "type": "object",
+  "required": [
+    "schemaVersion",
+    "compatible",
+    "reasonCode"
+  ],
+  "properties": {
+    "schemaVersion": {
+      "type": "string",
+      "pattern": "^1\\.(0|[1-9][0-9]*)\\.(0|[1-9][0-9]*)$"
+    },
+    "compatible": {
+      "type": "boolean"
+    },
+    "reasonCode": {
+      "type": "string",
+      "enum": [
+        "COMPATIBLE",
+        "CONTRACT_UNSUPPORTED",
+        "PLATFORM_MISMATCH",
+        "RUNTIME_UNSUPPORTED",
+        "CAPABILITY_MISSING",
+        "MODEL_CONTRACT_MISMATCH",
+        "DATA_CONTRACT_MISMATCH",
+        "TRAINING_CONTRACT_MISMATCH",
+        "INVALID_CONTRACT"
+      ]
+    },
+    "artifactSetId": {
+      "type": "string",
+      "minLength": 1,
+      "maxLength": 256
+    },
+    "releaseId": {
+      "type": "string",
+      "minLength": 1,
+      "maxLength": 256
+    }
+  },
+  "additionalProperties": false
+}

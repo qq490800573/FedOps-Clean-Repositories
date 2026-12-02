@@ -1,0 +1,113 @@
+html {
+  background: var(--fedops-canvas);
+}
+
+body {
+  margin: 0;
+  min-width: 320px;
+  background: var(--fedops-canvas);
+  color: var(--fedops-text);
+  font-family: var(--fedops-font, sans-serif);
+  -webkit-font-smoothing: antialiased;
+  -moz-osx-font-smoothing: grayscale;
+}
+
+a {
+  color: inherit;
+}
+
+code {
+  font-family: source-code-pro, Menlo, Monaco, Consolas, 'Courier New',
+    monospace;
+}
+
+.fedops-markdown {
+  color: var(--fedops-text);
+  font-size: 1rem;
+  line-height: 1.75;
+  overflow-wrap: anywhere;
+}
+
+.fedops-markdown h1,
+.fedops-markdown h2,
+.fedops-markdown h3 {
+  margin-top: 2em;
+  margin-bottom: 0.7em;
+  font-weight: 500;
+  line-height: 1.25;
+  letter-spacing: -0.02em;
+}
+
+.fedops-markdown h1 {
+  font-size: 2rem;
+}
+
+.fedops-markdown h2 {
+  font-size: 1.5rem;
+}
+
+.fedops-markdown h3 {
+  font-size: 1.2rem;
+}
+
+.fedops-markdown a {
+  color: var(--fedops-accent-edge);
+  text-underline-offset: 3px;
+}
+
+.fedops-markdown img {
+  display: block;
+  max-width: 100%;
+  height: auto;
+  margin: 24px auto;
+  border-radius: 8px;
+}
+
+.fedops-markdown pre {
+  overflow-x: auto;
+  padding: 16px;
+  border: 1px solid var(--fedops-border);
+  border-radius: 8px;
+  background: var(--fedops-canvas);
+}
+
+.fedops-markdown blockquote {
+  margin-left: 0;
+  padding-left: 16px;
+  border-left: 3px solid var(--fedops-accent);
+  color: var(--fedops-muted);
+}
+
+.fedops-markdown table {
+  width: 100%;
+  margin: 20px 0;
+  border-collapse: collapse;
+  font-size: 0.94rem;
+}
+
+.fedops-markdown th,
+.fedops-markdown td {
+  padding: 10px 12px;
+  border: 1px solid var(--fedops-border);
+  text-align: left;
+  vertical-align: top;
+}
+
+.fedops-markdown th {
+  background: var(--fedops-accent-wash);
+  font-weight: 600;
+}
+
+.fedops-markdown hr {
+  margin: 32px 0;
+  border: 0;
+  border-top: 1px solid var(--fedops-border);
+}
+
+.fedops-markdown :not(pre) > code {
+  padding: 2px 5px;
+  border: 1px solid var(--fedops-border);
+  border-radius: 4px;
+  background: var(--fedops-canvas);
+  font-size: 0.9em;
+}

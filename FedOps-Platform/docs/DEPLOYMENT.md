@@ -1,0 +1,3 @@
+# Deployment
+
+Review retained Dockerfiles, deployment templates and configuration examples before deployment. Backend needs its database, Registry/object storage and Manager endpoints; `FL_SERVER_MANAGER_URL` is the primary Manager endpoint setting. Frontend `WEB_BACKEND_PROXY_TARGET` must be an origin. Object proxy requires the paired `OBJECT_STORAGE_PROXY_TARGET` and `OBJECT_STORAGE_PUBLIC_ORIGIN`. Preserve independent Mongo, MinIO, Workspace/History/Snapshot, control scope and signing identities. Capture Deployment, ConfigMap, image digest and persistent-state recovery evidence before a paired upgrade. A healthy Pod is not a lifecycle acceptance result. This preparation performs no deployment.

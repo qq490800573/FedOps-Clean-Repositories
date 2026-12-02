@@ -1,0 +1,107 @@
+# H4-only review template. Replace every REPLACE_* before requesting deployment.
+apiVersion: v1
+kind: Namespace
+metadata:
+  name: fedops-h4-fl
+---
+apiVersion: v1
+kind: ServiceAccount
+metadata:
+  name: h4-fl-manager
+  namespace: fedops-h4-fl
+---
+apiVersion: rbac.authorization.k8s.io/v1
+kind: Role
+metadata:
+  name: h4-fl-manager
+  namespace: fedops-h4-fl
+rules:
+  - apiGroups: [apps]
+    resources: [deployments, replicasets]
+    verbs: [get, list, watch, create, patch, update, delete]
+  - apiGroups: [batch]
+    resources: [jobs]
+    verbs: [get, list, watch, create, patch, update, delete]
+  - apiGroups: ['']
+    resources: [pods, services, endpoints, persistentvolumeclaims]
+    verbs: [get, list, watch, create, patch, update, delete]
+  - apiGroups: ['']
+    resources: [pods/log]
+    verbs: [get]
+  - apiGroups: ['']
+    resources: [pods/exec]
+    verbs: [get, create]
+---
+apiVersion: rbac.authorization.k8s.io/v1
+kind: RoleBinding
+metadata:
+  name: h4-fl-manager
+  namespace: fedops-h4-fl
+subjects:
+  - kind: ServiceAccount
+    name: h4-fl-manager
+    namespace: fedops-h4-fl
+roleRef:
+  apiGroup: rbac.authorization.k8s.io
+  kind: Role
+  name: h4-fl-manager
+---
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: h4-fl-manager
+  namespace: fedops-h4-fl
+spec:
+  replicas: 1
+  selector:
+    matchLabels: {app: h4-fl-manager}
+  template:
+    metadata:
+      labels: {app: h4-fl-manager}
+    spec:
+      serviceAccountName: h4-fl-manager
+      containers:
+        - name: manager
+          image: fedops-maincompat/manager:p0-h4-fl-20261109-01
+          imagePullPolicy: Never
+          command: [python3, app.py]
+          ports: [{containerPort: 8000}]
+          securityContext:
+            allowPrivilegeEscalation: false
+            capabilities: {drop: [ALL]}
+          env:
+            - {name: PYTHONDONTWRITEBYTECODE, value: '1'}
+            - {name: TARGET_NAMESPACE, value: fedops-h4-fl}
+            - {name: FEDOPS_FL_NETWORK_MODE, value: native-k8s}
+            - {name: FEDOPS_FL_NODE_HOST, value: REPLACE_NODE_HOST_REACHABLE_FROM_H4_AND_CLIENTS}
+            - {name: FEDOPS_TASK_STORAGE_CLASS, value: standard}
+            - {name: FEDOPS_TASK_STORAGE_CAPACITY, value: 10Gi}
+            - {name: FEDOPS_TASK_IMAGE, value: 'fedops-maincompat/runtime@sha256:bbc1e9764a09189ca1947f1740dda573d9d3559bf68e086380dfb64049ceff64'}
+            - {name: FEDOPS_TASK_S3_SECRET_NAME, value: h4-fl-task-s3}
+            - {name: FEDOPS_SERVER_MANAGER_URL, value: 'http://h4-fl-manager.fedops-h4-fl.svc.cluster.local:8000'}
+            - {name: FEDOPS_CLIENT_PERFORMANCE_URL, value: 'http://REPLACE_PERFORMANCE_HOST:8001'}
+            - {name: WEB_BACKEND_SERVER, value: 'http://REPLACE_BACKEND_HOST:8000'}
+            - {name: S3_ENDPOINT_URL, value: 'http://REPLACE_H4_MINIO_HOST:9000'}
+            - {name: S3_PUBLIC_ENDPOINT_URL, value: 'http://REPLACE_H4_MINIO_HOST:9000'}
+            - {name: S3_FORCE_PATH_STYLE, value: 'true'}
+            - {name: REGION_NAME, value: us-east-1}
+            - name: FEDOPS_CONTROL_SECRET
+              valueFrom: {secretKeyRef: {name: h4-fl-control, key: control}}
+            - name: FEDOPS_RUNTIME_ARTIFACT_SECRET
+              valueFrom: {secretKeyRef: {name: h4-fl-control, key: runtime-artifact}}
+          readinessProbe:
+            httpGet: {path: /healthz, port: 8000}
+          resources:
+            requests: {cpu: 100m, memory: 128Mi}
+            limits: {cpu: '1', memory: 512Mi}
+---
+apiVersion: v1
+kind: Service
+metadata:
+  name: h4-fl-manager
+  namespace: fedops-h4-fl
+spec:
+  type: NodePort
+  selector: {app: h4-fl-manager}
+  ports:
+    - {name: http, port: 8000, targetPort: 8000, nodePort: 30800}

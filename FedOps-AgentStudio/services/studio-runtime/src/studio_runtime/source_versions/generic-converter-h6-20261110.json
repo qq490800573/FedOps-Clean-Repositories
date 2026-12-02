@@ -1,0 +1,14 @@
+{
+  "converter": "fedops.pytorch.declarative.v1",
+  "version": "1.1.0",
+  "sourceHashes": {
+    "android_conversion_contract.py": "6fa22a4bb0d9384aafb857dcb1462b31a5fbf94b9fa3afd0c1ce1b4230a95158",
+    "device_conversion_generic.py": "dc7744dcbc18255f26f6815f35cd11e59c54bbaee76d6c6e3faac80c501d97ed",
+    "server_training.py": "f71b2c12d06650fc3722494a078cd1f5a801d718373ad33dd213cc9bcf26dc13",
+    "android_conversion_sandbox.py": "6491ef6a3993a3853d0f39ce454d756fda41fab6c900859dbbf79d23f475faab",
+    "android_source_worker.py": "3a36d114fe687f7204d01a3f54f7861a781e6aa5701dd11402a52bdc9ab885f7",
+    "device_conversion_orchestrator.py": "a692f60cb05b8929ed56893eb5f61e9d8a4f2146f172c15577a9dec661accd40",
+    "device_onnx_utils.py": "f7d22f0f255baf820e599651aaa863475470b515982387ff777459807ef9d637",
+    "main_python_device_provider.py": "69d41aa131d15b37a3168c0e2bdaa4474be935a74bbee5c905bd873665e61015"
+  }
+}

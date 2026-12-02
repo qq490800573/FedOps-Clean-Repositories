@@ -1,0 +1,15 @@
+{
+  "converter": "fedops.pytorch.declarative.v1",
+  "sourceHashes": {
+    "android_conversion_contract.py": "2cc879b34aa64d41415510dcfff883a1b69a563c75e0cc02f25161a69df5cc97",
+    "android_conversion_sandbox.py": "6491ef6a3993a3853d0f39ce454d756fda41fab6c900859dbbf79d23f475faab",
+    "android_source_worker.py": "3a36d114fe687f7204d01a3f54f7861a781e6aa5701dd11402a52bdc9ab885f7",
+    "device_conversion_generic.py": "dc7744dcbc18255f26f6815f35cd11e59c54bbaee76d6c6e3faac80c501d97ed",
+    "device_conversion_orchestrator.py": "60f21c77bb38b9f96dec38486db612879a9a0422b866b9b217660c8e024cdd33",
+    "device_onnx_utils.py": "f7d22f0f255baf820e599651aaa863475470b515982387ff777459807ef9d637",
+    "main_python_device_provider.py": "eb0ac1c79f7875e921780c28307b7808d47bc09ee88d2e6da7b5e1c72eb43b2f",
+    "server_training.py": "fd870fc459de4de551150fbd87f321238f52d267ad399912cd93224b2a5d04ac",
+    "tensor_regression_source.py": "657e0c11e544cc88860da73b99547e21bbfab015b4246669acd521f513a7b348"
+  },
+  "version": "1.1.0"
+}

@@ -1,0 +1,26 @@
+{
+  "taskVersion": 1,
+  "enabled": true,
+  "taskId": "cclstepsfl",
+  "runtime": "onnxruntime_training",
+  "label": {
+    "expression": "next(hourly_steps.steps)",
+    "transform": "log1p"
+  },
+  "training": {
+    "featureInput": "x",
+    "labelInput": "target",
+    "predictionOutput": "y_norm",
+    "labelShape": [1],
+    "loss": "mse",
+    "optimizer": "adamw",
+    "learningRate": 0.001,
+    "epochs": 3
+  },
+  "artifacts": {
+    "trainingModel": "training_model.onnx",
+    "evaluationModel": "eval_model.onnx",
+    "optimizerModel": "optimizer_model.onnx",
+    "checkpoint": "checkpoint"
+  }
+}

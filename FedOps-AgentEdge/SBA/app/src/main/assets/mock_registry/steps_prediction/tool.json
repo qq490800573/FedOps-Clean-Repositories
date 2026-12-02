@@ -1,0 +1,49 @@
+{
+  "tool": {
+    "id": "predict_next_steps",
+    "name": "걸음 수 예측",
+    "description": "최근 48시간의 걸음 기록을 이용해 다음 걸음 수를 예측합니다.",
+    "agentDescription": "최근 걸음 기록을 바탕으로 다음 시간대의 걸음 수를 예측합니다."
+  },
+  "inputPolicy": {
+    "windowType": "windowHours",
+    "windowSize": 48,
+    "missingValue": 0
+  },
+  "input": [
+    {
+      "sourceId": ["hourly_steps.steps"],
+      "transformId": "identity"
+    },
+    {
+      "sourceId": ["hourly_steps.recordedAt"],
+      "transformId": "sin_hour"
+    },
+    {
+      "sourceId": ["hourly_steps.recordedAt"],
+      "transformId": "cos_hour"
+    },
+    {
+      "sourceId": ["hourly_steps.recordedAt"],
+      "transformId": "sin_week"
+    },
+    {
+      "sourceId": ["hourly_steps.recordedAt"],
+      "transformId": "cos_week"
+    },
+    {
+      "sourceId": ["hourly_steps.steps"],
+      "transformId": "rolling_mean_6"
+    },
+    {
+      "sourceId": ["hourly_steps.steps"],
+      "transformId": "rolling_std_6"
+    }
+  ],
+  "output": {
+    "name": "predicted_steps",
+    "unit": "steps",
+    "format": "%.0f",
+    "transform": "expm1"
+  }
+}

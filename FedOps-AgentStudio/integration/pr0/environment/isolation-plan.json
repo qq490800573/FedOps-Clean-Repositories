@@ -1,0 +1,107 @@
+{
+  "schemaVersion": "1.0.0",
+  "status": "PLANNED_NOT_DEPLOYED",
+  "clusterName": "fedops-maincompat",
+  "context": "kind-fedops-maincompat",
+  "namespace": "fedops-maincompat-int",
+  "hostStateRoot": "/mnt/e/MERL-ICML2024/FedOps-Platform-main-compatible/.local-state",
+  "nodeStateRoot": "/var/local/fedops-maincompat",
+  "studioWorkspace": "/mnt/e/MERL-ICML2024/FedOps-Platform-main-compatible/.local-state/studio-workspace",
+  "secretRoot": "/mnt/e/MERL-ICML2024/FedOps-Platform-main-compatible/.local-secrets",
+  "serverIdentity": "fedops-maincompat-int-8860c201ea907c23",
+  "persistence": [
+    {
+      "component": "mongo",
+      "claim": "maincompat-mongo",
+      "hostSubdirectory": "mongo",
+      "nodePath": "/var/local/fedops-maincompat/mongo",
+      "reuseExisting": false
+    },
+    {
+      "component": "registry-mongo",
+      "claim": "maincompat-registry-mongo",
+      "hostSubdirectory": "registry-mongo",
+      "nodePath": "/var/local/fedops-maincompat/registry-mongo",
+      "reuseExisting": false
+    },
+    {
+      "component": "minio",
+      "claim": "maincompat-minio",
+      "hostSubdirectory": "minio",
+      "nodePath": "/var/local/fedops-maincompat/minio",
+      "reuseExisting": false
+    },
+    {
+      "component": "studio-workspace",
+      "claim": "maincompat-studio-workspace",
+      "hostSubdirectory": "studio-workspace",
+      "nodePath": "/var/local/fedops-maincompat/studio-workspace",
+      "reuseExisting": false
+    },
+    {
+      "component": "task-data",
+      "claim": "maincompat-task-data",
+      "hostSubdirectory": "task-data",
+      "nodePath": "/var/local/fedops-maincompat/task-data",
+      "reuseExisting": false
+    },
+    {
+      "component": "registry-files",
+      "claim": "maincompat-registry-files",
+      "hostSubdirectory": "registry-files",
+      "nodePath": "/var/local/fedops-maincompat/registry-files",
+      "reuseExisting": false
+    }
+  ],
+  "externalEndpoints": {
+    "mongo": "mongodb://maincompat-mongo.fedops-maincompat-int.svc.cluster.local:27017/fedops_maincompat",
+    "registryMongo": "mongodb://maincompat-registry-mongo.fedops-maincompat-int.svc.cluster.local:27017/registry_maincompat",
+    "objects": "http://maincompat-minio.fedops-maincompat-int.svc.cluster.local:9000",
+    "registry": "http://maincompat-registry.fedops-maincompat-int.svc.cluster.local:8000"
+  },
+  "buckets": [
+    "maincompat-global-model",
+    "maincompat-global-model-xai",
+    "maincompat-llms",
+    "maincompat-tasks",
+    "maincompat-models",
+    "maincompat-artifactsets"
+  ],
+  "ports": {
+    "web": {
+      "host": 28580,
+      "node": 31580
+    },
+    "studio": {
+      "host": 28581,
+      "node": 31581
+    },
+    "registry": {
+      "host": 28582,
+      "node": 31582
+    },
+    "objects": {
+      "host": 28583,
+      "node": 31583
+    }
+  },
+  "identityPolicy": {
+    "newAccounts": true,
+    "newDeviceRegistrations": true,
+    "newApprovalState": true,
+    "importF5Tokens": false,
+    "copyF5Database": false,
+    "copyF5PVC": false,
+    "newSigningKeysRequired": true
+  },
+  "networkPolicy": "default deny; explicit component-to-component and DNS rules to be rendered and verified in PR1; no F5 ingress/egress allowlist",
+  "deploymentBlockers": [
+    "Pin kind node image by digest and verify chart Kubernetes constraint.",
+    "Build project images from this BOM; record OCI source/revision and digest.",
+    "Resolve declared service ports against image listeners and chart render; template DNS names are intended endpoints, not a connectivity claim.",
+    "Generate separate private keys and credentials after PR1 authorization; no Secret values in PR0.",
+    "Choose nodeName and explicit ingress/DNS configuration; validate rendered PV/hostPath, PVC, RBAC and endpoints.",
+    "Recheck Windows/WSL host ports and independent state roots immediately before any future apply.",
+    "Source tutorial CSV and environment example files are intentionally excluded; provide reviewed public fixture/config templates if needed before related builds."
+  ]
+}

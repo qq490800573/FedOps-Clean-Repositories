@@ -1,0 +1,28 @@
+import {createServer} from 'vite'
+const requests=[]
+let settings={published:true,deviceFail:false,readFail:false,conversion:'succeeded',task:'task-fixture',approved:false,delay:0}
+const now=()=>new Date().toISOString()
+function receipt(){const published=settings.published,task=settings.task;return {schemaVersion:'1.0.0',checkedAt:now(),status:'BLOCKED',reasonCodes:published?['OWNER_REVIEW_REQUIRED']:['NO_PUBLISHED_RELEASE'],serverId:'fixture-server',accountKey:'fixture-account',localProjectId:'local:ui-fixture',taskId:task,sourceAuthority:'Main Published Release',sourceIdentityDigest:'source-fixture',currentPublishedReleaseId:published?'release-fixture':null,currentPublished:published?{releaseId:'release-fixture',revision:1,status:'published'}:null,target:{releaseId:'release-fixture',revision:1,status:published?'published':'draft',modelVersionId:'model-fixture'},reviewPolicy:'OWNER_MANAGED',artifactStage:settings.approved?'OWNER_REVIEW_APPROVED':'REVIEW_PENDING',conversionStatus:'VERIFIED_LOCAL',conversionArtifact:{verificationBundleId:'fixture',status:'verified-local',conversionRunId:'run-fixture',sourceIdentityDigest:'source-fixture',files:[{path:'model.onnx',size:1,sha256:'a'.repeat(64),status:'verified'}],approved:false,published:false,deliveryAuthorized:false,executionAuthorized:false},artifact:null,approval:settings.approved?{status:'approved',approvalRecordDigest:'audit-fixture'}:null,files:[{path:'model.onnx',size:1,sha256:'a'.repeat(64),status:'verified'}],conversionRunId:'run-fixture',snapshotDigest:'snapshot-fixture',readinessVerified:false,alreadyOwnerPublished:published,deliveryAuthorized:false,deviceInstalled:null,deviceCertification:'not-certified',executionAuthorized:false,canPrepare:published,canCreateDraft:false,registryReleaseUrl:'http://example.invalid/registry'}}
+function run(status){return {runId:'run-fixture',kind:'generic-device-artifact-verify',status,localProjectId:'local:ui-fixture',taskId:settings.task,createdAt:now(),startedAt:now(),endedAt:status==='running'?null:now(),exitCode:status==='failed'?7:status==='running'?null:0,output:status==='failed'?'Actual fixture runtime: unsupported kernel':'Actual fixture runtime output: checking ordered parameters',result:status==='failed'?{conversionFailure:{stage:'ORT_EXPORT',code:'UNSUPPORTED_OPERATOR'}}:{},progress:{percent:status==='running'?35:100,stage:'PARAMETER_CHECK',message:'Checking ordered parameters'},metricSeries:[]}}
+const server=await createServer({root:'/build/apps/studio-web',configFile:false,server:{host:'0.0.0.0',port:27650,strictPort:true},plugins:[{name:'isolated-fixture',configureServer(server){server.middlewares.use(async(req,res,next)=>{
+ const url=new URL(req.url,'http://fixture');const path=url.pathname
+ function send(value,status=200){res.statusCode=status;res.setHeader('Content-Type','application/json');res.end(JSON.stringify(value))}
+ if(path==='/__settings'){Object.assign(settings,Object.fromEntries(url.searchParams));for(const k of ['published','deviceFail','readFail','approved'])if(url.searchParams.has(k))settings[k]=url.searchParams.get(k)==='true';return send(settings)}
+ if(path==='/__requests')return send(requests)
+ if(path==='/'){res.setHeader('Content-Type','text/html');return res.end(await server.transformIndexHtml('/',`<html><body><div id="root"></div><script type="module" src="/tests/androidUiHarness.tsx"></script></body></html>`))}
+ if(!path.startsWith('/api/'))return next()
+ requests.push({method:req.method,path})
+ if(path.includes('/release-context'))return send({status:settings.published?'resolved':'not-submitted',serverId:'fixture-server',accountKey:'fixture-account',localProjectId:'local:ui-fixture',taskId:settings.task,release:settings.published?{releaseId:'release-fixture',revision:1,status:'published'}:null,currentPublishedReleaseId:settings.published?'release-fixture':null,publishedStatus:settings.published?'published':'none',snapshots:[],evidence:[],reasonCodes:settings.published?[]:['NO_PUBLISHED_RELEASE'],writesSupported:false,registryReleaseUrl:'http://example.invalid/registry'})
+ if(path.endsWith('/release-readiness'))return send(settings.readFail?{detail:'Fixture upstream unavailable'}:receipt(),settings.readFail?503:200)
+ if(path.endsWith('/devices'))return send(settings.deviceFail?{detail:'DEVICE_API_UNAVAILABLE'}:{schemaVersion:'1.0.0',serverId:'fixture-server',taskId:settings.task,items:[{deviceId:'device-fixture',accountId:'fixture-account',registrationStatus:'registered',lastSeenAt:now(),androidApi:37,abis:['arm64-v8a'],runtimeCapabilities:[],capabilityEvidence:'device-reported',installedArtifact:null,deliveryAuthorization:'Not authorized',deviceCertification:'not-certified',executionAuthorized:false}]},settings.deviceFail?503:200)
+ if(path.endsWith('/verify-release'))return send(run('running'))
+ if(path.includes('/runs/'))return send(run(settings.conversion))
+ if(path.endsWith('/approval'))return send({reviewPolicy:'OWNER_MANAGED',runId:'run-fixture',sourceIdentityDigest:'source-fixture',snapshot:{snapshotDigest:'snapshot-fixture',status:'pending-review'}})
+ if(path.endsWith('/review-draft'))return send({snapshot:{snapshotDigest:'snapshot-fixture'}})
+ if(path.endsWith('/data-binding'))return send({hasEntries:true,hostPath:'Isolated fixture local data',containerPath:'/isolated/data'})
+ if(path.endsWith('/release-submission-readiness'))return send({ready:true})
+ if(path.includes('validation-data'))return send({local:{hostPath:'/isolated/validation',fileCount:0,totalBytes:0,hasEntries:false},items:[]})
+ if(path.endsWith('/runs'))return send({items:[]})
+ return send({items:[],ready:true})
+ })}}]})
+await server.listen();console.log('Isolated UI server ready')

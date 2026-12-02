@@ -1,0 +1,25 @@
+{
+  "tool": {
+    "id": "predict_next_daily_distance",
+    "name": "일일 이동거리 예측",
+    "description": "최근 7일의 이동거리를 바탕으로 다음 날의 예상 이동거리를 예측합니다.",
+    "agentDescription": "사용자의 최근 일별 이동거리 기록을 이용해 다음 날의 예상 이동거리를 알려줍니다."
+  },
+  "inputPolicy": {
+    "windowType": "count",
+    "windowSize": 7,
+    "missingValue": null
+  },
+  "input": [
+    {
+      "sourceId": ["daily_distance_summary.meters"],
+      "transformId": "identity"
+    }
+  ],
+  "output": {
+    "name": "predicted_daily_distance",
+    "unit": "m",
+    "format": "%.0f",
+    "transform": "identity"
+  }
+}

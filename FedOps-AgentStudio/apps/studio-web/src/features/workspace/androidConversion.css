@@ -1,0 +1,39 @@
+.android-conversion-py-style {flex:1;min-width:0;font-size:12px;color:var(--studio-text)}
+.android-page-header,.release-conversion-card {max-width:1200px;margin:0 auto}
+.android-page-header h2 {font-size:18px;margin:0 0 6px}.android-page-header p,.android-muted {color:var(--studio-muted);line-height:1.6}
+.android-page-header {margin-bottom:16px}.release-conversion-card {display:grid;gap:12px}
+.android-release-heading,.android-workflow-stage {display:flex;align-items:center;gap:12px;flex-wrap:wrap}.android-release-heading strong{font-size:17px}.android-workflow-stage{margin-top:14px;color:var(--studio-muted)}
+.android-summary-grid {display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:14px}.android-summary-grid section{min-width:0;padding:12px;background:var(--studio-bg);border:1px solid var(--studio-border-subtle);border-radius:4px}.android-summary-grid h3{font-size:12px;margin:0 0 12px}.android-summary-grid dl{margin:0;display:grid;gap:12px}.android-summary-grid dt{color:var(--studio-dim);font-size:10px;margin-bottom:4px}.android-summary-grid dd{margin:0;color:var(--studio-text);overflow-wrap:anywhere;line-height:1.5;font-size:11px}
+.android-main-actions{display:flex;gap:8px;flex-wrap:wrap;justify-content:flex-start}
+.android-status {display:inline-block;font-size:10px;line-height:1.6;padding:2px 7px;border-radius:4px;background:var(--studio-surface-2);color:var(--studio-muted);border:1px solid var(--studio-border-subtle)}
+.android-status[data-state=SUCCEEDED],.android-status[data-state=PUBLISHED]{color:var(--studio-green);background:var(--studio-green-dim)}
+.android-status[data-state=FAILED]{color:var(--studio-red);background:var(--studio-red-dim)}
+.android-status[data-state=BLOCKED],.android-status[data-state=UNAVAILABLE]{color:var(--studio-yellow);background:var(--studio-yellow-dim)}
+.android-status[data-state=RUNNING]{color:var(--studio-accent);background:var(--studio-accent-dim)}
+.android-notice{padding:12px;border:1px solid var(--studio-border);border-left:3px solid var(--studio-accent);background:var(--studio-surface-2);border-radius:4px;line-height:1.6;overflow-wrap:anywhere;margin:8px 0}.android-notice p{margin:6px 0}.android-notice[data-state=FAILED]{border-left-color:var(--studio-red)}.android-notice[data-state=BLOCKED],.android-notice[data-state=UNAVAILABLE]{border-left-color:var(--studio-yellow)}.android-notice[data-state=SUCCEEDED]{border-left-color:var(--studio-green)}
+.release-conversion-card > details{border:1px solid var(--studio-border);border-radius:var(--studio-radius,5px);padding:12px 14px;background:var(--studio-surface)}
+.release-conversion-card summary{cursor:pointer;color:var(--studio-muted);font-weight:600}.release-conversion-card details pre,.android-review-dialog pre{white-space:pre-wrap;overflow-wrap:anywhere;max-height:400px;overflow:auto}
+.android-session-grid{display:grid;grid-template-columns:260px minmax(0,1fr);gap:12px;align-items:start}.android-session-grid > section{min-width:0}.android-history-row{display:grid;gap:6px;padding:10px;width:100%;margin:0 0 7px;text-align:left;border:1px solid var(--studio-border-subtle);border-radius:4px;background:var(--studio-bg);color:var(--studio-text);cursor:pointer;font-size:10px;overflow-wrap:anywhere}.android-history-row strong{font-size:12px}.android-history-row[aria-pressed=true]{border-color:var(--studio-accent);background:var(--studio-accent-dim)}.android-history-row time{color:var(--studio-dim)}
+.android-run-facts{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:7px;margin-bottom:10px}.android-progress{display:grid;gap:6px;padding:10px;background:var(--studio-surface-2)}.android-progress progress{width:100%;accent-color:var(--studio-accent)}
+.android-review-dialog{position:fixed;inset:8%;z-index:1000;background:var(--studio-bg);border:1px solid var(--studio-border);padding:20px;overflow:auto;box-shadow:0 12px 60px #0008}
+@media(max-width:1000px){.android-summary-grid{grid-template-columns:repeat(2,minmax(0,1fr))}.android-run-facts{grid-template-columns:repeat(2,minmax(0,1fr))}}
+@media(max-width:650px){.android-session-grid,.android-summary-grid{grid-template-columns:1fr}}
+.release-conversion-card .studio-responsive-actions.android-main-actions {justify-content:flex-start}
+
+/* P2-A5B: The Android section owns vertical scrolling. */
+.android-conversion-viewport {
+  box-sizing: border-box;
+  display: block;
+  flex: 1 1 0%;
+  min-height: 0;
+  min-width: 0;
+  overflow-x: hidden;
+  overflow-y: auto;
+  overscroll-behavior-y: contain;
+  padding-bottom: 16px;
+}
+
+.android-conversion-viewport .android-workflow.android-conversion-py-style {
+  max-height: none;
+  overflow: visible;
+}

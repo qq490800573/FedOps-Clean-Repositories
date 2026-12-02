@@ -1,0 +1,39 @@
+{
+  "myTasks": "DEVICE_OBSERVED_OLD_APK",
+  "taskListHttp": {
+    "method": "GET",
+    "path": "/fedops/api/tasks?scope=all&page=1",
+    "status": 200,
+    "backendDurationMs": 32,
+    "uiTask": "mnisttest"
+  },
+  "participation500RootCause": "FL_CLIENT_PERFORMANCE_PUBLIC_URL missing; strict Manager projection blocked Android observation",
+  "backendImage": "sha256:3a0af08d099f9918155ef09c6e967071d1ef321da2581c46ac816a8cca193323",
+  "studio": "UNCHANGED",
+  "apk": {
+    "path": "C:\\Users\\49080\\Downloads\\fedops-agent-edge-20261116-debug.apk",
+    "sha256": "0afeec3bd38e1d750d9687b23b7b02f9c1b766e4d2b312a0068568dff1d03461",
+    "signerSha256": "c1a21535d4b6dd68e9a33deec9f40bac74cdbeb956474eb1482114df085a7115",
+    "install": "BLOCKED_DEVICE_OFFLINE"
+  },
+  "deviceSerial": "10AG5U2S86002BL",
+  "usbMapping": {
+    "android": "tcp:28680",
+    "windows": "tcp:28684",
+    "target": "same Staging node 31680"
+  },
+  "gates": {
+    "LocalTrain": "CODE_READY_DEVICE_BLOCKED",
+    "AgentBuildTest": "CODE_READY_DEVICE_BLOCKED",
+    "ModelVersions": "ISOLATED_HTTP_TESTED_AND_LIVE_DATABASE_READBACK",
+    "DeviceIdentity": "NOT_REVERIFIED_AFTER_UPDATE",
+    "RealFL": "NOT_RUN"
+  },
+  "noBusinessSideEffects": [
+    "No Owner Publish",
+    "No Campaign start",
+    "No Release mutation",
+    "No APK uninstall/data clear",
+    "No git add/commit/push"
+  ]
+}

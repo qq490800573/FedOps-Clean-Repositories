@@ -1,0 +1,8 @@
+{
+  "branch": "fedops-ondevice-unification",
+  "remoteBeforePush": "24ace8eff5a5755e6492871d6bd0edf45f0d94cb",
+  "headBeforeCommit": "24ace8eff5a5755e6492871d6bd0edf45f0d94cb",
+  "fetchAllPrune": "PASS",
+  "remoteAncestry": "ancestor",
+  "mainPushAllowed": false
+}

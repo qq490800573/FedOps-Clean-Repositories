@@ -1,0 +1,29 @@
+# Gradle / Android build outputs
+.gradle/
+.kotlin/
+build/
+*/build/
+
+# Local machine and secret configuration
+local.properties
+*.jks
+*.keystore
+
+# IDE metadata
+.idea/
+*.iml
+
+# Temporary inspection artifacts
+aar_inspect/
+aar_tmp/
+src_inspect/
+
+# Local database dumps and backups
+dbdump/
+dbdump_v5/
+*.db
+*.tar
+
+# OS files
+.DS_Store
+Thumbs.db

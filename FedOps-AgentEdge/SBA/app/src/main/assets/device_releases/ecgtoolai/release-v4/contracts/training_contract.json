@@ -1,0 +1,10 @@
+{
+  "schemaVersion": 1,
+  "taskRuntimeKey": "local-dev-ecgtoolai-7ad45e",
+  "epochs": 1,
+  "batchSize": 32,
+  "learningRate": 0.001,
+  "optimizer": "UNRESOLVED_REQUIRES_training.py",
+  "loss": "UNRESOLVED_REQUIRES_training.py",
+  "note": "Current Android ECG federated training remains EcgFullModelLocalTrainer. This file is a forward-compatible contract placeholder."
+}

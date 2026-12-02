@@ -1,0 +1,44 @@
+{
+  "kind": "Cluster",
+  "apiVersion": "kind.x-k8s.io/v1alpha4",
+  "name": "fedops-maincompat",
+  "nodes": [
+    {
+      "role": "control-plane",
+      "image": "KIND_NODE_IMAGE_AT_SHA256_REQUIRED",
+      "extraMounts": [
+        {
+          "hostPath": "/mnt/e/MERL-ICML2024/FedOps-Platform-main-compatible/.local-state",
+          "containerPath": "/var/local/fedops-maincompat",
+          "readOnly": false
+        }
+      ],
+      "extraPortMappings": [
+        {
+          "containerPort": 31580,
+          "hostPort": 28580,
+          "listenAddress": "127.0.0.1",
+          "protocol": "TCP"
+        },
+        {
+          "containerPort": 31581,
+          "hostPort": 28581,
+          "listenAddress": "127.0.0.1",
+          "protocol": "TCP"
+        },
+        {
+          "containerPort": 31582,
+          "hostPort": 28582,
+          "listenAddress": "127.0.0.1",
+          "protocol": "TCP"
+        },
+        {
+          "containerPort": 31583,
+          "hostPort": 28583,
+          "listenAddress": "127.0.0.1",
+          "protocol": "TCP"
+        }
+      ]
+    }
+  ]
+}

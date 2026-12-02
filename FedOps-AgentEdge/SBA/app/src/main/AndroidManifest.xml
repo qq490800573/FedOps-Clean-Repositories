@@ -1,0 +1,92 @@
+<?xml version="1.0" encoding="utf-8"?>
+
+<manifest xmlns:android="http://schemas.android.com/apk/res/android"
+    xmlns:tools="http://schemas.android.com/tools">
+
+    <!-- Network permissions -->
+    <uses-permission android:name="android.permission.INTERNET" />
+    <uses-permission android:name="android.permission.ACCESS_NETWORK_STATE" />
+
+    <!-- Notification permission for Android 13+ -->
+    <uses-permission android:name="android.permission.POST_NOTIFICATIONS" />
+
+    <!-- Foreground Service permissions -->
+    <uses-permission android:name="android.permission.FOREGROUND_SERVICE" />
+    <uses-permission android:name="android.permission.FOREGROUND_SERVICE_DATA_SYNC" />
+
+    <!-- Legacy external storage read permission for PDF/file access -->
+    <uses-permission
+        android:name="android.permission.READ_EXTERNAL_STORAGE"
+        android:maxSdkVersion="32" />
+
+    <!--
+        Existing direct-access support for the
+        Download / CCLOnDeviceAgent model backup directory.
+    -->
+    <uses-permission
+        android:name="android.permission.MANAGE_EXTERNAL_STORAGE"
+        tools:ignore="ScopedStorage" />
+
+    <!--
+        External application visibility.
+
+        1. HealthCollector:
+           Current local ECG data provider.
+
+        2. com.fedops.LOCAL_DATA_PROVIDER:
+           Reserved for the generic FedOps Local Data Provider
+           discovery mechanism.
+    -->
+    <queries>
+
+        <package android:name="com.example.healthcollector" />
+
+        <intent>
+            <action android:name="com.fedops.LOCAL_DATA_PROVIDER" />
+        </intent>
+
+    </queries>
+
+    <application
+        android:name=".LlamaApplication"
+        android:allowBackup="true"
+        android:usesCleartextTraffic="false"
+        android:dataExtractionRules="@xml/data_extraction_rules"
+        android:fullBackupContent="@xml/backup_rules"
+        android:icon="@mipmap/ic_launcher"
+        android:label="@string/app_name"
+        android:roundIcon="@mipmap/ic_launcher_round"
+        android:supportsRtl="true"
+        android:theme="@style/Theme.Llamacppondevice">
+
+        <!-- Main application entry point -->
+        <activity
+            android:name=".MainActivity"
+            android:exported="true"
+            android:label="@string/app_name"
+            android:theme="@style/Theme.Llamacppondevice">
+
+            <intent-filter>
+                <action android:name="android.intent.action.MAIN" />
+                <category android:name="android.intent.category.LAUNCHER" />
+            </intent-filter>
+
+        </activity>
+
+        <!-- Existing AIDL Engine Service -->
+        <service
+            android:name=".engine.EngineService"
+            android:exported="true"
+            android:enabled="true"
+            android:foregroundServiceType="dataSync">
+
+            <intent-filter>
+                <action android:name="com.example.llamacppondevice.IEngine" />
+            </intent-filter>
+
+        </service>
+
+            <service android:name=".federated.inference.EcgAgentService" android:exported="true" />
+    </application>
+
+</manifest>

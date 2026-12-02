@@ -1,0 +1,13 @@
+openapi: 3.1.0
+info: {title: Owner Artifact Readiness, version: 1.0.0}
+paths:
+  /fedops/api/task-releases/tasks/{taskId}/platform-artifacts/{artifactSetId}/readiness:
+    get:
+      description: Owner-only GET receipt for Published ArtifactSet whose exact immutable source Release is Ready or Published. No state changes or device download authorization. Existing conversion/inspection/delivery gates are unchanged.
+      parameters:
+        - {name: taskId, in: path, required: true, schema: {type: string}}
+        - {name: artifactSetId, in: path, required: true, schema: {type: string}}
+      responses:
+        '200': {description: Exact source/approval/manifest and all stored file SHA/Size receipts; current pointer read twice}
+        '403': {description: Owner required}
+        '409': {description: Identity, byte integrity, approval or concurrent authority change}

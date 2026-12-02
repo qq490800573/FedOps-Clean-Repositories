@@ -1,0 +1,29 @@
+{
+  "schemaVersion": 1,
+  "source": {
+    "releaseRevision": 4,
+    "architecture": "federated_task.local_training.model:build_model",
+    "framework": "pytorch",
+    "parameterSignatureFingerprint": "37d308896eb142a90235bf28ec73bf967e7a726d99cb4bcadadce658780ddb05"
+  },
+  "deviceArtifact": {
+    "type": "onnx-inference-poc",
+    "path": "model/inference_model.onnx",
+    "sha256": "5148b1c681b279564ae75937ed8ce810ec605a52b9ecf813cce9a86738e45acb"
+  },
+  "validation": {
+    "parameterContract": "pass",
+    "pytorchProbe": "pass",
+    "onnxExport": "pass",
+    "pytorchVsOnnx": {
+      "status": "pass",
+      "maxAbsError": 0.0,
+      "meanAbsError": 0.0
+    }
+  },
+  "runtimeCompatibility": {
+    "currentFederatedTraining": "preserved",
+    "currentFederatedTrainer": "EcgFullModelLocalTrainer",
+    "futureGenericRuntime": "not-enabled-in-this-poc"
+  }
+}

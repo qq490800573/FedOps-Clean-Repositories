@@ -1,0 +1,135 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://contracts.fedops.example/platform-artifacts/v1/source-approval-verification.schema.json",
+  "title": "Trusted Registry to Snapshot authority read-only verification",
+  "oneOf": [
+    {
+      "$ref": "#/$defs/request"
+    },
+    {
+      "$ref": "#/$defs/response"
+    }
+  ],
+  "$defs": {
+    "request": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "manifest",
+        "stage",
+        "nonce",
+        "manifestSha256"
+      ],
+      "properties": {
+        "manifest": {
+          "$ref": "source-artifact-set.schema.json"
+        },
+        "stage": {
+          "enum": [
+            "create",
+            "verify",
+            "publish"
+          ]
+        },
+        "nonce": {
+          "type": "string",
+          "pattern": "^[a-f0-9]{48}$"
+        },
+        "manifestSha256": {
+          "type": "string",
+          "pattern": "^[a-f0-9]{64}$"
+        }
+      }
+    },
+    "response": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "sourceOwnerId",
+        "approved",
+        "registryEligible",
+        "nonce",
+        "stage",
+        "manifestSha256",
+        "snapshotDigest",
+        "sourceIdentityDigest",
+        "approvalRecordDigest",
+        "runtimeEvidenceDigest"
+      ],
+      "properties": {
+        "sourceOwnerId": {
+          "type": "string",
+          "pattern": "^[a-f0-9]{24}$"
+        },
+        "approved": {
+          "const": true
+        },
+        "registryEligible": {
+          "const": true
+        },
+        "nonce": {
+          "type": "string",
+          "pattern": "^[a-f0-9]{48}$"
+        },
+        "stage": {
+          "enum": [
+            "create",
+            "verify",
+            "publish"
+          ]
+        },
+        "manifestSha256": {
+          "type": "string",
+          "pattern": "^[a-f0-9]{64}$"
+        },
+        "snapshotDigest": {
+          "type": "string",
+          "pattern": "^[a-f0-9]{64}$"
+        },
+        "sourceIdentityDigest": {
+          "type": "string",
+          "pattern": "^[a-f0-9]{64}$"
+        },
+        "approvalRecordDigest": {
+          "type": "string",
+          "pattern": "^[a-f0-9]{64}$"
+        },
+        "runtimeEvidenceDigest": {
+          "type": "string",
+          "pattern": "^[a-f0-9]{64}$"
+        },
+        "publicationPolicy": {
+          "type": "object",
+          "additionalProperties": false,
+          "required": [
+            "schemaVersion",
+            "stage",
+            "deviceCertification"
+          ],
+          "properties": {
+            "schemaVersion": {
+              "const": "1.0.0"
+            },
+            "stage": {
+              "const": "server-artifact-publication"
+            },
+            "deviceCertification": {
+              "const": "not-certified"
+            }
+          }
+        },
+        "deviceCertification": {
+          "const": "not-certified"
+        }
+      },
+      "dependentRequired": {
+        "publicationPolicy": [
+          "deviceCertification"
+        ],
+        "deviceCertification": [
+          "publicationPolicy"
+        ]
+      }
+    }
+  }
+}

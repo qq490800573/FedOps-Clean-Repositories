@@ -1,0 +1,6 @@
+cmake_minimum_required(VERSION 3.22.1)
+project(fedops_ort_parameters LANGUAGES CXX)
+add_library(fedops_ort_parameters SHARED ort_parameters.cpp)
+target_compile_features(fedops_ort_parameters PRIVATE cxx_std_17)
+target_include_directories(fedops_ort_parameters PRIVATE ort-headers)
+target_link_libraries(fedops_ort_parameters PRIVATE dl)

@@ -1,0 +1,144 @@
+{
+  "schemaVersion": 3,
+  "parameterSignatureFingerprint": "37d308896eb142a90235bf28ec73bf967e7a726d99cb4bcadadce658780ddb05",
+  "modelInput": "ecg",
+  "modelOutput": "logits",
+  "mode": "explicit-parameter-inputs",
+  "parameters": [
+    {
+      "index": 0,
+      "pytorchName": "features.0.weight",
+      "onnxInput": "param_00",
+      "shape": [
+        32,
+        1,
+        7
+      ],
+      "dtype": "float32"
+    },
+    {
+      "index": 1,
+      "pytorchName": "features.1.weight",
+      "onnxInput": "param_01",
+      "shape": [
+        32
+      ],
+      "dtype": "float32"
+    },
+    {
+      "index": 2,
+      "pytorchName": "features.1.bias",
+      "onnxInput": "param_02",
+      "shape": [
+        32
+      ],
+      "dtype": "float32"
+    },
+    {
+      "index": 3,
+      "pytorchName": "features.4.weight",
+      "onnxInput": "param_03",
+      "shape": [
+        64,
+        32,
+        5
+      ],
+      "dtype": "float32"
+    },
+    {
+      "index": 4,
+      "pytorchName": "features.5.weight",
+      "onnxInput": "param_04",
+      "shape": [
+        64
+      ],
+      "dtype": "float32"
+    },
+    {
+      "index": 5,
+      "pytorchName": "features.5.bias",
+      "onnxInput": "param_05",
+      "shape": [
+        64
+      ],
+      "dtype": "float32"
+    },
+    {
+      "index": 6,
+      "pytorchName": "features.8.weight",
+      "onnxInput": "param_06",
+      "shape": [
+        128,
+        64,
+        3
+      ],
+      "dtype": "float32"
+    },
+    {
+      "index": 7,
+      "pytorchName": "features.9.weight",
+      "onnxInput": "param_07",
+      "shape": [
+        128
+      ],
+      "dtype": "float32"
+    },
+    {
+      "index": 8,
+      "pytorchName": "features.9.bias",
+      "onnxInput": "param_08",
+      "shape": [
+        128
+      ],
+      "dtype": "float32"
+    },
+    {
+      "index": 9,
+      "pytorchName": "features.12.weight",
+      "onnxInput": "param_09",
+      "shape": [
+        128,
+        128,
+        3
+      ],
+      "dtype": "float32"
+    },
+    {
+      "index": 10,
+      "pytorchName": "features.13.weight",
+      "onnxInput": "param_10",
+      "shape": [
+        128
+      ],
+      "dtype": "float32"
+    },
+    {
+      "index": 11,
+      "pytorchName": "features.13.bias",
+      "onnxInput": "param_11",
+      "shape": [
+        128
+      ],
+      "dtype": "float32"
+    },
+    {
+      "index": 12,
+      "pytorchName": "classifier.1.weight",
+      "onnxInput": "param_12",
+      "shape": [
+        5,
+        128
+      ],
+      "dtype": "float32"
+    },
+    {
+      "index": 13,
+      "pytorchName": "classifier.1.bias",
+      "onnxInput": "param_13",
+      "shape": [
+        5
+      ],
+      "dtype": "float32"
+    }
+  ]
+}

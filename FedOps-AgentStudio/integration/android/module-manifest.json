@@ -1,0 +1,352 @@
+{
+  "schemaVersion": 1,
+  "strategy": "main-compatible-additive-android",
+  "referenceHead": "b70cca654cd5d74135429b695498a1888bcba740",
+  "targetBaseHead": "a9874802d9ba0006f8e9c03dbc9d154bba644535",
+  "backendModules": [
+    {
+      "path": "services/studio-api/src/studio_api/features/android_conversion/device_discovery_errors.py",
+      "category": "studio-api/android-conversion",
+      "sha256": "2ef103327a3c64d64525d9e1748e3ac2656ca1ee0290f5ab02df7e2e8b09dadd",
+      "origin": "reference-HEAD"
+    },
+    {
+      "path": "services/studio-api/src/studio_api/features/android_conversion/main_review.py",
+      "category": "studio-api/android-conversion",
+      "sha256": "8bdfa3cbf7cb08f675f218ef989bd102f7a45f72679ac9dd018d371299acb6cc",
+      "origin": "reference-HEAD"
+    },
+    {
+      "path": "services/studio-api/src/studio_api/features/android_conversion/owner_review.py",
+      "category": "studio-api/android-conversion",
+      "sha256": "43020a73ae187ef7d261ed90466a036265d5352dd5cd734c04a7a3020bea36fb",
+      "origin": "reference-HEAD"
+    },
+    {
+      "path": "services/studio-api/src/studio_api/features/android_conversion/owner_source_export.py",
+      "category": "studio-api/android-conversion",
+      "sha256": "43f603b0b964da6bca0f234727cef09695968e109d2f9aaf04cf370a3f171f52",
+      "origin": "reference-HEAD"
+    },
+    {
+      "path": "services/studio-api/src/studio_api/features/android_conversion/publication_job.py",
+      "category": "studio-api/android-conversion",
+      "sha256": "a1d2c0fc8cbc4f21de7ba7e5c06de00c729c114daac1eda6493920ed0a58c4d5",
+      "origin": "reference-HEAD"
+    },
+    {
+      "path": "services/studio-api/src/studio_api/features/android_conversion/published_source.py",
+      "category": "studio-api/android-conversion",
+      "sha256": "cc515ccb99015aebb2e22f70062d772bcc04abc8d44b8310c92c6a457745d06a",
+      "origin": "reference-HEAD"
+    },
+    {
+      "path": "services/studio-api/src/studio_api/features/android_conversion/release_context.py",
+      "category": "studio-api/android-conversion",
+      "sha256": "a8dff698dee6edf0aa9e4daa5909a11064dcd7b442f24de84e0037799138b66a",
+      "origin": "reference-HEAD"
+    },
+    {
+      "path": "services/studio-api/src/studio_api/features/android_conversion/release_readiness.py",
+      "category": "studio-api/android-conversion",
+      "sha256": "899ffa31980323fe7e3b0bc435b68944fa55fca94b9a88689b41cd0c8631fda3",
+      "origin": "reference-HEAD"
+    },
+    {
+      "path": "services/studio-api/src/studio_api/features/android_conversion/router.py",
+      "category": "studio-api/android-conversion",
+      "sha256": "8104ede3143069d59b50c5b93641861d5f2791a612d1a15ef468c9eca86ffcca",
+      "origin": "reference-HEAD"
+    },
+    {
+      "path": "services/studio-api/src/studio_api/features/android_conversion/source_conversion.py",
+      "category": "studio-api/android-conversion",
+      "sha256": "4207d629c6df073720ab7827ef455c5f3baa81ce4fc0225fb7556e560378717b",
+      "origin": "reference-HEAD"
+    },
+    {
+      "path": "services/studio-api/src/studio_api/features/android_conversion/source_identity.py",
+      "category": "studio-api/android-conversion",
+      "sha256": "863d8dadc13952c1658a3efc1d0ccdcf44aacd3f3603811bbb18363f46dfab05",
+      "origin": "reference-HEAD"
+    },
+    {
+      "path": "services/studio-api/src/studio_api/features/android_conversion/source_registry.py",
+      "category": "studio-api/android-conversion",
+      "sha256": "4e52c587db93d47694cdf69cf94b632c4723914e71570d466fae4b440a73c4e6",
+      "origin": "reference-HEAD"
+    },
+    {
+      "path": "services/studio-api/src/studio_api/features/android_conversion/source_review.py",
+      "category": "studio-api/android-conversion",
+      "sha256": "377037b8b4419c1567adaec1fd189be54fa693f3986eb34a6b20c0c210414e6c",
+      "origin": "reference-HEAD"
+    },
+    {
+      "path": "services/studio-api/src/studio_api/features/android_conversion/task_authorization.py",
+      "category": "studio-api/android-conversion",
+      "sha256": "5d4a11e3a5e5ce3e16a5c1e5f847bf86563de10abaabac17235189306ceba328",
+      "origin": "reference-HEAD"
+    },
+    {
+      "path": "services/studio-api/src/studio_api/features/android_conversion/workflow.py",
+      "category": "studio-api/android-conversion",
+      "sha256": "1118e84361b38b8000b440058c2cd854162219ac17e1555edc67aa0531df2047",
+      "origin": "reference-HEAD"
+    },
+    {
+      "path": "services/studio-api/src/studio_api/features/federated_learning/device_artifact_local_verify.py",
+      "category": "studio-api/device-support",
+      "sha256": "7e80cbd28fc7e8f94c4dd3042b0d043932e73e908c4844b79f415a6ac5e355c1",
+      "origin": "reference-HEAD"
+    },
+    {
+      "path": "services/studio-api/src/studio_api/features/federated_learning/device_artifact_review.py",
+      "category": "studio-api/device-support",
+      "sha256": "6bbed77749c30be8739a6cfe2298f9a922a0f4a9dae21a82b359ff6b8fe35632",
+      "origin": "reference-HEAD"
+    },
+    {
+      "path": "services/studio-api/src/studio_api/features/federated_learning/device_contract_approval.py",
+      "category": "studio-api/device-support",
+      "sha256": "be66ec02ca11dcee66a51a59260ee9258bababeb563114e51408da8df1c15749",
+      "origin": "reference-HEAD"
+    },
+    {
+      "path": "services/studio-runtime/src/studio_runtime/android_conversion_contract.py",
+      "category": "studio-runtime/android-device",
+      "sha256": "279c5d5d64fbba5e5486e87243b905c1b40da67dd52f01d082da8e2a65c18e10",
+      "origin": "reference-HEAD"
+    },
+    {
+      "path": "services/studio-runtime/src/studio_runtime/android_conversion_jobs.py",
+      "category": "studio-runtime/android-device",
+      "sha256": "406bd5bd1bcd0cdbb1fb0e20deebe096c8e9dac6901e5f2582f6c892ab9756d1",
+      "origin": "reference-HEAD"
+    },
+    {
+      "path": "services/studio-runtime/src/studio_runtime/android_conversion_sandbox.py",
+      "category": "studio-runtime/android-device",
+      "sha256": "6491ef6a3993a3853d0f39ce454d756fda41fab6c900859dbbf79d23f475faab",
+      "origin": "reference-HEAD"
+    },
+    {
+      "path": "services/studio-runtime/src/studio_runtime/android_release_evidence.py",
+      "category": "studio-runtime/android-device",
+      "sha256": "21682a6441294af3864203c37b0e5b08c5e150b49a99cb3763518f08565e7ec1",
+      "origin": "reference-HEAD"
+    },
+    {
+      "path": "services/studio-runtime/src/studio_runtime/android_source.py",
+      "category": "studio-runtime/android-device",
+      "sha256": "4ddd9df9611dc8f7870b9934cecf5df509ef28e2b1b4de57a00d268d91f93ea9",
+      "origin": "reference-HEAD"
+    },
+    {
+      "path": "services/studio-runtime/src/studio_runtime/android_source_jobs.py",
+      "category": "studio-runtime/android-device",
+      "sha256": "bb13428b9316a7c9bb95bd38a1e1493d16dea1ee3c8eafea56e6be2db7e72baf",
+      "origin": "reference-HEAD"
+    },
+    {
+      "path": "services/studio-runtime/src/studio_runtime/android_source_registry.py",
+      "category": "studio-runtime/android-device",
+      "sha256": "b89c9ae735b8d9b46a8ca0c900721f53aa8857ffc98bdc1cc3d69d3c48532273",
+      "origin": "reference-HEAD"
+    },
+    {
+      "path": "services/studio-runtime/src/studio_runtime/android_source_snapshot.py",
+      "category": "studio-runtime/android-device",
+      "sha256": "64ed75962ae3793c15e78fb2a50e897779ac6def136113e681efa6c43a0907be",
+      "origin": "reference-HEAD"
+    },
+    {
+      "path": "services/studio-runtime/src/studio_runtime/android_source_worker.py",
+      "category": "studio-runtime/android-device",
+      "sha256": "3a36d114fe687f7204d01a3f54f7861a781e6aa5701dd11402a52bdc9ab885f7",
+      "origin": "reference-HEAD"
+    },
+    {
+      "path": "services/studio-runtime/src/studio_runtime/android_workflow.py",
+      "category": "studio-runtime/android-device",
+      "sha256": "92d77cc07cea08813e9f1790bfb6534e7881ce70782cc123815d2913495ff49d",
+      "origin": "reference-HEAD"
+    },
+    {
+      "path": "services/studio-runtime/src/studio_runtime/device_approved_contract_resolver.py",
+      "category": "studio-runtime/android-device",
+      "sha256": "23dfbdad5d30c80569302ecf9ffcef3d78a6e0c866035a33534fc1b0d727053d",
+      "origin": "reference-HEAD"
+    },
+    {
+      "path": "services/studio-runtime/src/studio_runtime/device_artifact_converter.py",
+      "category": "studio-runtime/android-device",
+      "sha256": "67fbb052ab0706c1f4827852d48d6ef1a8f5e75ae9a43dff1a4f0db4d60cb28c",
+      "origin": "reference-HEAD"
+    },
+    {
+      "path": "services/studio-runtime/src/studio_runtime/device_contract_resolver.py",
+      "category": "studio-runtime/android-device",
+      "sha256": "1a8fdfe6ae21fb6290ff454a4723ce66619c33a110b4f2fac0924d149b6917c1",
+      "origin": "reference-HEAD"
+    },
+    {
+      "path": "services/studio-runtime/src/studio_runtime/device_contract_review.py",
+      "category": "studio-runtime/android-device",
+      "sha256": "4d6128852f5a32a321146ba4debdc9fe639c3e2ca67161c75a89ccfe0619a64a",
+      "origin": "reference-HEAD"
+    },
+    {
+      "path": "services/studio-runtime/src/studio_runtime/device_contract_snapshot.py",
+      "category": "studio-runtime/android-device",
+      "sha256": "6aa2252691dba2eaf1ce43d43a52b1ac358f8ff5fefb945ce143082a383264ff",
+      "origin": "reference-HEAD"
+    },
+    {
+      "path": "services/studio-runtime/src/studio_runtime/device_contract_snapshot_records.py",
+      "category": "studio-runtime/android-device",
+      "sha256": "d9b092c3254e628c9da9433082d6f209b7a412242b4d24abce0abea5867fd995",
+      "origin": "reference-HEAD"
+    },
+    {
+      "path": "services/studio-runtime/src/studio_runtime/device_conversion_bundle.py",
+      "category": "studio-runtime/android-device",
+      "sha256": "0cf3876c9af7f64e2d1d43fe4ee0680c14d8edf7f61fe1f0447164bb8d25a087",
+      "origin": "reference-HEAD"
+    },
+    {
+      "path": "services/studio-runtime/src/studio_runtime/device_conversion_generic.py",
+      "category": "studio-runtime/android-device",
+      "sha256": "dc7744dcbc18255f26f6815f35cd11e59c54bbaee76d6c6e3faac80c501d97ed",
+      "origin": "reference-HEAD"
+    },
+    {
+      "path": "services/studio-runtime/src/studio_runtime/device_conversion_orchestrator.py",
+      "category": "studio-runtime/android-device",
+      "sha256": "60f21c77bb38b9f96dec38486db612879a9a0422b866b9b217660c8e024cdd33",
+      "origin": "reference-HEAD"
+    },
+    {
+      "path": "services/studio-runtime/src/studio_runtime/device_conversion_registry.py",
+      "category": "studio-runtime/android-device",
+      "sha256": "2ea196a0cb7cb86e3f1478c4a335004f49077106ccf9060c70fc3a233d1cf72a",
+      "origin": "reference-HEAD"
+    },
+    {
+      "path": "services/studio-runtime/src/studio_runtime/device_conversion_worker.py",
+      "category": "studio-runtime/android-device",
+      "sha256": "a299f7361d501c35c432d54ac4294267b1030b30d294f84aaa027797619af4b6",
+      "origin": "reference-HEAD"
+    },
+    {
+      "path": "services/studio-runtime/src/studio_runtime/device_execution_evidence.py",
+      "category": "studio-runtime/android-device",
+      "sha256": "b6cf881252729f290dd121cc5883fed9656b36f05f7b20acf0bdd41c9d2ea69d",
+      "origin": "reference-HEAD"
+    },
+    {
+      "path": "services/studio-runtime/src/studio_runtime/device_model_adapter.py",
+      "category": "studio-runtime/android-device",
+      "sha256": "1ada3e6367fd2b1b43714e0fd5a2948e4b6cfce300c6d8b6d2cbf016fdbaffdd",
+      "origin": "reference-HEAD"
+    },
+    {
+      "path": "services/studio-runtime/src/studio_runtime/device_onnx_utils.py",
+      "category": "studio-runtime/android-device",
+      "sha256": "f7d22f0f255baf820e599651aaa863475470b515982387ff777459807ef9d637",
+      "origin": "reference-HEAD"
+    },
+    {
+      "path": "services/studio-runtime/src/studio_runtime/device_runtime_capabilities.py",
+      "category": "studio-runtime/android-device",
+      "sha256": "9944a9b5c24eda6787ecda682b6c1cd5ad9919de38f48098fd4e78d7acba162e",
+      "origin": "reference-HEAD"
+    },
+    {
+      "path": "services/studio-runtime/src/studio_runtime/main_python_device_provider.py",
+      "category": "studio-runtime/android-device",
+      "sha256": "eb0ac1c79f7875e921780c28307b7808d47bc09ee88d2e6da7b5e1c72eb43b2f",
+      "origin": "reference-HEAD"
+    }
+  ],
+  "existingAndroidUiFiles": [
+    "apps/studio-web/src/api/androidHttp.ts",
+    "apps/studio-web/src/api/deviceArtifacts.ts",
+    "apps/studio-web/src/api/deviceDiscovery.ts",
+    "apps/studio-web/src/api/releaseReadiness.ts",
+    "apps/studio-web/src/features/workspace/AndroidArtifactsPanel.tsx",
+    "apps/studio-web/src/features/workspace/AndroidButton.tsx",
+    "apps/studio-web/src/features/workspace/AndroidDeploymentReminder.tsx",
+    "apps/studio-web/src/features/workspace/OwnerSourceExportCard.tsx",
+    "apps/studio-web/src/features/workspace/ReleaseReadinessCard.tsx",
+    "apps/studio-web/src/features/workspace/TechnicalDetailsLogs.tsx",
+    "apps/studio-web/src/features/workspace/WorkspaceRunPresentation.tsx",
+    "apps/studio-web/src/features/workspace/androidConversion.css",
+    "apps/studio-web/src/features/workspace/androidDisplayCache.ts",
+    "apps/studio-web/src/features/workspace/artifactPublicationFacts.ts"
+  ],
+  "mainAdapters": [],
+  "validation": {
+    "pythonMainE2E": "previously-manually-passed",
+    "androidConversionRun": "not-tested",
+    "registryPublication": "not-tested"
+  },
+  "androidSupportModules": [
+    {
+      "path": "services/studio-runtime/src/studio_runtime/converter_python.py",
+      "origin": "reference-HEAD",
+      "purpose": "Android Conversion dependency",
+      "sha256": "65db7b3b25c6a5b55337139d071a8e7c534f22db1d74549a49641ef82fedc4cc",
+      "mainSharedFileModified": false
+    },
+    {
+      "path": "services/studio-runtime/src/studio_runtime/local_source_status.py",
+      "origin": "reference-HEAD",
+      "purpose": "Android Conversion dependency",
+      "sha256": "ee230b687b40b764cf56f7669b05eb463810b0e383033ea689676cf931114944",
+      "mainSharedFileModified": false
+    },
+    {
+      "path": "services/studio-runtime/src/studio_runtime/owner_source_authoring.py",
+      "origin": "reference-HEAD",
+      "purpose": "Android Conversion dependency",
+      "sha256": "8109b4ec328ef67ca905caacc3530b4f46bc5bcdee33ea2dfeb3ea4944c7dbac",
+      "mainSharedFileModified": false
+    },
+    {
+      "path": "services/studio-runtime/src/studio_runtime/owner_source_export.py",
+      "origin": "reference-HEAD",
+      "purpose": "Android Conversion dependency",
+      "sha256": "ec2e295f383a61166afa15789948f77bc2e3f1e5f8ce09bb4f1cc1f74a821348",
+      "mainSharedFileModified": false
+    },
+    {
+      "path": "services/studio-runtime/src/studio_runtime/published_source_cache.py",
+      "origin": "reference-HEAD",
+      "purpose": "Android Conversion dependency",
+      "sha256": "794e5863e2118450c3e61f3d9245a92cd33803ebfa2a8dffd4398b6ea1fe2162",
+      "mainSharedFileModified": false
+    },
+    {
+      "path": "services/studio-runtime/src/studio_runtime/release_graph.py",
+      "origin": "reference-HEAD",
+      "purpose": "Android Conversion dependency",
+      "sha256": "0dc7cabbd5142ebe2e6b544b473a1e3b531891f54870a67e0d35f341cc4340ad",
+      "mainSharedFileModified": false
+    },
+    {
+      "path": "services/studio-runtime/src/studio_runtime/server_training.py",
+      "origin": "reference-HEAD",
+      "purpose": "Android Conversion dependency",
+      "sha256": "fd870fc459de4de551150fbd87f321238f52d267ad399912cd93224b2a5d04ac",
+      "mainSharedFileModified": false
+    },
+    {
+      "path": "services/studio-runtime/src/studio_runtime/tensor_regression_source.py",
+      "origin": "reference-HEAD",
+      "purpose": "Android Conversion dependency",
+      "sha256": "80683165d3c11a19c15927c30198e3da13c6df393b76a0c92dd412409086911f",
+      "mainSharedFileModified": false
+    }
+  ]
+}

@@ -1,0 +1,250 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="robots" content="noindex">
+<meta name="theme-color" content="#006CEF">
+<title>FedOps Tutorial Data</title>
+<link rel="icon" type="image/png" href="static/fedops_icon.png">
+<style>
+  /* FedOps brand theme (repo theme/README.md): Primary #006CEF, Secondary #6EC1FD,
+     canvas #FAFAFB, border #F0F0F0, input #D9D9D9, radius 4, no shadows, bold = 600. */
+  :root {
+    --canvas: #fafafb; --paper: #ffffff; --text: #000000; --muted: #595959; --border: #f0f0f0;
+    --input-border: #d9d9d9; --accent: #006cef; --accent-edge: #0054c9; --accent-wash: #e6f5ff;
+    --accent-text: #ffffff; --secondary: #6ec1fd;
+    --ok: #079156; --ok-bg: #dff7e8; --err: #cf1322; --err-bg: #fff1f0;
+  }
+  @media (prefers-color-scheme: dark) {
+    :root {
+      --canvas: #141414; --paper: #1f1f1f; --text: #f5f5f5; --muted: #bfbfbf; --border: #303030;
+      --input-border: #434343; --accent: #288ffc; --accent-edge: #52abff; --accent-wash: #002c7d;
+      --accent-text: #ffffff; --ok: #58d190; --ok-bg: #00452c; --err: #ff7875; --err-bg: #3a0a0f;
+    }
+  }
+  * { box-sizing: border-box; }
+  body {
+    margin: 0; background: var(--canvas); color: var(--text);
+    font: 15px/1.6 "Public Sans", -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+  }
+  header { background: var(--paper); border-bottom: 1px solid var(--border); }
+  .bar { max-width: 680px; margin: 0 auto; padding: 0 16px; min-height: 64px; display: flex; align-items: center; gap: 12px; }
+  .brand { display: inline-flex; align-items: center; gap: 10px; color: var(--text); text-decoration: none; }
+  .brand img { width: 36px; height: 36px; }
+  .brand span { font-weight: 800; letter-spacing: -0.03em; font-size: 24px; }
+  .chip {
+    font-size: 12px; font-weight: 600; color: var(--accent); background: var(--accent-wash);
+    border-radius: 999px; padding: 2px 10px; white-space: nowrap;
+  }
+  main { max-width: 680px; margin: 0 auto; padding: 28px 16px 48px; }
+  h1 { font-size: 24px; line-height: 1.33; font-weight: 600; margin: 0 0 6px; }
+  .lead { color: var(--muted); margin: 0 0 24px; }
+  section { background: var(--paper); border: 1px solid var(--border); border-radius: 4px; padding: 20px; margin-bottom: 16px; }
+  h2 { font-size: 20px; line-height: 1.4; font-weight: 600; margin: 0 0 2px; }
+  .who { color: var(--muted); font-size: 13px; margin: 0 0 16px; }
+  label { display: block; font-weight: 600; font-size: 14px; margin-bottom: 6px; }
+  .row { display: flex; gap: 8px; flex-wrap: wrap; }
+  input {
+    flex: 1 1 200px; min-width: 0; min-height: 38px; padding: 8px 12px; font: inherit; letter-spacing: .08em;
+    text-transform: uppercase; color: var(--text); background: var(--paper);
+    border: 1px solid var(--input-border); border-radius: 4px;
+  }
+  input:hover { border-color: var(--accent); }
+  input[readonly] { background: var(--canvas); color: var(--muted); border-color: var(--input-border); }
+  input:focus, button:focus-visible { outline: 2px solid var(--accent); outline-offset: 1px; }
+  button {
+    min-height: 38px; padding: 0 16px; font: inherit; font-size: 14px; font-weight: 600; border-radius: 4px;
+    cursor: pointer; border: 1px solid var(--accent); background: var(--accent); color: var(--accent-text);
+  }
+  button:hover { background: var(--accent-edge); border-color: var(--accent-edge); }
+  button.secondary { background: transparent; color: var(--accent); font-weight: 500; }
+  button.secondary:hover { background: var(--accent-wash); }
+  button:disabled { opacity: .55; cursor: progress; }
+  .code {
+    font: 700 28px/1.2 ui-monospace, SFMono-Regular, Menlo, monospace; letter-spacing: .12em; color: var(--accent);
+    background: var(--accent-wash); border-radius: 4px; padding: 14px 16px; margin: 14px 0 10px; text-align: center;
+  }
+  .msg { margin-top: 14px; padding: 12px 14px; border-radius: 4px; }
+  .msg.ok { background: var(--ok-bg); color: var(--ok); }
+  .msg.err { background: var(--err-bg); color: var(--err); }
+  .msg p { margin: 0; }
+  .msg p + p { margin-top: 6px; }
+  .note { color: var(--muted); font-size: 13px; margin: 10px 0 0; }
+  code.path { font-size: 12px; word-break: break-all; background: var(--accent-wash); color: var(--text); padding: 1px 5px; border-radius: 4px; }
+  [hidden] { display: none !important; }
+</style>
+</head>
+<body>
+<header>
+  <div class="bar">
+    <a class="brand" href="/fedops/" aria-label="FedOps home">
+      <img src="static/fedops_icon.png" alt="">
+      <span>FedOps</span>
+    </a>
+    <span class="chip">Tutorial data</span>
+  </div>
+</header>
+
+<main>
+  <h1>Get your tutorial dataset</h1>
+  <p class="lead">Each of the three tutorial participants downloads their own share as a CSV file.
+    Nobody can see anyone else's data.</p>
+
+  <section aria-labelledby="claim-title">
+    <h2 id="claim-title">Get my data</h2>
+    <p class="who">Every participant, including the Task Owner</p>
+    <form id="claim-form" autocomplete="off">
+      <label for="code-input">Code from your facilitator</label>
+      <div class="row">
+        <input id="code-input" name="code" placeholder="e.g. K7QF-3MZD" maxlength="12" required
+               pattern="[A-Za-z0-9\- ]{8,12}" aria-describedby="claim-note">
+        <button id="claim-btn" type="submit">Get my data</button>
+      </div>
+    </form>
+    <p class="note" id="claim-note">One code serves three people, in the order they ask.
+      A share can't be downloaded again, so keep your file safe.</p>
+    <div id="claim-msg" class="msg" role="status" aria-live="polite" hidden></div>
+  </section>
+
+  <section aria-labelledby="issue-title">
+    <h2 id="issue-title">Issue a code</h2>
+    <p class="who">Facilitator (usually the Task Owner) — once per tutorial session</p>
+    <button id="issue-btn" type="button">Issue a new code</button>
+    <div id="issue-result" hidden>
+      <div class="code" id="issued-code"></div>
+      <div class="row">
+        <button class="secondary" id="copy-code" type="button">Copy code</button>
+        <button class="secondary" id="copy-link" type="button">Copy link</button>
+        <button class="secondary" id="use-code" type="button">Use this code to get my data ↑</button>
+      </div>
+      <p class="note" id="issue-note"></p>
+    </div>
+    <div id="issue-msg" class="msg err" role="alert" hidden></div>
+  </section>
+
+  <p class="note">Put the downloaded file (e.g. <b>dataset_K7QF-3MZD_2.csv</b>) in your Studio Data Folder and <b>rename it to dataset.csv</b>:<br>
+    <code class="path">~/fedops-workspace/accounts/&lt;account&gt;/.local-data/federated-tasks/&lt;task&gt;/dataset/dataset.csv</code></p>
+</main>
+
+<script>
+(() => {
+  // The page is served at /tutorial/, so relative paths resolve to /tutorial/api/...
+  const api = (path) => new URL(path, document.baseURI).toString();
+  const $ = (id) => document.getElementById(id);
+  const fmt = (iso) => new Date(iso).toLocaleString("en-US", { dateStyle: "medium", timeStyle: "short" });
+  const normalize = (raw) => raw.replace(/[\s-]/g, "").toUpperCase();
+  const pretty = (code) => code.length === 8 ? `${code.slice(0, 4)}-${code.slice(4)}` : code;
+  const OFFLINE = "Couldn't reach the server. Please try again in a moment.";
+
+  function show(el, kind, lines) {
+    el.className = `msg ${kind}`;
+    el.replaceChildren(...lines.map((text) => { const p = document.createElement("p"); p.textContent = text; return p; }));
+    el.hidden = false;
+  }
+
+  async function detail(response) {
+    try { return (await response.json()).detail; } catch { return `Error (${response.status})`; }
+  }
+
+  // Opening /tutorial/?code=XXXX-XXXX only fills in the code; it never uses up a share.
+  const fromLink = new URLSearchParams(location.search).get("code");
+  if (fromLink) $("code-input").value = pretty(normalize(fromLink));
+
+  // One page load gets at most one share. After a successful download the button only re-saves
+  // the same file; it never asks the server for the next share (that would take someone else's).
+  let saved = null;  // {url, filename}
+
+  function saveFile(url, filename) {
+    const link = document.createElement("a");
+    link.href = url;
+    link.download = filename;
+    document.body.appendChild(link);
+    link.click();
+    link.remove();
+  }
+
+  $("claim-form").addEventListener("submit", async (event) => {
+    event.preventDefault();
+    const button = $("claim-btn");
+    if (saved) { saveFile(saved.url, saved.filename); return; }
+    const code = normalize($("code-input").value);
+    if (button.disabled) return;  // a double click must not use up two shares
+    button.disabled = true;
+    button.textContent = "Downloading…";
+    try {
+      const response = await fetch(api(`api/codes/${encodeURIComponent(code)}/dataset`), { method: "POST" });
+      if (!response.ok) {
+        show($("claim-msg"), "err", [await detail(response)]);
+        return;
+      }
+      const blob = await response.blob();
+      // The server names the file dataset_<code>_<n>.csv (n = 1st/2nd/3rd share of this code).
+      const disposition = response.headers.get("Content-Disposition") || "";
+      const filename = (disposition.match(/filename="([^"]+)"/) || [])[1] || "dataset.csv";
+      saved = { url: URL.createObjectURL(blob), filename };
+      saveFile(saved.url, filename);
+      const rows = response.headers.get("X-Rows");
+      const remaining = Number(response.headers.get("X-Remaining"));
+      show($("claim-msg"), "ok", [
+        `Saved ${filename} (${rows} rows).`,
+        `${remaining === 1 ? "1 share" : `${remaining} shares`} left on this code · available until ${fmt(response.headers.get("X-Expires-At"))}`,
+        "Rename it to dataset.csv when you put it in your Studio Data Folder.",
+        "This page has already received your share. The button now saves the same file again; it won't fetch another share.",
+      ]);
+    } catch (error) {
+      show($("claim-msg"), "err", [OFFLINE]);
+    } finally {
+      button.disabled = false;
+      if (saved) {
+        button.textContent = "Save my file again";
+        $("code-input").readOnly = true;
+      } else {
+        button.textContent = "Get my data";
+      }
+    }
+  });
+
+  let issued = "";
+  $("issue-btn").addEventListener("click", async () => {
+    const button = $("issue-btn");
+    button.disabled = true;
+    $("issue-msg").hidden = true;
+    try {
+      const response = await fetch(api("api/codes"), { method: "POST" });
+      if (!response.ok) { show($("issue-msg"), "err", [await detail(response)]); return; }
+      const body = await response.json();
+      issued = body.code;
+      $("issued-code").textContent = issued;
+      $("issue-note").textContent =
+        "Share this code with the three participants, including yourself. It works for 24 hours after " +
+        `the first download. If nobody uses it, it expires at ${fmt(body.expires_at)}.`;
+      $("issue-result").hidden = false;
+    } catch (error) {
+      show($("issue-msg"), "err", [OFFLINE]);
+    } finally {
+      button.disabled = false;
+    }
+  });
+
+  async function copy(text, button) {
+    const label = button.textContent;
+    try { await navigator.clipboard.writeText(text); button.textContent = "Copied"; }
+    catch { button.textContent = "Copy failed — select it manually"; }
+    setTimeout(() => { button.textContent = label; }, 1500);
+  }
+  $("copy-code").addEventListener("click", (e) => copy(issued, e.currentTarget));
+  $("copy-link").addEventListener("click", (e) => {
+    const link = new URL(location.pathname, location.origin);
+    link.searchParams.set("code", issued);
+    copy(link.toString(), e.currentTarget);
+  });
+  $("use-code").addEventListener("click", () => {
+    if (!saved) $("code-input").value = issued;
+    $("code-input").focus();
+    $("claim-title").scrollIntoView({ behavior: "smooth" });
+  });
+})();
+</script>
+</body>
+</html>

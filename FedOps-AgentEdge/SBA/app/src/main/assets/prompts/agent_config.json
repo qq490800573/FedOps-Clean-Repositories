@@ -1,0 +1,9 @@
+{
+  "router_max_tokens": 24,
+  "max_tool_iterations": 2,
+  "rag_top_k": 3,
+  "rag_decision_max_tokens": 6,
+  "input_request_timeout_ms": 3000,
+  "react_rules_enabled": "Use ReAct with Action/Action Input/Observation/Final only. Keep output concise.",
+  "react_rules_disabled": "Use ReAct with Action/Action Input/Observation/Final only. Keep output concise."
+}

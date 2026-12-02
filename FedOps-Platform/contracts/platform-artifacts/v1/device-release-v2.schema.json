@@ -1,0 +1,226 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://contracts.fedops.example/platform-artifacts/v1/device-release-v2.schema.json",
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "schemaVersion",
+    "taskId",
+    "modelVersionId",
+    "releaseId",
+    "revision",
+    "artifactSetId",
+    "manifestSha256",
+    "snapshotDigest",
+    "sourceIdentityDigest",
+    "runtimeTarget",
+    "certification",
+    "files",
+    "authorization",
+    "revocation",
+    "status"
+  ],
+  "properties": {
+    "schemaVersion": {
+      "const": "2.0.0"
+    },
+    "taskId": {
+      "type": "string"
+    },
+    "modelVersionId": {
+      "type": "string"
+    },
+    "releaseId": {
+      "type": "string"
+    },
+    "revision": {
+      "type": "integer",
+      "minimum": 1
+    },
+    "artifactSetId": {
+      "type": "string"
+    },
+    "manifestSha256": {
+      "type": "string",
+      "pattern": "^[a-f0-9]{64}$"
+    },
+    "snapshotDigest": {
+      "type": "string",
+      "pattern": "^[a-f0-9]{64}$"
+    },
+    "sourceIdentityDigest": {
+      "type": "string",
+      "pattern": "^[a-f0-9]{64}$"
+    },
+    "runtimeTarget": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "id",
+        "version",
+        "ortVersion",
+        "androidAbis"
+      ],
+      "properties": {
+        "id": {
+          "type": "string"
+        },
+        "version": {
+          "type": "string"
+        },
+        "ortVersion": {
+          "type": "string"
+        },
+        "androidAbis": {
+          "type": "array",
+          "minItems": 1,
+          "uniqueItems": true,
+          "items": {
+            "type": "string"
+          }
+        }
+      }
+    },
+    "certification": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "scope",
+        "evidenceDigest",
+        "deviceLoad",
+        "training",
+        "parameterRoundtrip"
+      ],
+      "properties": {
+        "scope": {
+          "const": "device-runtime"
+        },
+        "evidenceDigest": {
+          "type": "string",
+          "pattern": "^[a-f0-9]{64}$"
+        },
+        "deviceLoad": {
+          "const": true
+        },
+        "training": {
+          "const": true
+        },
+        "parameterRoundtrip": {
+          "const": true
+        }
+      }
+    },
+    "files": {
+      "type": "array",
+      "minItems": 1,
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "fileId",
+          "path",
+          "role",
+          "size",
+          "sha256"
+        ],
+        "properties": {
+          "fileId": {
+            "type": "string",
+            "pattern": "^[A-Za-z0-9_-]+$"
+          },
+          "path": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 1024,
+            "pattern": "^(?!/)(?!.*(?:^|/)\\.\\.?(/|$))(?!.*\\\\)(?!.*//)(?!.*:)[A-Za-z0-9._/-]+$"
+          },
+          "role": {
+            "enum": [
+              "inference-model",
+              "initial-parameters",
+              "parameter-mapping",
+              "preprocessing-contract",
+              "data-contract",
+              "training-contract",
+              "training-runtime",
+              "runtime-target",
+              "runtime-capability-evidence",
+              "source-provenance",
+              "snapshot",
+              "approval-evidence",
+              "conversion-report",
+              "bundle-manifest",
+              "source-checkpoint",
+              "evaluation-model",
+              "optimizer-model",
+              "training-checkpoint",
+              "parameter-contract",
+              "optimizer-contract",
+              "server-verification",
+              "source-bundle",
+              "class-mapping"
+            ]
+          },
+          "size": {
+            "type": "integer",
+            "minimum": 1
+          },
+          "sha256": {
+            "type": "string",
+            "pattern": "^[a-f0-9]{64}$"
+          }
+        }
+      }
+    },
+    "authorization": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "mode",
+        "downloadRouteTemplate",
+        "sha256Required"
+      ],
+      "properties": {
+        "mode": {
+          "const": "task-device-session"
+        },
+        "downloadRouteTemplate": {
+          "const": "/api/task-releases/tasks/{taskId}/device-artifacts/{artifactSetId}/files/{fileId}"
+        },
+        "sha256Required": {
+          "const": true
+        }
+      }
+    },
+    "revocation": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "policy",
+        "approvalRecheckRequired",
+        "artifactRecheckRequired",
+        "onRevoked"
+      ],
+      "properties": {
+        "policy": {
+          "const": "fail-closed-online-before-activation"
+        },
+        "approvalRecheckRequired": {
+          "const": true
+        },
+        "artifactRecheckRequired": {
+          "const": true
+        },
+        "onRevoked": {
+          "const": "deny-download-and-activation"
+        }
+      }
+    },
+    "status": {
+      "enum": [
+        "certified",
+        "revoked"
+      ]
+    }
+  }
+}

@@ -1,0 +1,14 @@
+{
+  "short_name": "FedOps Console",
+  "name": "FedOps Console",
+  "icons": [
+    {
+      "src": "fedops_icon.png",
+      "type": "image/png"
+    }
+  ],
+  "start_url": ".",
+  "display": "standalone",
+  "theme_color": "#006CEF",
+  "background_color": "#fafafb"
+}

@@ -1,0 +1,22 @@
+{
+  "schemaVersion": "1.0.0",
+  "capabilities": [
+    {
+      "id": "full-model-training",
+      "description": "Performs local optimizer steps over full model parameter contract"
+    },
+    {
+      "id": "parameter-roundtrip",
+      "description": "Can receive and return parameters in declared parameter order"
+    },
+    {
+      "id": "local-inference",
+      "description": "Performs inference under declared model and preprocessing contract"
+    },
+    {
+      "id": "explicit-parameter-inputs",
+      "description": "Can load and execute an ONNX graph whose model parameters are supplied as explicit runtime inputs; device support must be separately demonstrated and declared"
+    }
+  ],
+  "policy": "unknown required capabilities are incompatible"
+}

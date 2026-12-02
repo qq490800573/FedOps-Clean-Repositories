@@ -1,0 +1,7 @@
+{
+  "baseline": "24ace8eff5a5755e6492871d6bd0edf45f0d94cb",
+  "trackedDiffSha256": "6867ff4847e735ac63d4b17beda0b7bbaeeb70a96a47e402cf50b040a7200b94",
+  "modifiedTrackedFiles": 20,
+  "newReviewedFiles": 54,
+  "fullDiffCommand": "git show --format=fuller <sourceCommit>"
+}

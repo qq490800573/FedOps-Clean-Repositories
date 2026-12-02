@@ -1,0 +1,69 @@
+{
+  "schemaVersion": 1,
+  "taskRuntimeKey": "local-dev-ecgtoolai-7ad45e",
+  "input": {
+    "name": "ecg",
+    "shape": [
+      "batch",
+      1,
+      256
+    ],
+    "dtype": "float32"
+  },
+  "target": {
+    "name": "heartbeat_class",
+    "shape": [
+      "batch"
+    ],
+    "dtype": "int64",
+    "classes": [
+      "N",
+      "S",
+      "V",
+      "F",
+      "Q"
+    ]
+  },
+  "preprocessing": "per-heartbeat z-score normalization",
+  "sourceDescription": {
+    "features": [
+      {
+        "name": "ecg",
+        "shape": [
+          1,
+          256
+        ],
+        "dtype": "float32",
+        "lead": "MLII",
+        "preprocessing": "per-heartbeat z-score normalization"
+      }
+    ],
+    "label": {
+      "name": "heartbeat_class",
+      "dtype": "int64",
+      "classes": [
+        {
+          "id": 0,
+          "name": "N"
+        },
+        {
+          "id": 1,
+          "name": "S"
+        },
+        {
+          "id": 2,
+          "name": "V"
+        },
+        {
+          "id": 3,
+          "name": "F"
+        },
+        {
+          "id": 4,
+          "name": "Q"
+        }
+      ]
+    },
+    "raw_data_upload": false
+  }
+}

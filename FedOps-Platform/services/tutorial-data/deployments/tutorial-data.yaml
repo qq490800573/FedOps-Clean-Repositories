@@ -1,0 +1,119 @@
+# ccl.gachon.ac.kr/tutorial/ — FedOps 튜토리얼 데이터 배포 서비스 (운영, CCL-D-Server)
+#
+# 운영 ccl.gachon.ac.kr 는 Helm 설치가 아니다. 이 파일을 kubectl apply 로 올린다(README.md).
+# 공유 https-ingress 는 건드리지 않고 /tutorial 전용 Ingress 를 따로 둔다
+# (fedops-artifact-upload-ingress 등과 같은 방식). 되돌리기: kubectl delete -f tutorial-data.yaml
+#
+# 이미지: main 게시 워크플로가 Docker Hub 에 올린 공개 이미지, digest 고정
+#   (PR #21 머지 커밋 993965f, Release 0.4.0-main.52.1, linux/amd64+arm64). 이미지를 바꿀 때는 digest 만 교체한다.
+# 저장소: emptyDir. 코드·분할 결과는 최대 24시간짜리라 파드가 재시작되면 사라지는 것을 감수한다.
+# SQLite 단일 작성자라 replicas 1, Recreate.
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: fedops-tutorial
+  namespace: fedops
+  labels:
+    app: fedops-tutorial
+spec:
+  replicas: 1
+  strategy:
+    type: Recreate
+  selector:
+    matchLabels:
+      app: fedops-tutorial
+  template:
+    metadata:
+      labels:
+        app: fedops-tutorial
+    spec:
+      automountServiceAccountToken: false
+      securityContext:
+        runAsNonRoot: true
+        runAsUser: 10001
+        fsGroup: 10001
+      containers:
+        - name: tutorial
+          image: docker.io/gachonccl/fedops-tutorial@sha256:492ff6f56cdb47a1b76fc359e51644c958382eb060e97146deb76a024afc63b2
+          imagePullPolicy: IfNotPresent
+          ports:
+            - name: http
+              containerPort: 8020
+          env:
+            - name: DB_PATH
+              value: /data/codes.db
+            - name: CODE_TTL_HOURS
+              value: "24"
+          readinessProbe:
+            httpGet: {path: /tutorial/healthz, port: http}
+            periodSeconds: 5
+          livenessProbe:
+            httpGet: {path: /tutorial/healthz, port: http}
+            periodSeconds: 30
+          resources:
+            requests: {cpu: 50m, memory: 64Mi}
+            limits: {cpu: 500m, memory: 256Mi}
+          securityContext:
+            allowPrivilegeEscalation: false
+            readOnlyRootFilesystem: true
+            capabilities: {drop: [ALL]}
+          volumeMounts:
+            - {name: codes, mountPath: /data}
+            - {name: tmp, mountPath: /tmp}
+      volumes:
+        - name: codes
+          emptyDir: {sizeLimit: 256Mi}
+        - name: tmp
+          emptyDir: {sizeLimit: 64Mi}
+---
+apiVersion: v1
+kind: Service
+metadata:
+  name: fedops-tutorial-service
+  namespace: fedops
+  labels:
+    app: fedops-tutorial
+spec:
+  type: ClusterIP
+  selector:
+    app: fedops-tutorial
+  ports:
+    - name: http
+      port: 80
+      targetPort: http
+---
+# 인그레스는 같은 ns 의 Service 만 가리킬 수 있어 ingress-nginx ns 에 ExternalName 을 둔다(기존 headless-to-* 와 같은 방식).
+apiVersion: v1
+kind: Service
+metadata:
+  name: headless-to-fedops-tutorial-service
+  namespace: ingress-nginx
+spec:
+  type: ExternalName
+  externalName: fedops-tutorial-service.fedops.svc.cluster.local
+---
+# /tutorial 전용. 공유 https-ingress 의 "/" 보다 긴 경로라 ingress-nginx 가 이쪽을 고른다.
+# 인증서는 기존 letsencrypt-prod 시크릿을 같이 쓴다(cert-manager 주석을 달지 않는다 — 인증서는 https-ingress 가 관리).
+apiVersion: networking.k8s.io/v1
+kind: Ingress
+metadata:
+  name: fedops-tutorial-ingress
+  namespace: ingress-nginx
+  annotations:
+    nginx.ingress.kubernetes.io/ssl-redirect: "true"
+spec:
+  ingressClassName: nginx
+  tls:
+    - hosts: [ccl.gachon.ac.kr]
+      secretName: letsencrypt-prod
+  rules:
+    - host: ccl.gachon.ac.kr
+      http:
+        paths:
+          - path: /tutorial
+            pathType: Prefix
+            backend:
+              service:
+                name: headless-to-fedops-tutorial-service
+                port:
+                  number: 80

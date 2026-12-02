@@ -1,0 +1,63 @@
+{
+  "nodeName": "NODE_NAME_REQUIRED",
+  "images": {
+    "home": "IMAGE_AT_SHA256_REQUIRED",
+    "frontend": "IMAGE_AT_SHA256_REQUIRED",
+    "backend": "IMAGE_AT_SHA256_REQUIRED",
+    "manager": "IMAGE_AT_SHA256_REQUIRED",
+    "performance": "IMAGE_AT_SHA256_REQUIRED",
+    "gateway": "IMAGE_AT_SHA256_REQUIRED",
+    "registry": "IMAGE_AT_SHA256_REQUIRED",
+    "tutorial": "IMAGE_AT_SHA256_REQUIRED"
+  },
+  "task": {
+    "storageBasePath": "/var/local/fedops-maincompat/task-data",
+    "serviceType": "ClusterIP",
+    "portMin": 41026,
+    "portMax": 41039
+  },
+  "persistence": {
+    "mongo": {
+      "path": "/var/local/fedops-maincompat/mongo",
+      "existingClaim": ""
+    },
+    "registryMongo": {
+      "path": "/var/local/fedops-maincompat/registry-mongo",
+      "existingClaim": ""
+    },
+    "minio": {
+      "path": "/var/local/fedops-maincompat/minio",
+      "existingClaim": ""
+    }
+  },
+  "storage": {
+    "modelBucket": "maincompat-global-model",
+    "xaiBucket": "maincompat-global-model-xai",
+    "registryLlmsBucket": "maincompat-llms",
+    "registryTasksBucket": "maincompat-tasks",
+    "registryModelsBucket": "maincompat-models"
+  },
+  "secrets": {
+    "web": "maincompat-web",
+    "performance": "maincompat-performance",
+    "registry": "maincompat-registry",
+    "mongo": "maincompat-mongo",
+    "registryMongo": "maincompat-registryMongo",
+    "minio": "maincompat-minio",
+    "taskStorage": "maincompat-taskStorage",
+    "smtp": "maincompat-smtp"
+  },
+  "access": {
+    "singleOrigin": false,
+    "scheme": "http",
+    "webHost": "HOSTNAME_REQUIRED",
+    "managerHost": "HOSTNAME_REQUIRED",
+    "performanceHost": "HOSTNAME_REQUIRED",
+    "registryHost": "HOSTNAME_REQUIRED",
+    "objectsHost": "HOSTNAME_REQUIRED",
+    "flHost": "HOSTNAME_REQUIRED"
+  },
+  "istio": {
+    "taskVirtualServiceName": "maincompat-task-runtime"
+  }
+}

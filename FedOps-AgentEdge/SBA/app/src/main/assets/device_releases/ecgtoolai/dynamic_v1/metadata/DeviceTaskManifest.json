@@ -1,0 +1,37 @@
+{
+  "schemaVersion": 3,
+  "task": {
+    "runtimeKey": "local-dev-ecgtoolai-7ad45e",
+    "displayName": "MIT-BIH ECG 1D CNN Classifier"
+  },
+  "parameterContract": {
+    "path": "contracts/parameter_contract.json",
+    "fingerprint": "37d308896eb142a90235bf28ec73bf967e7a726d99cb4bcadadce658780ddb05"
+  },
+  "runtimes": {
+    "federatedTraining": {
+      "backend": "existing-ecg-kotlin-full-model",
+      "tensorCount": 14,
+      "preserveExistingRuntime": true,
+      "flTrainingWithDynamicOnnxValidated": false
+    },
+    "localInference": {
+      "backend": "onnxruntime",
+      "artifact": "template/inference_dynamic_14_tensors.onnx",
+      "inputName": "ecg",
+      "outputName": "logits",
+      "weightInputMapping": "contracts/dynamic_parameter_mapping.json",
+      "androidBindingImplemented": false
+    }
+  },
+  "sourceVersions": [
+    {
+      "registryVersion": 27,
+      "globalModelVersion": 26,
+      "modelVersionId": "6aca4b76111c2ad86589fe36",
+      "expectedSha256": "adf4cef991bea1693f92f5e4042a14ac9d962bd1d5ac481f6c8249ae25abb088",
+      "label": "global-v26",
+      "sha256": "adf4cef991bea1693f92f5e4042a14ac9d962bd1d5ac481f6c8249ae25abb088"
+    }
+  ]
+}

@@ -1,0 +1,5 @@
+# KakaoCloud single-node deployment: FedOps pinned to one VM.
+# Uses local storage. Set nodeName in the site file.
+deployment:
+  provider: kakaocloud
+  topology: single-node

@@ -1,0 +1,697 @@
+{
+  "schemaVersion": "1.0.0",
+  "bomId": "fedops-maincompat-pr2",
+  "phase": "PR2",
+  "status": "DEPLOYED_RUNTIME_ACCEPTANCE_PASSED_BROWSER_PARTIAL_BLOCKED",
+  "createdAtUTC": "2026-11-03T12:23:41.183310+00:00",
+  "sourcePolicy": "Original Main Python compatibility first; generic across Tasks; independent Android extension after Published Release",
+  "repositories": {
+    "platform": {
+      "directory": "/mnt/e/MERL-ICML2024/FedOps-Platform-main-compatible",
+      "branch": "integration/main-compatible-platform",
+      "baselineCommit": "e5dcf92040e384ae0e64d6afdd97179d8fe5778b",
+      "sourceContentSha256": "d94b1bc3238664d38a26f9137ad231051a0eb781004de93b3d7d5c1f01f4d926",
+      "importedContentSha256": "3e90ed619dd94987fcb8185735379f3c094243ed948b7a20fcd28a1fd419e7ed",
+      "verifiedUpstreamContentCommit": "4e26f72aef7a925d3caab8188af3971700e1b2ed"
+    },
+    "studio": {
+      "directory": "/mnt/e/MERL-ICML2024/FedOps-AgentStudio-main-compatible",
+      "branch": "integration/main-compatible-studio",
+      "baselineCommit": "e5118f34ab43e7b41b1ad88f620b27ffe5c4f4d3",
+      "sourceContentSha256": "46c3afcf1ae1dcb66658516e75a9901d207bd5561f7e590ea63f5ff3884bc8c4",
+      "importedContentSha256": "46c3afcf1ae1dcb66658516e75a9901d207bd5561f7e590ea63f5ff3884bc8c4",
+      "verifiedUpstreamContentCommit": "aa1328e33a2a8edb38a427026a5c9523cd39f2ce"
+    }
+  },
+  "gitIdentityPolicy": {
+    "baselineCommit": "Immutable imported Main code commit pinned above.",
+    "pr0FinalCommits": "Detached PR0 completion receipt binds both final commits and this identical BOM SHA256; a tracked BOM cannot include its own containing commit hash without circularity.",
+    "laterPRs": "Both repositories must use byte-identical BOM, update compatible baseline/contract/image inputs together; publish detached final commit receipt."
+  },
+  "dependencies": {
+    "platform": [
+      {
+        "path": "services/registry/package-lock.json",
+        "sha256": "f815e8fe2a08a41e2877adaf0ac75c76f2a9ee0dd75aac463d288556c82ff9c0"
+      },
+      {
+        "path": "services/registry/package.json",
+        "sha256": "5dce56ba6631dd9570b0e868d3e629892b651a268b08544cecbad0ea7de0f0dc",
+        "name": "Fedops1-Registry",
+        "version": "1.0.0",
+        "engines": {
+          "npm": ">=10.0.0",
+          "node": ">=20.0.0"
+        },
+        "dependencies": {
+          "@aws-sdk/client-s3": "^3.1098.0",
+          "@aws-sdk/lib-storage": "^3.1105.0",
+          "@aws-sdk/s3-request-presigner": "^3.1098.0",
+          "@nestjs/common": "^11.0.17",
+          "@nestjs/config": "^4.0.2",
+          "@nestjs/core": "^11.0.1",
+          "@nestjs/mongoose": "^11.0.4",
+          "@nestjs/platform-express": "^11.0.1",
+          "@nestjs/swagger": "^11.2.3",
+          "archiver": "^7.0.1",
+          "class-transformer": "^0.5.1",
+          "class-validator": "^0.14.3",
+          "dotenv": "^17.2.3",
+          "joi": "^18.0.2",
+          "mongoose": "^8.23.0",
+          "reflect-metadata": "^0.2.2",
+          "rxjs": "^7.8.1",
+          "swagger-ui-express": "^5.0.1"
+        },
+        "devDependencies": {
+          "@eslint/eslintrc": "^3.2.0",
+          "@eslint/js": "^9.18.0",
+          "@nestjs/cli": "^11.0.0",
+          "@nestjs/schematics": "^11.0.0",
+          "@nestjs/testing": "^11.0.1",
+          "@swc/cli": "^0.6.0",
+          "@swc/core": "^1.10.8",
+          "@types/archiver": "^6.0.4",
+          "@types/express": "^5.0.0",
+          "@types/jest": "^29.5.14",
+          "@types/multer": "^2.2.0",
+          "@types/node": "^22.10.7",
+          "@types/supertest": "^6.0.2",
+          "eslint": "^9.18.0",
+          "eslint-config-prettier": "^10.0.1",
+          "eslint-plugin-prettier": "^5.2.3",
+          "globals": "^15.14.0",
+          "jest": "^29.7.0",
+          "prettier": "^3.4.2",
+          "source-map-support": "^0.5.21",
+          "supertest": "^7.0.0",
+          "ts-jest": "^29.2.5",
+          "ts-loader": "^9.5.2",
+          "ts-node": "^10.9.2",
+          "tsconfig-paths": "^4.2.0",
+          "typescript": "^5.7.3",
+          "typescript-eslint": "^8.20.0"
+        }
+      },
+      {
+        "path": "services/server/fl_performance/requirements.lock",
+        "sha256": "4e4cb938e3605cce7701e07b2ffb051d163fa7a89b672901f365088c768b5b3c"
+      },
+      {
+        "path": "services/server/fl_performance/requirements.txt",
+        "sha256": "d39b15350bbb205b97eeed403e362b517d43b2b6648565f46df1a61a977e45f8"
+      },
+      {
+        "path": "services/server/server_manager/requirements.lock",
+        "sha256": "6a4a78a52398bace274343a8778e9bdbd2b6cf0a47651bbdf71978a380cb901a"
+      },
+      {
+        "path": "services/server/server_manager/requirements.txt",
+        "sha256": "7bd31b0470ea15813259db42841d7d271ab044d5078046555d11ef1d61ae472f"
+      },
+      {
+        "path": "services/tutorial-data/requirements.lock",
+        "sha256": "d788a4b52ce9a0fe830ade6cb0cdcbf5d05cc182526b8ac273c1e92b6b22ba3b"
+      },
+      {
+        "path": "services/tutorial-data/requirements.txt",
+        "sha256": "e9af2913de609d1de45b2fbab270c5a77281543c4dab6d1dd182f221fd04f683"
+      },
+      {
+        "path": "services/web/client/package.json",
+        "sha256": "4c595e42970aa566f9127b025f74aabc2088acff460903fe2395e4ad8bb506fc",
+        "name": "client",
+        "version": "0.1.0",
+        "dependencies": {
+          "@emotion/react": "^11.10.6",
+          "@emotion/styled": "^11.10.6",
+          "@fontsource/roboto": "^4.5.8",
+          "@mui/icons-material": "^5.11.16",
+          "@mui/material": "^5.11.16",
+          "@mui/styled-engine-sc": "^5.11.11",
+          "@mui/styles": "^5.11.16",
+          "@testing-library/jest-dom": "^5.14.1",
+          "@testing-library/react": "^13.0.0",
+          "@testing-library/user-event": "^13.2.1",
+          "@uiw/react-md-editor": "^4.0.4",
+          "axios": "^1.3.5",
+          "chart.js": "^4.3.0",
+          "env-cmd": "^10.1.0",
+          "immer": "^9.0.21",
+          "lodash": "^4.17.21",
+          "lottie-react": "^2.4.0",
+          "mongoose": "^7.0.3",
+          "react": "^18.2.0",
+          "react-chartjs-2": "^5.2.0",
+          "react-dom": "^18.2.0",
+          "react-markdown": "^9.0.1",
+          "react-redux": "^8.0.5",
+          "react-router-dom": "^6.10.0",
+          "react-scripts": "5.0.1",
+          "react-syntax-highlighter": "^15.5.0",
+          "redux": "^4.2.1",
+          "redux-actions": "^3.0.0",
+          "redux-devtools-extension": "^2.13.9",
+          "redux-saga": "^1.2.3",
+          "remark-gfm": "^4.0.0",
+          "socket.io-client": "^4.6.1",
+          "styled-components": "^5.3.9",
+          "web-vitals": "^2.1.0"
+        }
+      },
+      {
+        "path": "services/web/client/yarn.lock",
+        "sha256": "843e41b0973eb4265f626f4988742ff1a869acb201217bc6a63743b9d8d33dda"
+      },
+      {
+        "path": "services/web/server/package-lock.json",
+        "sha256": "dcd67d003dcb8c4d4e9c6bc90430f2b5a8d527a220a908a0eb89ac69475220a2"
+      },
+      {
+        "path": "services/web/server/package.json",
+        "sha256": "de608bcb8dd4d42f92574cb7f4d199c9765d1b5b13b390ff9adc8f18631e5766",
+        "name": "server",
+        "version": "1.0.0",
+        "packageManager": "yarn@1.22.21",
+        "dependencies": {
+          "@koa/cors": "^5.0.0",
+          "aws-sdk": "^2.1383.0",
+          "axios": "0.21.1",
+          "bcrypt": "^5.1.0",
+          "dotenv": "^16.0.3",
+          "eslint-config-prettier": "^8.8.0",
+          "got": "^12.6.0",
+          "gridfs-stream": "^1.1.1",
+          "joi": "^17.9.1",
+          "jsonwebtoken": "^9.0.0",
+          "js-yaml": "^4.1.0",
+          "koa": "^2.14.1",
+          "koa-bodyparser": "^4.4.0",
+          "koa-router": "^12.0.0",
+          "koa-static": "^5.0.0",
+          "mongodb": "^5.2.0",
+          "mongoose": "^7.4.1",
+          "node-cron": "^3.0.2",
+          "sanitize-html": "^2.10.0",
+          "socket.io": "^4.6.1",
+          "yauzl": "2.10.0"
+        },
+        "devDependencies": {
+          "eslint": "^8.38.0",
+          "nodemon": "^2.0.22"
+        }
+      },
+      {
+        "path": "services/web/server/yarn.lock",
+        "sha256": "44cdb4b5658a370eac2943196c151ba94dbd13fc607fbd824dab38f35eb0ae60"
+      },
+      {
+        "path": "services/web-home/package-lock.json",
+        "sha256": "8d1a15fe37709ab1fc4647a745ef15929f220dfdf32dc584ef7e7af8ee0c0eb4"
+      },
+      {
+        "path": "services/web-home/package.json",
+        "sha256": "20b9c4cb6c2da0ab1fbbc7ed980e03aef8f12e80f2a8a21d329f6175778573ac",
+        "name": "fedops-scafolding",
+        "version": "1.0.0",
+        "dependencies": {
+          "@ant-design/colors": "^7.2.1",
+          "@emotion/react": "^11.14.0",
+          "@emotion/styled": "^11.14.0",
+          "@mui/icons-material": "^6.4.7",
+          "@mui/material": "^6.4.7",
+          "@types/react": "^18.2.48",
+          "@types/react-dom": "^18.2.18",
+          "cross-env": "^7.0.3",
+          "css-loader": "^6.9.0",
+          "dotenv": "^17.2.0",
+          "fork-ts-checker-webpack-plugin": "^9.0.2",
+          "react": "^18.2.0",
+          "react-dom": "^18.2.0",
+          "react-router-dom": "^7.9.3",
+          "style-loader": "^3.3.4",
+          "typescript": "^5.3.3"
+        },
+        "devDependencies": {
+          "@babel/core": "^7.23.7",
+          "@babel/preset-env": "^7.23.8",
+          "@babel/preset-react": "^7.23.3",
+          "@babel/preset-typescript": "^7.23.3",
+          "@pmmmwh/react-refresh-webpack-plugin": "^0.5.11",
+          "@svgr/webpack": "^8.1.0",
+          "@types/node": "^20.11.5",
+          "@types/webpack": "^5.28.5",
+          "@types/webpack-dev-server": "^4.7.2",
+          "babel-loader": "^9.1.3",
+          "file-loader": "^6.2.0",
+          "html-webpack-plugin": "^5.6.0",
+          "prettier": "^3.9.8",
+          "react-refresh": "^0.14.0",
+          "ts-node": "^10.9.2",
+          "url-loader": "^4.1.1",
+          "webpack": "^5.89.0",
+          "webpack-cli": "^5.1.4",
+          "webpack-dev-server": "^4.15.1"
+        }
+      }
+    ],
+    "studio": [
+      {
+        "path": "package-lock.json",
+        "sha256": "c55dd7c4c4a93b80df86e0e5d8c08cf66be7867c31217655e543482051a0bedf"
+      },
+      {
+        "path": "package.json",
+        "sha256": "607df65b457c21198a551dd64ff149e0a8d1d7f291ca9ab488184fc4fbfe5c03",
+        "name": "fedops-agent-studio",
+        "version": "0.1.0",
+        "engines": {
+          "node": ">=20.19"
+        }
+      },
+      {
+        "path": "apps/studio-web/package.json",
+        "sha256": "4ee05db10a8dfbc8e6608aa525276762a563088640e34278c24fc53ddb7a40e1",
+        "name": "@fedops/studio-web",
+        "version": "0.1.0",
+        "dependencies": {
+          "@monaco-editor/react": "^4.7.0",
+          "@xterm/addon-fit": "^0.11.0",
+          "@xterm/xterm": "^6.0.0",
+          "monaco-editor": "^0.56.0",
+          "react": "^19.0.0",
+          "react-dom": "^19.0.0",
+          "react-markdown": "^9.1.0",
+          "remark-gfm": "^4.0.1",
+          "socket.io-client": "^4.8.3"
+        },
+        "devDependencies": {
+          "@tailwindcss/vite": "^4.0.0",
+          "@types/node": "^22.0.0",
+          "@types/react": "^19.0.0",
+          "@types/react-dom": "^19.0.0",
+          "@vitejs/plugin-react": "^6.0.0",
+          "oxfmt": "^0.2.0",
+          "tailwindcss": "^4.0.0",
+          "typescript": "^5.7.0",
+          "vite": "^8.0.0"
+        }
+      },
+      {
+        "path": "services/studio-api/pyproject.toml",
+        "sha256": "024320a12a31cb7b22359711ebfd78b9993f25482910a9ede41d35d9fc69c7bb"
+      },
+      {
+        "path": "services/studio-api/requirements.txt",
+        "sha256": "16d58693851c112765ea17646d03ec0678ef266cf695bb426d24873c5e721839"
+      },
+      {
+        "path": "services/studio-api/uv.lock",
+        "sha256": "90b37e6f4142b52c9493dca3bfa6d6fc15d0dc4d2906b83bdf3705d01bab4e8e"
+      },
+      {
+        "path": "services/studio-runtime/pyproject.toml",
+        "sha256": "9a7af32fcc4e2bc99026323d30a78a9090ff99bc6bcaf0ebda9dea7dd8923edf"
+      },
+      {
+        "path": "services/studio-runtime/requirements.txt",
+        "sha256": "1efaf301d327b26f426cd1031b996e00c0af0fbbd2e91414e73960df7dbe7dcd"
+      },
+      {
+        "path": "services/studio-runtime/uv.lock",
+        "sha256": "0e7099703df83f4859c50233d780f19d7f25cded72b689670674fddd9443368b"
+      }
+    ]
+  },
+  "runtimeProfiles": {
+    "mainDefault": "federated-task-v3",
+    "baseline0.19.1": {
+      "fedopsVersion": "1.1.30.19+onprem.20260916",
+      "sourceRevision": "ff5f44ddea2705c8d901a54a0272f517822da8f4"
+    },
+    "verifiedExecution": "not-required-and-not-deployed",
+    "androidRuntime": "migration-index only; no runtime capability certified",
+    "baseline0.20.0": {
+      "fedopsVersion": "1.1.30.19+onprem.20260916",
+      "sourceRevision": "ff5f44ddea2705c8d901a54a0272f517822da8f4",
+      "manifestSha256": "8cf0cae91c2ca79bf9da21c3a3c34302579ab5ab0084e1cefce5df20562cf584"
+    }
+  },
+  "contracts": {
+    "studioAPI": {
+      "file": "contracts/studio-api.v1.yaml",
+      "openapi": "3.1.0",
+      "version": "0.1.0",
+      "sha256": "402220fed217c93800f16cf4027f660e5656d74412d02f133a82ed517072041e"
+    },
+    "pythonTask": "maincompat-python/1; generic classification/regression/sequence classification",
+    "executionContract": "Android/verified extension versions indexed from source; not installed in PR0",
+    "deliveryManifest": "not implemented in imported Main; migration source inventory is authoritative, no synthetic compatible version assigned",
+    "participantCapability": "python-participant-telemetry/1; Session bound to Actor/Task/Run/Release/runtime instance",
+    "runtimeArtifactCapability": "published-release-runtime version 3; bounded Allocation authority",
+    "sourceAttestation": "studio-published-source/2; preserves verified checker digest"
+  },
+  "baseImagesAndInfrastructureImages": [
+    {
+      "repository": "platform",
+      "file": "charts/fedops/values.yaml",
+      "image": "docker.io/library/mongo@sha256:03cda579c8caad6573cb98c2b3d5ff5ead452a6450561129b89595b4b9c18de2",
+      "status": "source-pinned-not-pulled-or-reverified"
+    },
+    {
+      "repository": "platform",
+      "file": "charts/fedops/values.yaml",
+      "image": "quay.io/minio/minio@sha256:14cea493d9a34af32f524e538b8346cf79f3321eff8e708c1e2960462bd8936e",
+      "status": "source-pinned-not-pulled-or-reverified"
+    },
+    {
+      "repository": "platform",
+      "file": "charts/fedops/values.yaml",
+      "image": "docker.io/library/redis@sha256:74566c6910d13ae61e7ce73ebd3127438a1fe805b309b097c323142719ec8a5b",
+      "status": "source-pinned-not-pulled-or-reverified"
+    },
+    {
+      "repository": "platform",
+      "file": "charts/fedops/values.yaml",
+      "image": "docker.io/tpah20/torch_cpu_amd@sha256:1ed3fbfe398083c5003176281bfb90373219e9e2dae115630ff0b79bf4ce858a",
+      "status": "source-pinned-not-pulled-or-reverified"
+    },
+    {
+      "repository": "platform",
+      "file": "services/mail-auth/Dockerfile",
+      "image": "docker.io/library/gradle@sha256:92729579a0def4685bb8d772cea499052ad2f7bbc34feac5253b6a379671ff77",
+      "status": "source-pinned-not-pulled-or-reverified"
+    },
+    {
+      "repository": "platform",
+      "file": "services/mail-auth/Dockerfile",
+      "image": "docker.io/library/eclipse-temurin@sha256:ec72ba5962b45ae4e7f96bfb5ebf6eeb34a488b967f937c8e14f0aaec688954f",
+      "status": "source-pinned-not-pulled-or-reverified"
+    },
+    {
+      "repository": "platform",
+      "file": "services/mail-auth/Dockerfile",
+      "reference": "FROM ${BUILD_IMAGE} AS builder",
+      "digest": null,
+      "status": "tag-or-variable-unresolved"
+    },
+    {
+      "repository": "platform",
+      "file": "services/mail-auth/Dockerfile",
+      "reference": "FROM ${BASE_IMAGE}",
+      "digest": null,
+      "status": "tag-or-variable-unresolved"
+    },
+    {
+      "repository": "platform",
+      "file": "services/registry/Dockerfile",
+      "image": "docker.io/library/node@sha256:2cf067cfed83d5ea958367df9f966191a942351a2df77d6f0193e162b5febfc0",
+      "status": "source-pinned-not-pulled-or-reverified"
+    },
+    {
+      "repository": "platform",
+      "file": "services/registry/Dockerfile",
+      "reference": "FROM --platform=$BUILDPLATFORM ${BASE_IMAGE} AS builder",
+      "digest": null,
+      "status": "tag-or-variable-unresolved"
+    },
+    {
+      "repository": "platform",
+      "file": "services/registry/Dockerfile",
+      "reference": "FROM ${BASE_IMAGE}",
+      "digest": null,
+      "status": "tag-or-variable-unresolved"
+    },
+    {
+      "repository": "platform",
+      "file": "services/server/fl_performance/Dockerfile",
+      "image": "docker.io/library/python@sha256:da5aee29682d12a6649f51c8d6f15b87deb3e6c524b923c41d0cb3304d07c913",
+      "status": "source-pinned-not-pulled-or-reverified"
+    },
+    {
+      "repository": "platform",
+      "file": "services/server/fl_performance/Dockerfile",
+      "reference": "FROM ${BASE_IMAGE}",
+      "digest": null,
+      "status": "tag-or-variable-unresolved"
+    },
+    {
+      "repository": "platform",
+      "file": "services/server/server_manager/Dockerfile",
+      "image": "docker.io/library/python@sha256:da5aee29682d12a6649f51c8d6f15b87deb3e6c524b923c41d0cb3304d07c913",
+      "status": "source-pinned-not-pulled-or-reverified"
+    },
+    {
+      "repository": "platform",
+      "file": "services/server/server_manager/Dockerfile",
+      "reference": "FROM ${BASE_IMAGE}",
+      "digest": null,
+      "status": "tag-or-variable-unresolved"
+    },
+    {
+      "repository": "platform",
+      "file": "services/tutorial-data/Dockerfile",
+      "image": "docker.io/library/python@sha256:da5aee29682d12a6649f51c8d6f15b87deb3e6c524b923c41d0cb3304d07c913",
+      "status": "source-pinned-not-pulled-or-reverified"
+    },
+    {
+      "repository": "platform",
+      "file": "services/tutorial-data/Dockerfile",
+      "reference": "FROM ${BASE_IMAGE}",
+      "digest": null,
+      "status": "tag-or-variable-unresolved"
+    },
+    {
+      "repository": "platform",
+      "file": "services/web/client/Dockerfile",
+      "image": "docker.io/library/node@sha256:4a55308cc855cba1a925d19ae4e45838741dad2fd7bb8949a93b2a0f2ae339e3",
+      "status": "source-pinned-not-pulled-or-reverified"
+    },
+    {
+      "repository": "platform",
+      "file": "services/web/client/Dockerfile",
+      "reference": "FROM ${BASE_IMAGE}",
+      "digest": null,
+      "status": "tag-or-variable-unresolved"
+    },
+    {
+      "repository": "platform",
+      "file": "services/web/server/Dockerfile",
+      "image": "docker.io/library/node@sha256:4a55308cc855cba1a925d19ae4e45838741dad2fd7bb8949a93b2a0f2ae339e3",
+      "status": "source-pinned-not-pulled-or-reverified"
+    },
+    {
+      "repository": "platform",
+      "file": "services/web/server/Dockerfile",
+      "reference": "FROM ${BASE_IMAGE}",
+      "digest": null,
+      "status": "tag-or-variable-unresolved"
+    },
+    {
+      "repository": "platform",
+      "file": "services/web-home/Dockerfile",
+      "reference": "FROM --platform=$BUILDPLATFORM node:20-alpine AS build",
+      "digest": null,
+      "status": "tag-or-variable-unresolved"
+    },
+    {
+      "repository": "platform",
+      "file": "services/web-home/Dockerfile",
+      "reference": "FROM nginx:1.27-alpine",
+      "digest": null,
+      "status": "tag-or-variable-unresolved"
+    },
+    {
+      "repository": "studio",
+      "file": "services/studio-api/Dockerfile",
+      "reference": "ARG UV_VERSION=0.11.32",
+      "digest": null,
+      "status": "tag-or-variable-unresolved"
+    },
+    {
+      "repository": "studio",
+      "file": "services/studio-api/Dockerfile",
+      "reference": "FROM ghcr.io/astral-sh/uv:${UV_VERSION} AS uv-bin",
+      "digest": null,
+      "status": "tag-or-variable-unresolved"
+    },
+    {
+      "repository": "studio",
+      "file": "services/studio-api/Dockerfile",
+      "reference": "FROM node:20.19-bookworm-slim AS web-build",
+      "digest": null,
+      "status": "tag-or-variable-unresolved"
+    },
+    {
+      "repository": "studio",
+      "file": "services/studio-api/Dockerfile",
+      "reference": "FROM python:3.12-slim AS gguf-runtime-build",
+      "digest": null,
+      "status": "tag-or-variable-unresolved"
+    },
+    {
+      "repository": "studio",
+      "file": "services/studio-api/Dockerfile",
+      "reference": "FROM python:3.12-slim",
+      "digest": null,
+      "status": "tag-or-variable-unresolved"
+    }
+  ],
+  "compatibility": {
+    "kubernetes": ">=1.35.0-0 <1.37.0-0 per imported Chart.yaml; planned node image digest unresolved",
+    "mongo": "separate Main metadata and Registry databases/volumes/credentials; source image digest in image inventory",
+    "registry": "Main registry protocol first; ArtifactSet APIs later, no F5 state import",
+    "studio": "Node >=20.19; image Python 3.12; package metadata Python >=3.11; API 0.1.0",
+    "containerPlatform": "Verified isolated kind Linux node; dedicated node Docker volume; PR1 dependency/runtime image reused"
+  },
+  "environmentPlan": "integration/pr0/environment/isolation-plan.json",
+  "androidMigrationIndex": "integration/pr0/ANDROID-MIGRATION-INDEX.json",
+  "businessState": "PR1 historical records and objects retained; new PR2 test accounts/Tasks/Runs only; no F5 state imported",
+  "acceptance": "Three actual Python Tasks and parallel FIT Passed; Sequence v2, lifecycle/fault/identity/telemetry negatives Passed; browser partial Blocked; Android Not Run",
+  "updatedAtUTC": "2026-11-04T02:06:31.994683+00:00",
+  "pr0BomId": "fedops-maincompat-pr0-95a6ac9a5271218b",
+  "pr1": {
+    "cluster": "fedops-maincompat",
+    "namespace": "fedops-maincompat-int",
+    "nodeImage": "kindest/node@sha256:4613778f3cfcd10e615029370f5786704559103cf27bef934597ba562b269661",
+    "kubernetes": "1.35",
+    "pr0Commits": {
+      "platform": "7c80d1572d3a",
+      "studio": "03d982748dd8"
+    },
+    "images": {
+      "mongo": {
+        "loadedReference": "docker.io/library/mongo@sha256:03cda579c8caad6573cb98c2b3d5ff5ead452a6450561129b89595b4b9c18de2",
+        "image": "docker.io/library/mongo@sha256:03cda579c8caad6573cb98c2b3d5ff5ead452a6450561129b89595b4b9c18de2",
+        "manifestDigest": "sha256:03cda579c8caad6573cb98c2b3d5ff5ead452a6450561129b89595b4b9c18de2",
+        "dockerImageId": "sha256:03cda579c8caad6573cb98c2b3d5ff5ead452a6450561129b89595b4b9c18de2"
+      },
+      "minio": {
+        "loadedReference": "fedops-maincompat/minio:pr1",
+        "image": "docker.io/fedops-maincompat/minio@sha256:6f38a1b1093a9f95df9fbae61ad7ce3553a93dd5499552dcb77d9502199e4116",
+        "manifestDigest": "sha256:6f38a1b1093a9f95df9fbae61ad7ce3553a93dd5499552dcb77d9502199e4116",
+        "dockerImageId": "sha256:6f38a1b1093a9f95df9fbae61ad7ce3553a93dd5499552dcb77d9502199e4116"
+      },
+      "router": {
+        "loadedReference": "docker.io/library/nginx@sha256:65645c7bb6a0661892a8b03b89d0743208a18dd2f3f17a54ef4b76fb8e2f2a10",
+        "image": "docker.io/library/nginx@sha256:65645c7bb6a0661892a8b03b89d0743208a18dd2f3f17a54ef4b76fb8e2f2a10",
+        "manifestDigest": "sha256:65645c7bb6a0661892a8b03b89d0743208a18dd2f3f17a54ef4b76fb8e2f2a10",
+        "dockerImageId": "sha256:65645c7bb6a0661892a8b03b89d0743208a18dd2f3f17a54ef4b76fb8e2f2a10"
+      },
+      "backend": {
+        "loadedReference": "fedops-maincompat/backend:pr1",
+        "image": "docker.io/fedops-maincompat/backend@sha256:f4e7758ad54fd327bd5ae4ec504a5caf294dcf1318cda21f08ac2b5942f38a7e",
+        "manifestDigest": "sha256:f4e7758ad54fd327bd5ae4ec504a5caf294dcf1318cda21f08ac2b5942f38a7e",
+        "dockerImageId": "sha256:f4e7758ad54fd327bd5ae4ec504a5caf294dcf1318cda21f08ac2b5942f38a7e"
+      },
+      "manager": {
+        "loadedReference": "fedops-maincompat/manager:pr1",
+        "image": "docker.io/fedops-maincompat/manager@sha256:23ce79080a666065cf8e91b1aee0fab14ca91775828a23f23c16a89dd2e328d6",
+        "manifestDigest": "sha256:23ce79080a666065cf8e91b1aee0fab14ca91775828a23f23c16a89dd2e328d6",
+        "dockerImageId": "sha256:23ce79080a666065cf8e91b1aee0fab14ca91775828a23f23c16a89dd2e328d6"
+      },
+      "performance": {
+        "loadedReference": "fedops-maincompat/performance:pr1",
+        "image": "docker.io/fedops-maincompat/performance@sha256:b045e91c0a0cba1b9698fa3b9f5d32c98d401ac27fb94f9b3f44032b7c80d23f",
+        "manifestDigest": "sha256:b045e91c0a0cba1b9698fa3b9f5d32c98d401ac27fb94f9b3f44032b7c80d23f",
+        "dockerImageId": "sha256:b045e91c0a0cba1b9698fa3b9f5d32c98d401ac27fb94f9b3f44032b7c80d23f"
+      },
+      "registry": {
+        "loadedReference": "fedops-maincompat/registry:pr1",
+        "image": "docker.io/fedops-maincompat/registry@sha256:daf69da2cfb563d0be707f915ac0a1c870e88e0751008db7df09b09c44c9a5a1",
+        "manifestDigest": "sha256:daf69da2cfb563d0be707f915ac0a1c870e88e0751008db7df09b09c44c9a5a1",
+        "dockerImageId": "sha256:daf69da2cfb563d0be707f915ac0a1c870e88e0751008db7df09b09c44c9a5a1"
+      },
+      "studio": {
+        "loadedReference": "fedops-maincompat/studio:pr1",
+        "image": "docker.io/fedops-maincompat/studio@sha256:e3225c028133864f3ccc4786601460460b87159845f08bfde25451fc2f87d471",
+        "manifestDigest": "sha256:e3225c028133864f3ccc4786601460460b87159845f08bfde25451fc2f87d471",
+        "dockerImageId": "sha256:e3225c028133864f3ccc4786601460460b87159845f08bfde25451fc2f87d471"
+      },
+      "runtime": {
+        "loadedReference": "fedops-maincompat/runtime:pr1",
+        "image": "docker.io/fedops-maincompat/runtime@sha256:bbc1e9764a09189ca1947f1740dda573d9d3559bf68e086380dfb64049ceff64",
+        "manifestDigest": "sha256:bbc1e9764a09189ca1947f1740dda573d9d3559bf68e086380dfb64049ceff64",
+        "dockerImageId": "sha256:bbc1e9764a09189ca1947f1740dda573d9d3559bf68e086380dfb64049ceff64"
+      },
+      "frontend": {
+        "loadedReference": "fedops-maincompat/frontend:pr1",
+        "image": "docker.io/fedops-maincompat/frontend@sha256:1dc078ad1b7cba96a8719697ee997b717ad77fb296878fe36f12642c09fe89bf",
+        "manifestDigest": "sha256:1dc078ad1b7cba96a8719697ee997b717ad77fb296878fe36f12642c09fe89bf",
+        "dockerImageId": "sha256:1dc078ad1b7cba96a8719697ee997b717ad77fb296878fe36f12642c09fe89bf"
+      }
+    },
+    "applicationContentSha256": {
+      "services/web/server/src/api/taskReleases/taskReleases.ctrl.js": "4e5cd3738c51a2e9cef8750e8acc20518c9a97648e668401e9ace61b167098c8",
+      "charts/fedops/files/manager-network/scalable_server_operator.py": "d382b47298d7785374b86e067b2e590a841fc2cf3b7c5d5ce2862f022e103016",
+      "charts/fedops/files/manager-network/runtime_reconciler.py": "3c475672354d969a8306db25ca3c09b6a7a47bdae88c7fb1b0e28c3b888017de"
+    },
+    "baseImagesEvidence": "integration/pr1/evidence/build-and-service-attestation.json",
+    "persistenceRoot": "/var/lib/fedops-maincompat inside dedicated kind node Docker volume; not the Windows shared bind",
+    "isolationEvidence": "integration/pr1/evidence/linux-persistence-isolation.json",
+    "credentialPolicy": "New random private credentials; never committed. Original Main does not consume the reserved control/approval signing keys.",
+    "minioBuild": {
+      "tag": "RELEASE.2025-09-07T16-13-09Z",
+      "tagObject": "01ce918d8279a20e4706b96a64396146894adee4",
+      "peeledCommit": "07c3a429bfed433e49018cb0f78a52145d4bedeb",
+      "originalPinnedImagePull": "401; replaced with public upstream source build, no F5 image reuse"
+    },
+    "pythonResults": "integration/pr1/evidence/independent-e2e-verification.json",
+    "telemetryResults": "integration/pr1/evidence/independent-telemetry-verification.json",
+    "lifecycleFailures": "integration/pr1/evidence/release-lifecycle-probe.json",
+    "finalGitIdentity": "Detached .git/pr1-completion.json in each new repository; avoids self-referential BOM hashes"
+  },
+  "pr2": {
+    "cluster": "fedops-maincompat",
+    "context": "kind-fedops-maincompat",
+    "namespace": "fedops-maincompat-int",
+    "startingCommits": {
+      "platform": "cc929eccd21f",
+      "studio": "15b31c6b9992"
+    },
+    "images": {
+      "backend": {
+        "loadedReference": "fedops-maincompat/backend:pr2",
+        "image": "docker.io/fedops-maincompat/backend@sha256:30912c9691d734b3c0610ef33088e7ae0b8c0691842fb65247bd37452c1ffeaf",
+        "manifestDigest": "sha256:30912c9691d734b3c0610ef33088e7ae0b8c0691842fb65247bd37452c1ffeaf",
+        "dockerImageId": "sha256:30912c9691d734b3c0610ef33088e7ae0b8c0691842fb65247bd37452c1ffeaf",
+        "sourceGitCommit": "99be74f6d75f6d64078841c62d7cdccde2af7d3c"
+      },
+      "manager": {
+        "loadedReference": "fedops-maincompat/manager:pr2",
+        "image": "docker.io/fedops-maincompat/manager@sha256:e5f684d5ba647ac2583cd45195e61052c5055a7ee0b3f6ddbb50dd426423c749",
+        "manifestDigest": "sha256:e5f684d5ba647ac2583cd45195e61052c5055a7ee0b3f6ddbb50dd426423c749",
+        "dockerImageId": "sha256:e5f684d5ba647ac2583cd45195e61052c5055a7ee0b3f6ddbb50dd426423c749",
+        "sourceGitCommit": "824c5d168d4e3495b4ad32e0c9a9e27d921cc77d"
+      },
+      "performance": {
+        "loadedReference": "fedops-maincompat/performance:pr2",
+        "image": "docker.io/fedops-maincompat/performance@sha256:c2e935b02793cc7593627c5b87af8fb8dcb62585f8327d757fe03cbcdc24d679",
+        "manifestDigest": "sha256:c2e935b02793cc7593627c5b87af8fb8dcb62585f8327d757fe03cbcdc24d679",
+        "dockerImageId": "sha256:c2e935b02793cc7593627c5b87af8fb8dcb62585f8327d757fe03cbcdc24d679",
+        "sourceGitCommit": "60f2e04b6e32a53ee6e04d433701d64102424e38"
+      },
+      "studio": {
+        "loadedReference": "fedops-maincompat/studio:pr2",
+        "image": "docker.io/fedops-maincompat/studio@sha256:f440e31db39aa3781a3bb2eb1c57000df1263c6aad18b119f5be98beccb20373",
+        "manifestDigest": "sha256:f440e31db39aa3781a3bb2eb1c57000df1263c6aad18b119f5be98beccb20373",
+        "dockerImageId": "sha256:f440e31db39aa3781a3bb2eb1c57000df1263c6aad18b119f5be98beccb20373",
+        "sourceGitCommit": "23f8783720e1734d8cfd204dc04580d663cceaf4"
+      },
+      "frontend": {
+        "loadedReference": "fedops-maincompat/frontend:pr2",
+        "image": "docker.io/fedops-maincompat/frontend@sha256:eed092f99058eddc9b2d92fd5ddce07d981b8f791749571c734907e26b2a05aa",
+        "manifestDigest": "sha256:eed092f99058eddc9b2d92fd5ddce07d981b8f791749571c734907e26b2a05aa",
+        "dockerImageId": "sha256:eed092f99058eddc9b2d92fd5ddce07d981b8f791749571c734907e26b2a05aa",
+        "sourceGitCommit": "60f2e04b6e32a53ee6e04d433701d64102424e38"
+      }
+    },
+    "sourceAttestation": "integration/pr2/evidence/deployed-source-attestation.json",
+    "pythonResults": "integration/pr2/evidence/e2e-verification.json",
+    "lifecycleResults": "integration/pr2/evidence/lifecycle-http.json",
+    "sourceResults": "integration/pr2/evidence/published-source-guard.json",
+    "androidCompatibility": "integration/pr2/ANDROID-COMPATIBILITY.json",
+    "browserManual": "Blocked after actual Studio login/Workspace inspection; browser authority reported unrelated Google Sites origin",
+    "finalGitIdentity": "Detached .git/pr2-completion.json in both repositories; documentation commits may follow deployed application revisions"
+  }
+}

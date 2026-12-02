@@ -1,0 +1,80 @@
+openapi: 3.1.0
+info: {title: Source-bound Android Participant Delivery, version: 2.0.0}
+# Separate lifecycle; no Main Release, Campaign or ArtifactSet mutations.
+# Download-only v2 differs from the future certified device-release-v2.schema.json.
+# Every source must be the live Main current Published Release.
+paths:
+  /task-releases/tasks/{taskId}/device-delivery/v2/releases:
+    get:
+      description: Current approved Participant/Owner discovery of explicitly download-authorized exact bindings. Items are lookup hints; no latest-release inference or activation. Source approval and Main current Published identity are revalidated before listing.
+      responses:
+        '200': {description: serverId, recipientAccountId, taskId and exact authorized release items}
+        '403': {description: Current participation required}
+    post:
+      description: Owner-only idempotent draft for an existing Published source-bound ArtifactSet whose exact source Release is Main current Published. Does not authorize download or activate execution.
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              additionalProperties: false
+              required: [artifactSetId, artifactSetManifestSha256, releaseId, snapshotDigest, sourceIdentityDigest, runtimeProfile]
+              properties:
+                artifactSetId: {type: string}
+                artifactSetManifestSha256: {type: string}
+                releaseId: {type: string}
+                snapshotDigest: {type: string}
+                sourceIdentityDigest: {type: string}
+                runtimeProfile: {type: object, required: [id, version], additionalProperties: false, properties: {id: {type: string}, version: {type: string}}}
+      responses:
+        '200': {description: Draft with immutable bindingSha256}
+        '403': {description: Task Owner required; admin does not imply owner}
+        '409': {description: Source, approval, Registry publication or exact manifest mismatch}
+  /task-releases/tasks/{taskId}/device-delivery/v2/releases/{deliveryReleaseId}/authorize-download:
+    post:
+      description: Separate explicit Owner authorization. Does not certify a device or authorize FL execution.
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              additionalProperties: false
+              required: [bindingSha256, acknowledgeDeviceNotCertified]
+              properties:
+                bindingSha256: {type: string}
+                acknowledgeDeviceNotCertified: {const: true}
+      responses:
+        '200': {description: download-authorized, deviceCertification=not-certified, executionAuthorized=false}
+        '403': {description: Task Owner required}
+        '409': {description: Changed binding, revoked or source no longer valid}
+  /task-releases/tasks/{taskId}/device-delivery/v2/releases/{deliveryReleaseId}/manifest:
+    get:
+      description: Current Owner or approved Participant session required on every read; public/admin alone denied. Account-specific manifest includes serverId, recipientAccountId, sourceAccountKey, taskId, runtimeKey, releaseId, revision, artifactSetId, snapshotDigest, sourceIdentityDigest, exact runtimeProfile, model/data/training contracts, source provenance and all file hashes/sizes. No Owner/Registry URLs or tokens.
+      responses:
+        '200': {description: available=true, manifestSha256, deviceCertification=not-certified, executionAuthorized=false, downloads with v2-only same-origin paths}
+        '401': {description: Login required}
+        '403': {description: Current participation denied or revoked}
+        '409': {description: Download not separately authorized or source binding changed}
+  /task-releases/tasks/{taskId}/device-delivery/v2/releases/{deliveryReleaseId}/files/{fileId}:
+    get:
+      description: Revalidates session participation, server, source, trusted Snapshot approval, Published Registry and exact account-bound manifestSha256. Verifies Registry bytes against SHA/Size and rechecks source, approval, participant and grant after storage I/O before serving. No Main Release binding required.
+      parameters:
+        - {name: X-FedOps-Delivery-Manifest-SHA256, in: header, required: true, schema: {type: string, pattern: '^[a-f0-9]{64}$'}}
+      responses:
+        '200': {description: Verified bytes; X-Content-SHA256; private no-store}
+        '403': {description: Authorization revoked or wrong account-bound digest}
+        '409': {description: Manifest or byte integrity mismatch}
+
+  /task-releases/tasks/{taskId}/device-delivery/v2/releases/{deliveryReleaseId}/revoke:
+    post:
+      description: Explicit Owner revocation, including while source approval is unavailable. Only the separate delivery record is changed.
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: {type: object, required: [bindingSha256], additionalProperties: false, properties: {bindingSha256: {type: string}}}
+      responses:
+        '200': {description: revoked; future reads/downloads denied}
+        '403': {description: Task Owner required}

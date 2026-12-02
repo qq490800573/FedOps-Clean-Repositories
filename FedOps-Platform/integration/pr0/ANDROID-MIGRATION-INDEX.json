@@ -1,0 +1,2488 @@
+{
+  "schemaVersion": "1.0.0",
+  "status": "INDEX_ONLY_NOT_MIGRATED",
+  "sources": {
+    "platform": {
+      "path": "/mnt/e/MERL-ICML2024/FedOps-Platform-local-cross-runtime",
+      "head": "fff7cfa94fed07c01ab759b401480231a4193c40",
+      "branch": "consolidation/final-platform-20261030",
+      "workingTreeFilesSha256": "c431dca39a3038ef2e835d7f2ae489f0e03429ce5da23913dd7ef0751131b729",
+      "dirtyStateSha256": "c449a1dedac2cca3f3358c312242753b3e6e450881a8a145208f4de280b7ea16"
+    },
+    "studio": {
+      "path": "/mnt/e/MERL-ICML2024/FedOps-AgentStudio-android-artifacts",
+      "head": "615cc5c40743089621c37c30341387d4b8b6fa91",
+      "branch": "consolidation/final-studio-20261030",
+      "workingTreeFilesSha256": "52d82a01afb6f03376b5d94bd61c7dbde938585d80acfd53b110054e87668d77",
+      "dirtyStateSha256": "ac6e82e53ffafc3fc6b6b47e90e55de5ca7fb957ec66e67754cde8ce43aefbcf"
+    }
+  },
+  "layers": [
+    {
+      "layer": "source-contracts",
+      "requires": [],
+      "files": [
+        {
+          "repository": "platform",
+          "path": "contracts/platform-artifacts/device-presence-v1.yaml",
+          "sha256": "159a20fa3c9bf5fe4ee5740d493fa3056e38f87155f6894a0782961508931e00",
+          "localDependencies": [],
+          "declaredVersions": [
+            "1.0.0"
+          ]
+        },
+        {
+          "repository": "platform",
+          "path": "contracts/platform-artifacts/participant-delivery-v2.yaml",
+          "sha256": "d77dbd36aab3a93a56e2a004f458684af1ed271f84e623a690dba44bab1e56c5",
+          "localDependencies": [],
+          "declaredVersions": [
+            "2.0.0"
+          ]
+        },
+        {
+          "repository": "platform",
+          "path": "contracts/platform-artifacts/release-readiness-v1.yaml",
+          "sha256": "77a8d35d2f1c621c7820172fb5c5e36749abd6e02a0a0d6298479a393fbf3070",
+          "localDependencies": [],
+          "declaredVersions": [
+            "1.0.0"
+          ]
+        },
+        {
+          "repository": "platform",
+          "path": "contracts/platform-artifacts/source-registry-v1.2.yaml",
+          "sha256": "567e5a06a544114346baefd7d427683ac7e5eb80a489678031cce31d0b5d204f",
+          "localDependencies": [],
+          "declaredVersions": [
+            "1.2.0"
+          ]
+        },
+        {
+          "repository": "platform",
+          "path": "contracts/platform-artifacts/v1/artifact-resolution.schema.json",
+          "sha256": "2caef4e317a95fd2284b1d94b81033099b01fb6fac6e4d5920b8b5c0bb0118fe",
+          "localDependencies": [],
+          "declaredVersions": []
+        },
+        {
+          "repository": "platform",
+          "path": "contracts/platform-artifacts/v1/artifact-set.schema.json",
+          "sha256": "17d17c2095972d4c9ba2bc0672dc20f19ccb30c3abe5d27c70155cd81c07cc46",
+          "localDependencies": [],
+          "declaredVersions": []
+        },
+        {
+          "repository": "platform",
+          "path": "contracts/platform-artifacts/v1/capability-registry.json",
+          "sha256": "9a5b5a44ba872edd8978346dd7d2c7fd20b92bcc81765700fe6f254ea811ab1c",
+          "localDependencies": [],
+          "declaredVersions": [
+            "1.0.0"
+          ]
+        },
+        {
+          "repository": "platform",
+          "path": "contracts/platform-artifacts/v1/device-bundle.schema.json",
+          "sha256": "4749e1403321ed87d8d672db21dc7c61c1f66adbe15c1f704fc078aea69c8968",
+          "localDependencies": [],
+          "declaredVersions": []
+        },
+        {
+          "repository": "platform",
+          "path": "contracts/platform-artifacts/v1/device-capabilities.schema.json",
+          "sha256": "7f317c60645a9ac44a87d89dd8c640174056cb09b503ce14b8bd2f0e54fc52d4",
+          "localDependencies": [],
+          "declaredVersions": []
+        },
+        {
+          "repository": "platform",
+          "path": "contracts/platform-artifacts/v1/device-release-v2.schema.json",
+          "sha256": "1c78b679467968f9b89e1d73e8b2f1edc1557e559fa9631750fabc6996bda12f",
+          "localDependencies": [],
+          "declaredVersions": []
+        },
+        {
+          "repository": "platform",
+          "path": "contracts/platform-artifacts/v1/release-binding.schema.json",
+          "sha256": "7cd0b281afa1c97ca6d26336cfdbc04185dd8f78b4fa29e730de4d0d61039341",
+          "localDependencies": [],
+          "declaredVersions": []
+        },
+        {
+          "repository": "platform",
+          "path": "contracts/platform-artifacts/v1/source-approval-verification.schema.json",
+          "sha256": "a10ac12bff0303c74067e248efef53012aa7fe3c49260eaf193bd42fc5af9072",
+          "localDependencies": [],
+          "declaredVersions": []
+        },
+        {
+          "repository": "platform",
+          "path": "contracts/platform-artifacts/v1/source-artifact-set.schema.json",
+          "sha256": "502c9ad4d144d02727f3a7c9af01ea8eb1c18b87e27fff5a583ce5dec721b3cd",
+          "localDependencies": [],
+          "declaredVersions": []
+        },
+        {
+          "repository": "platform",
+          "path": "contracts/platform-artifacts/validation/p32r-local-clean-readonly-20261021.json",
+          "sha256": "31c7fdbfb09aa1af4611b2c279d11de7198cf9ab37f9596a831a1dee122bae2b",
+          "localDependencies": [],
+          "declaredVersions": [
+            "2.0.0"
+          ]
+        },
+        {
+          "repository": "platform",
+          "path": "services/registry/src/modules/global-models/global-models.controller.ts",
+          "sha256": "56f6eea3538001629c3b239d15ec703255242242ce0f5776c1309c71e66307c5",
+          "localDependencies": []
+        },
+        {
+          "repository": "platform",
+          "path": "services/registry/src/modules/global-models/global-models.module.ts",
+          "sha256": "e72ae7e236c04b4ec6adb9a776d04a1abe81763968b7cc35616dee0a474a141b",
+          "localDependencies": []
+        },
+        {
+          "repository": "platform",
+          "path": "services/registry/src/modules/global-models/global-models.service.ts",
+          "sha256": "a75e433dd041cc6e0231ee71f0a374a7918bf0326621ef8701da3c8be0d4e67b",
+          "localDependencies": []
+        },
+        {
+          "repository": "platform",
+          "path": "services/registry/src/modules/tools/templates/generic-tensor-model.py",
+          "sha256": "3a7006c29e02ddd461d3ce7900a5f6516f28181018f204eb95a95bbc9207b815",
+          "localDependencies": []
+        },
+        {
+          "repository": "platform",
+          "path": "services/server/server_manager/utils/legacy_descriptor.py",
+          "sha256": "bfa2de6208519c9972f80034165159a42f8978c6c658b6bd30eac092d955b0b0",
+          "localDependencies": [
+            "services/server/server_manager/utils/runtime_profiles.py"
+          ]
+        },
+        {
+          "repository": "platform",
+          "path": "services/server/server_manager/utils/main_execution_policy.json",
+          "sha256": "c01da3f4f755d2f8e245803103a832ccc05c326e3f18c0974979698563c8ca4f",
+          "localDependencies": [],
+          "declaredVersions": [
+            "1.0.0"
+          ]
+        },
+        {
+          "repository": "platform",
+          "path": "services/server/server_manager/utils/model_commit.py",
+          "sha256": "4a2bfea4342881659ed144b24813e12e0d7a945b0ae77a6aa12029cffc9aed70",
+          "localDependencies": []
+        },
+        {
+          "repository": "platform",
+          "path": "services/server/server_manager/utils/release_execution.py",
+          "sha256": "75f696d3f32e7558efce6d3101db404c006c0d894b833d1121722cd42fd9817f",
+          "localDependencies": []
+        },
+        {
+          "repository": "platform",
+          "path": "services/server/server_manager/utils/test/fixtures/ecg_model.py",
+          "sha256": "0e5a1314d867b4eb9039f462952e46170fc737d8f4b4ea68de546ed73e30fc04",
+          "localDependencies": []
+        },
+        {
+          "repository": "platform",
+          "path": "services/server/server_manager/utils/test/fixtures/mnist_model.py",
+          "sha256": "418984a6e23a3ee734716d51c8524031f858fcace4fd9b7da89387e037197f27",
+          "localDependencies": []
+        },
+        {
+          "repository": "platform",
+          "path": "services/server/server_manager/utils/test/test_legacy_release_descriptor.py",
+          "sha256": "2709375bc58dce89e5e3f7f355ffc566f8dfd6441b72957918241ba23e023cda",
+          "localDependencies": []
+        },
+        {
+          "repository": "platform",
+          "path": "services/tutorial-data/deployments/tutorial-data.yaml",
+          "sha256": "60c8dc7d4333e19528a7d5c8108d56e61132133f439ebce646cd9b82d8837ac2",
+          "localDependencies": [],
+          "declaredVersions": []
+        },
+        {
+          "repository": "platform",
+          "path": "services/tutorial-data/postman/tutorial-data-cluster.postman_environment.json",
+          "sha256": "a29ab422873baab25adeaa2834275fe9149295563016aafd28ac35de13fc52cb",
+          "localDependencies": [],
+          "declaredVersions": []
+        },
+        {
+          "repository": "platform",
+          "path": "services/tutorial-data/postman/tutorial-data-local.postman_environment.json",
+          "sha256": "043adc7e520a525635b220a558f9616d11a76ca16b23a8c9a18b00c200f5f0f1",
+          "localDependencies": [],
+          "declaredVersions": []
+        },
+        {
+          "repository": "platform",
+          "path": "services/tutorial-data/postman/tutorial-data.postman_collection.json",
+          "sha256": "b1e3cf0627d437d497c0be8d53d5282f96c1492a914a224d1c86adf33cee1318",
+          "localDependencies": [],
+          "declaredVersions": []
+        },
+        {
+          "repository": "platform",
+          "path": "services/web-home/src/hooks/usePageMetadata.ts",
+          "sha256": "3474b8bfc4295041294a732a18b533937c0364522a3ca46de7329a695699a943",
+          "localDependencies": []
+        },
+        {
+          "repository": "platform",
+          "path": "services/web/client/src/components/hooks/useTaskData.js",
+          "sha256": "47c98290e1865183d281233be94ebb94e34f043f14cb8fc9f6313bee9a337543",
+          "localDependencies": [
+            "services/web/client/src/lib/runtimeConfig.js"
+          ]
+        },
+        {
+          "repository": "platform",
+          "path": "services/web/client/src/components/task/DeviceExecutionPanel.js",
+          "sha256": "5fa505724c1efc4ea94006213c2ae943c0dba1b943ccbbeb4b5c07352b844d14",
+          "localDependencies": [
+            "services/web/client/src/lib/api/client.js"
+          ]
+        },
+        {
+          "repository": "platform",
+          "path": "services/web/client/src/components/task/DeviceExecutionPanel.test.js",
+          "sha256": "b1dcd19e5a93bf2126f395d29526baab531ad55290b69a50d6421840d9231a70",
+          "localDependencies": [
+            "services/web/client/src/components/task/DeviceExecutionPanel.js",
+            "services/web/client/src/lib/api/client.js"
+          ]
+        },
+        {
+          "repository": "platform",
+          "path": "services/web/client/src/lib/api/model.js",
+          "sha256": "6f8dacac6c288402d4d5c97c2819b68bd22fed860fe0769a534ccc1c5d3486b5",
+          "localDependencies": [
+            "services/web/client/src/lib/api/client.js"
+          ]
+        },
+        {
+          "repository": "platform",
+          "path": "services/web/client/src/lib/taskMetadata.js",
+          "sha256": "4fcc0733f636875d0e45a7d72d754fc12d5ec23aa8a13f6cc0604adec83c9efd",
+          "localDependencies": []
+        },
+        {
+          "repository": "platform",
+          "path": "services/web/client/src/lib/taskMetadata.test.js",
+          "sha256": "8a091e00f9abcb88e0335edc9cfa164518e7f6c78ed4632301d5747031c2db47",
+          "localDependencies": [
+            "services/web/client/src/lib/taskMetadata.js"
+          ]
+        },
+        {
+          "repository": "platform",
+          "path": "services/web/client/src/modules/model.js",
+          "sha256": "219fc868335731d87a1d8417c45b70c98372045d71a10ef09c0194f710aa4680",
+          "localDependencies": [
+            "services/web/client/src/lib/api/model.js",
+            "services/web/client/src/lib/createRequestSaga.js"
+          ]
+        },
+        {
+          "repository": "platform",
+          "path": "services/web/client/src/pages/GlobalModelPage.js",
+          "sha256": "f6587a5388702c2ad1be23294d6ede56999861d4a002a441cc0c6a39494212f3",
+          "localDependencies": [
+            "services/web/client/src/lib/api/serverControlAPI.js",
+            "services/web/client/src/lib/runtimeConfig.js",
+            "services/web/client/src/modules/model.js",
+            "services/web/client/src/modules/task.js"
+          ]
+        },
+        {
+          "repository": "platform",
+          "path": "services/web/server/src/api/model/model.ctrl.js",
+          "sha256": "0d596d46eace936507342fc398a417c86e81b5ab49a2ded012eb3c1d04ffc83d",
+          "localDependencies": [
+            "services/web/server/src/config/objectStorage.js",
+            "services/web/server/src/lib/releaseExecution.js",
+            "services/web/server/src/lib/taskAccess.js",
+            "services/web/server/src/lib/taskFiles.js",
+            "services/web/server/src/lib/taskHandles.js",
+            "services/web/server/src/lib/taskUsage.js",
+            "services/web/server/src/lib/verifiedAuthority.js",
+            "services/web/server/src/lib/verifiedModelHistory.js",
+            "services/web/server/src/models/model_version.js",
+            "services/web/server/src/models/registered_model.js",
+            "services/web/server/src/models/task.js",
+            "services/web/server/src/models/task_release.js"
+          ]
+        },
+        {
+          "repository": "platform",
+          "path": "services/web/server/src/api/taskReleases/deviceExecution.ctrl.js",
+          "sha256": "489a4772b57777f21f746be0a9e9816422f7d6ae8b38a3c4dfda3d3def9b7c80",
+          "localDependencies": [
+            "services/web/server/src/services/deviceExecution.js"
+          ]
+        },
+        {
+          "repository": "platform",
+          "path": "services/web/server/src/lib/releaseExecution.js",
+          "sha256": "f0521154b1676df98344ca59761efff7e92e398c53cbe0ab6db5df6b2d5fb186",
+          "localDependencies": [
+            "services/web/server/src/lib/taskRuntimeContract.js",
+            "services/web/server/src/models/task_release.js"
+          ]
+        },
+        {
+          "repository": "platform",
+          "path": "services/web/server/src/lib/verifiedModelHistory.js",
+          "sha256": "7fc40acb8e9006bb020cb512ecedb7068bd8e404e1cd263a7c551859d19cce62",
+          "localDependencies": [
+            "services/web/server/src/lib/verifiedAuthority.js",
+            "services/web/server/src/models/task_release.js"
+          ]
+        },
+        {
+          "repository": "platform",
+          "path": "services/web/server/src/models/device_execution.js",
+          "sha256": "7e1b158f507b740d455d5dfe7edbe0ed842599a3049f15b9db5e23252c233f4c",
+          "localDependencies": []
+        },
+        {
+          "repository": "platform",
+          "path": "services/web/server/src/models/model_download_event.js",
+          "sha256": "1169b64a72d9772bb6b81bd104cd6e9a0ce794996339adf20b15fc64271930ff",
+          "localDependencies": []
+        },
+        {
+          "repository": "platform",
+          "path": "services/web/server/src/models/model_version.js",
+          "sha256": "1c991ae8c112c2bebf2d7388dc060c20cc7736d3e49a5923f4e7ec9f54209ddd",
+          "localDependencies": []
+        },
+        {
+          "repository": "platform",
+          "path": "services/web/server/src/models/registered_model.js",
+          "sha256": "db8c6e5227e28902342ddea98330a880c0ea47f02eb776723c8fdd47cfaffb45",
+          "localDependencies": []
+        },
+        {
+          "repository": "platform",
+          "path": "services/web/server/src/services/deviceExecution.js",
+          "sha256": "66a6350d17691d9c523698bad313d36383a5c6e15b3e7dec8344d7e3c5262932",
+          "localDependencies": [
+            "services/web/server/src/lib/taskAccess.js",
+            "services/web/server/src/models/device_execution.js",
+            "services/web/server/src/models/device_registration.js",
+            "services/web/server/src/models/task.js",
+            "services/web/server/src/services/deviceExecutionCore.js",
+            "services/web/server/src/services/sourceDeviceDelivery.js"
+          ]
+        },
+        {
+          "repository": "platform",
+          "path": "services/web/server/src/services/deviceExecutionCore.js",
+          "sha256": "c1d208257151709dfdf1197c3ffde3e40074718e9ef358f134a96af9e45d12d3",
+          "localDependencies": []
+        },
+        {
+          "repository": "platform",
+          "path": "services/web/server/test/device-execution-routes.test.js",
+          "sha256": "a9942d88390efd206bd8f16bf6ebb141eb391b8e68f59b918ffb53a49e370e4d",
+          "localDependencies": [
+            "services/web/server/src/api/taskReleases/deviceExecution.ctrl.js",
+            "services/web/server/src/api/taskReleases/index.js",
+            "services/web/server/src/lib/checkLoggedIn.js"
+          ]
+        },
+        {
+          "repository": "platform",
+          "path": "services/web/server/test/device-execution.test.js",
+          "sha256": "c779e7fac709b903526a78f7389c3254409fe4df668d2bafc946a272a17b579b",
+          "localDependencies": [
+            "services/web/server/src/services/deviceExecutionCore.js"
+          ]
+        },
+        {
+          "repository": "platform",
+          "path": "services/web/server/test/main-execution-capability.test.js",
+          "sha256": "892a2185328da56a262cff0627d9d5f9dd505b89b071bd3f5930bd2b1049b4ad",
+          "localDependencies": [
+            "services/web/server/src/lib/releaseExecution.js"
+          ]
+        },
+        {
+          "repository": "studio",
+          "path": "apps/studio-web/src/api/validationData.ts",
+          "sha256": "1d1eef7af58a413c02c208b794c7e817e7a007dfe46b41663866c777dab33aa1",
+          "localDependencies": [
+            "apps/studio-web/src/api/http.ts",
+            "apps/studio-web/src/api/workspace.ts"
+          ]
+        },
+        {
+          "repository": "studio",
+          "path": "apps/studio-web/src/features/workspace/ServerValidationData.tsx",
+          "sha256": "a795ba70b67b40eb6dd8680863102525325752f234a358c24a97f737aa59ecbd",
+          "localDependencies": [
+            "apps/studio-web/src/api/validationData.ts",
+            "apps/studio-web/src/app/i18n.tsx",
+            "apps/studio-web/src/ui/UIKit.tsx"
+          ]
+        },
+        {
+          "repository": "studio",
+          "path": "apps/studio-web/src/ui/TaskDataPanel.tsx",
+          "sha256": "de9119ba0a1725b9b413b490af861ef2895d8a7e803e86ff52741c572684d074",
+          "localDependencies": [
+            "apps/studio-web/src/api/agents.ts",
+            "apps/studio-web/src/api/workspace.ts",
+            "apps/studio-web/src/app/i18n.tsx",
+            "apps/studio-web/src/ui/UIKit.tsx"
+          ]
+        },
+        {
+          "repository": "studio",
+          "path": "contracts/android-conversion.v1.schema.json",
+          "sha256": "9c7976d323aac2e745b9ed307d54a7bd4e59fc235dbcbaed5431623b50390de1",
+          "localDependencies": [],
+          "declaredVersions": [
+            "1.0.0"
+          ]
+        },
+        {
+          "repository": "studio",
+          "path": "contracts/android-runtime-versions/2.0.0-candidate+src.5aa014ab0198ab53.json",
+          "sha256": "5fbc6945ffed1e3b6fdef2fc8cf8335d2f9c7f76be8d89780c44f03d9076d839",
+          "localDependencies": [],
+          "declaredVersions": [
+            "1.0.0",
+            "2.0.0"
+          ]
+        },
+        {
+          "repository": "studio",
+          "path": "contracts/android-runtime-versions/2.1.0-candidate+src.5a181f210d99884f.json",
+          "sha256": "3ec333f3b06307005aa0db28002eb4fdf10a3ac98236e0f6842632e70aae497f",
+          "localDependencies": [],
+          "declaredVersions": [
+            "1.0.0",
+            "2.1.0"
+          ]
+        },
+        {
+          "repository": "studio",
+          "path": "contracts/android-runtime-versions/2.1.0-candidate+src.c50ababe32de85b6.json",
+          "sha256": "a5fbcad4883bfa1ce25ba208e9d07eb5220c3232494afd4b8c8e764781814bf3",
+          "localDependencies": [],
+          "declaredVersions": [
+            "1.0.0",
+            "2.1.0"
+          ]
+        },
+        {
+          "repository": "studio",
+          "path": "contracts/device-delivery.v2.yaml",
+          "sha256": "89f42a47cdb91cd095fe3483c4c7a274295d72ce06f0e2b2d7209a2cd43dcd0f",
+          "localDependencies": [],
+          "declaredVersions": [
+            "2.0.0"
+          ]
+        },
+        {
+          "repository": "studio",
+          "path": "contracts/studio-api.v1.yaml",
+          "sha256": "0f1bce26579b94d2aa666c0baf63be5b981cbcf2b82b4ed9cb0f6a2d88136395",
+          "localDependencies": [],
+          "declaredVersions": [
+            "0.1.0"
+          ]
+        },
+        {
+          "repository": "studio",
+          "path": "contracts/task-execution.v1.1.schema.json",
+          "sha256": "b987a47d7f37d38c4fe060179596b93d8598cb94b090a2286ec5d48afdae81e0",
+          "localDependencies": [],
+          "declaredVersions": []
+        },
+        {
+          "repository": "studio",
+          "path": "contracts/task-execution.v1.2.schema.json",
+          "sha256": "32d61d079fffacbe25b5fb5d1efa5b32f734db9724645617ef278711c4fa3b2f",
+          "localDependencies": [],
+          "declaredVersions": []
+        },
+        {
+          "repository": "studio",
+          "path": "services/studio-api/tests/test_global_model_prepare.py",
+          "sha256": "fa34f3e15101c9282f1f2bf8f35e8a6c4b1742435e0a2bb165d65c91158bb5ec",
+          "localDependencies": [
+            "services/studio-runtime/src/studio_runtime/agent_builder.py"
+          ]
+        },
+        {
+          "repository": "studio",
+          "path": "services/studio-runtime/src/studio_runtime/android_conversion_contract.py",
+          "sha256": "559d5aba4126126bd74e12ba9169e67aa10306348c18ec476074c1753e01a01f",
+          "localDependencies": [
+            "services/studio-runtime/src/studio_runtime/device_contract_snapshot.py",
+            "services/studio-runtime/src/studio_runtime/device_model_adapter.py"
+          ]
+        },
+        {
+          "repository": "studio",
+          "path": "services/studio-runtime/src/studio_runtime/device_execution_evidence.py",
+          "sha256": "b6cf881252729f290dd121cc5883fed9656b36f05f7b20acf0bdd41c9d2ea69d",
+          "localDependencies": []
+        },
+        {
+          "repository": "studio",
+          "path": "services/studio-runtime/src/studio_runtime/device_model_adapter.py",
+          "sha256": "1ada3e6367fd2b1b43714e0fd5a2948e4b6cfce300c6d8b6d2cbf016fdbaffdd",
+          "localDependencies": []
+        },
+        {
+          "repository": "studio",
+          "path": "services/studio-runtime/src/studio_runtime/execution.py",
+          "sha256": "2a2a6807e5ac8bf717309c89b9d9533eff88f0579ab3472a6ae28880ca1dd8a1",
+          "localDependencies": [
+            "services/studio-runtime/src/studio_runtime/environments.py",
+            "services/studio-runtime/src/studio_runtime/jobs.py",
+            "services/studio-runtime/src/studio_runtime/workspace.py"
+          ]
+        },
+        {
+          "repository": "studio",
+          "path": "services/studio-runtime/src/studio_runtime/main_execution_client.py",
+          "sha256": "100ddd1e53fcd0ffc67eec042dc744cd6c23da3d3647f67f764ffb0555074d8b",
+          "localDependencies": [
+            "services/studio-runtime/src/studio_runtime/legacy_client_transport.py"
+          ]
+        },
+        {
+          "repository": "studio",
+          "path": "services/studio-runtime/src/studio_runtime/model_runner.py",
+          "sha256": "6e33c1686fc8e214a0b85af40c1a3f5608e7ac26fd7e7b168deb247eeffc7528",
+          "localDependencies": []
+        },
+        {
+          "repository": "studio",
+          "path": "services/studio-runtime/src/studio_runtime/server_training.py",
+          "sha256": "1d4bc10ee9731b48bcc37ffb1b7b7f1de735a70b2ac2510dcfc494111c2502fc",
+          "localDependencies": [
+            "services/studio-runtime/src/studio_runtime/android_conversion_contract.py",
+            "services/studio-runtime/src/studio_runtime/device_contract_snapshot.py"
+          ]
+        },
+        {
+          "repository": "studio",
+          "path": "services/studio-runtime/src/studio_runtime/task_data.py",
+          "sha256": "87fb0062c2598ab787d90bd467e30a1d5b9e7520e4597c1c7db792d804147f72",
+          "localDependencies": [
+            "services/studio-runtime/src/studio_runtime/environments.py"
+          ]
+        },
+        {
+          "repository": "studio",
+          "path": "services/studio-runtime/src/studio_runtime/tensor_regression_source.py",
+          "sha256": "a746257ff2bb3884b579f04e75e6b9973d18da7470899fae502171b8c29462db",
+          "localDependencies": [
+            "services/studio-runtime/src/studio_runtime/android_conversion_contract.py",
+            "services/studio-runtime/src/studio_runtime/android_source.py",
+            "services/studio-runtime/src/studio_runtime/device_contract_snapshot.py",
+            "services/studio-runtime/src/studio_runtime/owner_source_export.py"
+          ]
+        },
+        {
+          "repository": "studio",
+          "path": "services/studio-runtime/src/studio_runtime/trusted_core/main-execution.json",
+          "sha256": "c01da3f4f755d2f8e245803103a832ccc05c326e3f18c0974979698563c8ca4f",
+          "localDependencies": [],
+          "declaredVersions": [
+            "1.0.0"
+          ]
+        },
+        {
+          "repository": "studio",
+          "path": "services/studio-runtime/src/studio_runtime/validation_data.py",
+          "sha256": "a166bc39902b1407bc014b6353549b1ffd1da82c3734d0aafbf42c99decfe406",
+          "localDependencies": []
+        },
+        {
+          "repository": "studio",
+          "path": "services/studio-runtime/tests/test_device_execution_evidence.py",
+          "sha256": "ec0fd56c9c47355e9638a49c462777ecb6a46369ee837097c4b3a4c45ddb6d8d",
+          "localDependencies": [
+            "services/studio-runtime/src/studio_runtime/device_execution_evidence.py"
+          ]
+        },
+        {
+          "repository": "studio",
+          "path": "services/studio-runtime/tests/test_model_export_diagnostic.py",
+          "sha256": "f271d21448487ad343b4a8dd7fc8c8078bee19e16e511d7de317eccbb2b0dedd",
+          "localDependencies": [
+            "services/studio-runtime/src/studio_runtime/android_conversion_contract.py",
+            "services/studio-runtime/src/studio_runtime/android_source.py"
+          ]
+        },
+        {
+          "repository": "studio",
+          "path": "services/studio-runtime/tests/test_model_runner.py",
+          "sha256": "6e51334047d37df7b124bef12386d39950de9ef33adb9eae823d71675c855707",
+          "localDependencies": []
+        },
+        {
+          "repository": "studio",
+          "path": "services/studio-runtime/tests/test_server_training.py",
+          "sha256": "8035bebf61a717306efe776df316f3e2a9684df14ccdb9287cf59e95242afc6d",
+          "localDependencies": [
+            "services/studio-runtime/src/studio_runtime/android_source_registry.py",
+            "services/studio-runtime/src/studio_runtime/device_contract_snapshot.py",
+            "services/studio-runtime/src/studio_runtime/device_model_adapter.py",
+            "services/studio-runtime/src/studio_runtime/server_training.py"
+          ]
+        },
+        {
+          "repository": "studio",
+          "path": "services/studio-runtime/tests/test_task_data.py",
+          "sha256": "69141697c7612f779d06ced740aa7999b121bfae26fc58ea443747fa09dba059",
+          "localDependencies": [
+            "services/studio-runtime/src/studio_runtime/task_data.py"
+          ]
+        },
+        {
+          "repository": "studio",
+          "path": "services/studio-runtime/tests/test_validation_data.py",
+          "sha256": "f2bac278dd45d0d0f2aa7178b47776c5bf576cd8a11a9e950c2376f4fc4f1967",
+          "localDependencies": [
+            "services/studio-runtime/src/studio_runtime/folder.py",
+            "services/studio-runtime/src/studio_runtime/folder_bridge.py",
+            "services/studio-runtime/src/studio_runtime/validation_data.py"
+          ]
+        }
+      ],
+      "acceptance": "Pending migration and independent verification"
+    },
+    {
+      "layer": "conversion",
+      "requires": [
+        "source-contracts"
+      ],
+      "files": [
+        {
+          "repository": "studio",
+          "path": "contracts/android-conversion.v1.schema.json",
+          "sha256": "9c7976d323aac2e745b9ed307d54a7bd4e59fc235dbcbaed5431623b50390de1",
+          "localDependencies": [],
+          "declaredVersions": [
+            "1.0.0"
+          ]
+        },
+        {
+          "repository": "studio",
+          "path": "services/studio-api/src/studio_api/features/android_conversion/main_review.py",
+          "sha256": "f9ba2e585095db7ffedcd170d2dc7d16d843e853091603874b380264ba1e7e37",
+          "localDependencies": [
+            "services/studio-api/src/studio_api/account.py",
+            "services/studio-api/src/studio_api/features/android_conversion/owner_review.py",
+            "services/studio-api/src/studio_api/features/android_conversion/source_conversion.py",
+            "services/studio-api/src/studio_api/features/android_conversion/source_registry.py",
+            "services/studio-api/src/studio_api/features/android_conversion/source_review.py",
+            "services/studio-api/src/studio_api/features/federated_learning/device_artifact_local_verify.py",
+            "services/studio-api/src/studio_api/features/federated_learning/device_contract_approval.py",
+            "services/studio-api/src/studio_api/integrations/fedops_web.py",
+            "services/studio-api/src/studio_api/server_profiles.py",
+            "services/studio-runtime/src/studio_runtime/android_source_snapshot.py",
+            "services/studio-runtime/src/studio_runtime/device_contract_snapshot_records.py"
+          ]
+        },
+        {
+          "repository": "studio",
+          "path": "services/studio-api/src/studio_api/features/android_conversion/owner_review.py",
+          "sha256": "7bf94a8e0ac9ed93ad97a283e6f7acfdc9c108ebcfa7dfd76ab6c82e7bef7ad2",
+          "localDependencies": [
+            "services/studio-api/src/studio_api/features/android_conversion/source_conversion.py",
+            "services/studio-api/src/studio_api/features/android_conversion/source_review.py",
+            "services/studio-api/src/studio_api/features/federated_learning/device_contract_approval.py",
+            "services/studio-runtime/src/studio_runtime/android_source_jobs.py",
+            "services/studio-runtime/src/studio_runtime/device_contract_snapshot.py",
+            "services/studio-runtime/src/studio_runtime/device_contract_snapshot_records.py"
+          ]
+        },
+        {
+          "repository": "studio",
+          "path": "services/studio-api/src/studio_api/features/android_conversion/published_source.py",
+          "sha256": "cc515ccb99015aebb2e22f70062d772bcc04abc8d44b8310c92c6a457745d06a",
+          "localDependencies": [
+            "services/studio-api/src/studio_api/integrations/fedops_web.py",
+            "services/studio-runtime/src/studio_runtime/published_source_cache.py"
+          ]
+        },
+        {
+          "repository": "studio",
+          "path": "services/studio-api/src/studio_api/features/android_conversion/release_context.py",
+          "sha256": "9995db7af4a3f1e4fee35b407f32c5e9f5853d77e253eab7efb11c5c3339f09a",
+          "localDependencies": [
+            "services/studio-api/src/studio_api/features/android_conversion/published_source.py",
+            "services/studio-api/src/studio_api/features/android_conversion/source_conversion.py",
+            "services/studio-api/src/studio_api/integrations/fedops_web.py",
+            "services/studio-api/src/studio_api/server_profiles.py",
+            "services/studio-runtime/src/studio_runtime/android_conversion_contract.py",
+            "services/studio-runtime/src/studio_runtime/android_conversion_jobs.py",
+            "services/studio-runtime/src/studio_runtime/android_release_evidence.py",
+            "services/studio-runtime/src/studio_runtime/android_source.py",
+            "services/studio-runtime/src/studio_runtime/device_conversion_registry.py",
+            "services/studio-runtime/src/studio_runtime/federated_task.py"
+          ]
+        },
+        {
+          "repository": "studio",
+          "path": "services/studio-api/src/studio_api/features/android_conversion/release_readiness.py",
+          "sha256": "52726d565a2a969d1c4ecc4061f6a1e0d7d6352f9213ab9bf9541aa00bea092a",
+          "localDependencies": [
+            "services/studio-api/src/studio_api/features/android_conversion/owner_review.py",
+            "services/studio-api/src/studio_api/features/android_conversion/published_source.py",
+            "services/studio-api/src/studio_api/features/android_conversion/release_context.py",
+            "services/studio-api/src/studio_api/features/android_conversion/source_conversion.py",
+            "services/studio-api/src/studio_api/features/android_conversion/source_registry.py",
+            "services/studio-api/src/studio_api/features/federated_learning/device_artifact_local_verify.py",
+            "services/studio-api/src/studio_api/integrations/fedops_web.py",
+            "services/studio-api/src/studio_api/server_profiles.py",
+            "services/studio-runtime/src/studio_runtime/android_conversion_contract.py",
+            "services/studio-runtime/src/studio_runtime/android_conversion_jobs.py",
+            "services/studio-runtime/src/studio_runtime/android_source.py",
+            "services/studio-runtime/src/studio_runtime/android_source_jobs.py",
+            "services/studio-runtime/src/studio_runtime/android_source_snapshot.py",
+            "services/studio-runtime/src/studio_runtime/device_contract_snapshot.py",
+            "services/studio-runtime/src/studio_runtime/device_contract_snapshot_records.py",
+            "services/studio-runtime/src/studio_runtime/federated_task.py"
+          ]
+        },
+        {
+          "repository": "studio",
+          "path": "services/studio-api/src/studio_api/features/android_conversion/router.py",
+          "sha256": "f1e706143f1f4b3c5aaab5a124a80b26f2dcc72df5670f9b80fda4e21a0b8e52",
+          "localDependencies": [
+            "services/studio-api/src/studio_api/features/android_conversion/owner_review.py",
+            "services/studio-api/src/studio_api/features/android_conversion/release_context.py",
+            "services/studio-api/src/studio_api/features/android_conversion/release_readiness.py",
+            "services/studio-api/src/studio_api/features/android_conversion/source_conversion.py",
+            "services/studio-api/src/studio_api/features/android_conversion/source_registry.py",
+            "services/studio-api/src/studio_api/features/android_conversion/source_review.py",
+            "services/studio-api/src/studio_api/features/federated_learning/device_artifact_local_verify.py",
+            "services/studio-api/src/studio_api/features/federated_learning/device_contract_approval.py",
+            "services/studio-api/src/studio_api/features/federated_learning/router.py",
+            "services/studio-api/src/studio_api/integrations/fedops_web.py",
+            "services/studio-api/src/studio_api/server_profiles.py",
+            "services/studio-runtime/src/studio_runtime/android_conversion_contract.py",
+            "services/studio-runtime/src/studio_runtime/android_conversion_jobs.py",
+            "services/studio-runtime/src/studio_runtime/android_source_jobs.py",
+            "services/studio-runtime/src/studio_runtime/device_contract_review.py",
+            "services/studio-runtime/src/studio_runtime/device_conversion_worker.py",
+            "services/studio-runtime/src/studio_runtime/federated_task.py",
+            "services/studio-runtime/src/studio_runtime/local_source_status.py"
+          ]
+        },
+        {
+          "repository": "studio",
+          "path": "services/studio-api/src/studio_api/features/android_conversion/source_conversion.py",
+          "sha256": "6df79685fffe51891cde26e256f748b981a0c98a9b70b7fe05051b6938937504",
+          "localDependencies": [
+            "services/studio-api/src/studio_api/features/android_conversion/published_source.py",
+            "services/studio-api/src/studio_api/features/android_conversion/release_context.py",
+            "services/studio-api/src/studio_api/features/federated_learning/device_artifact_local_verify.py",
+            "services/studio-api/src/studio_api/integrations/fedops_web.py",
+            "services/studio-api/src/studio_api/server_profiles.py",
+            "services/studio-runtime/src/studio_runtime/android_conversion_contract.py",
+            "services/studio-runtime/src/studio_runtime/android_conversion_jobs.py",
+            "services/studio-runtime/src/studio_runtime/android_source.py",
+            "services/studio-runtime/src/studio_runtime/android_source_jobs.py",
+            "services/studio-runtime/src/studio_runtime/device_contract_snapshot.py",
+            "services/studio-runtime/src/studio_runtime/device_conversion_orchestrator.py",
+            "services/studio-runtime/src/studio_runtime/jobs.py"
+          ]
+        },
+        {
+          "repository": "studio",
+          "path": "services/studio-api/src/studio_api/features/android_conversion/source_registry.py",
+          "sha256": "e56ee787e76281823db29007a2ca68cfb22149ad9c107a73b352063d20d3f7cb",
+          "localDependencies": [
+            "services/studio-api/src/studio_api/features/android_conversion/owner_review.py",
+            "services/studio-api/src/studio_api/features/android_conversion/source_conversion.py",
+            "services/studio-api/src/studio_api/features/android_conversion/source_review.py",
+            "services/studio-api/src/studio_api/features/federated_learning/device_artifact_local_verify.py",
+            "services/studio-api/src/studio_api/features/federated_learning/device_contract_approval.py",
+            "services/studio-api/src/studio_api/integrations/fedops_web.py",
+            "services/studio-runtime/src/studio_runtime/android_conversion_jobs.py",
+            "services/studio-runtime/src/studio_runtime/android_source.py",
+            "services/studio-runtime/src/studio_runtime/android_source_registry.py",
+            "services/studio-runtime/src/studio_runtime/android_source_snapshot.py",
+            "services/studio-runtime/src/studio_runtime/device_contract_snapshot.py",
+            "services/studio-runtime/src/studio_runtime/device_contract_snapshot_records.py"
+          ]
+        },
+        {
+          "repository": "studio",
+          "path": "services/studio-api/src/studio_api/features/android_conversion/source_review.py",
+          "sha256": "71cc6b4cd6a987f518fabb2bd56eff8cf2c03daa8bca07bfc7ee36401cb69a8f",
+          "localDependencies": [
+            "services/studio-api/src/studio_api/features/android_conversion/owner_review.py",
+            "services/studio-api/src/studio_api/features/android_conversion/source_conversion.py",
+            "services/studio-api/src/studio_api/features/android_conversion/source_registry.py",
+            "services/studio-api/src/studio_api/features/federated_learning/device_artifact_local_verify.py",
+            "services/studio-api/src/studio_api/features/federated_learning/device_contract_approval.py",
+            "services/studio-api/src/studio_api/integrations/fedops_web.py",
+            "services/studio-api/src/studio_api/server_profiles.py",
+            "services/studio-runtime/src/studio_runtime/android_conversion_jobs.py",
+            "services/studio-runtime/src/studio_runtime/android_source_registry.py",
+            "services/studio-runtime/src/studio_runtime/android_source_snapshot.py",
+            "services/studio-runtime/src/studio_runtime/device_contract_snapshot_records.py",
+            "services/studio-runtime/src/studio_runtime/device_runtime_capabilities.py"
+          ]
+        },
+        {
+          "repository": "studio",
+          "path": "services/studio-api/tests/test_android_conversion_errors.py",
+          "sha256": "c651bfde2c9b7bbd801b0c8f6fec68fe2df5a3c4c8609620bc84a8f4115ef072",
+          "localDependencies": [
+            "services/studio-api/src/studio_api/features/android_conversion/router.py",
+            "services/studio-runtime/src/studio_runtime/android_conversion_contract.py"
+          ]
+        },
+        {
+          "repository": "studio",
+          "path": "services/studio-api/tests/test_generic_conversion_jobs.py",
+          "sha256": "d5a7d9ede7010aaa9e66c0909874f07154eb8c381e3e98f82a6e34e3be16e23e",
+          "localDependencies": [
+            "services/studio-api/src/studio_api/features/federated_learning/device_artifact_jobs.py",
+            "services/studio-api/src/studio_api/features/federated_learning/device_artifact_local_verify.py",
+            "services/studio-runtime/src/studio_runtime/device_conversion_worker.py"
+          ]
+        },
+        {
+          "repository": "studio",
+          "path": "services/studio-api/tests/test_release_source_conversion.py",
+          "sha256": "a5a8fcff1c5605454e3beb68c26b0a440fc12f797bcc7dcef39c6a5bb360b861",
+          "localDependencies": [
+            "services/studio-api/src/studio_api/features/android_conversion/router.py",
+            "services/studio-api/src/studio_api/features/android_conversion/source_conversion.py"
+          ]
+        },
+        {
+          "repository": "studio",
+          "path": "services/studio-runtime/src/studio_runtime/android_conversion_contract.py",
+          "sha256": "559d5aba4126126bd74e12ba9169e67aa10306348c18ec476074c1753e01a01f",
+          "localDependencies": [
+            "services/studio-runtime/src/studio_runtime/device_contract_snapshot.py",
+            "services/studio-runtime/src/studio_runtime/device_model_adapter.py"
+          ]
+        },
+        {
+          "repository": "studio",
+          "path": "services/studio-runtime/src/studio_runtime/android_conversion_jobs.py",
+          "sha256": "406bd5bd1bcd0cdbb1fb0e20deebe096c8e9dac6901e5f2582f6c892ab9756d1",
+          "localDependencies": [
+            "services/studio-runtime/src/studio_runtime/jobs.py"
+          ]
+        },
+        {
+          "repository": "studio",
+          "path": "services/studio-runtime/src/studio_runtime/android_conversion_sandbox.py",
+          "sha256": "6491ef6a3993a3853d0f39ce454d756fda41fab6c900859dbbf79d23f475faab",
+          "localDependencies": []
+        },
+        {
+          "repository": "studio",
+          "path": "services/studio-runtime/src/studio_runtime/android_declarative_export.py",
+          "sha256": "250e2271f5099efc448c8935d79b632dd01e1fe144a34ebf6593a8354f823ecc",
+          "localDependencies": [
+            "services/studio-runtime/src/studio_runtime/android_conversion_contract.py",
+            "services/studio-runtime/src/studio_runtime/device_contract_snapshot.py",
+            "services/studio-runtime/src/studio_runtime/federated_task.py"
+          ]
+        },
+        {
+          "repository": "studio",
+          "path": "services/studio-runtime/src/studio_runtime/android_release_evidence.py",
+          "sha256": "21682a6441294af3864203c37b0e5b08c5e150b49a99cb3763518f08565e7ec1",
+          "localDependencies": [
+            "services/studio-runtime/src/studio_runtime/android_source_jobs.py",
+            "services/studio-runtime/src/studio_runtime/device_contract_snapshot_records.py",
+            "services/studio-runtime/src/studio_runtime/device_conversion_worker.py"
+          ]
+        },
+        {
+          "repository": "studio",
+          "path": "services/studio-runtime/src/studio_runtime/android_source.py",
+          "sha256": "bdbe4030417d7ffda9fdc41cc132aacdd28873e2729ea55b950009abc1d2dfa2",
+          "localDependencies": [
+            "services/studio-runtime/src/studio_runtime/android_conversion_contract.py",
+            "services/studio-runtime/src/studio_runtime/device_contract_snapshot.py",
+            "services/studio-runtime/src/studio_runtime/device_conversion_orchestrator.py",
+            "services/studio-runtime/src/studio_runtime/device_conversion_registry.py",
+            "services/studio-runtime/src/studio_runtime/tensor_regression_source.py"
+          ]
+        },
+        {
+          "repository": "studio",
+          "path": "services/studio-runtime/src/studio_runtime/android_source_jobs.py",
+          "sha256": "880472470d018411d46a853b3e667859add193e07b019f92abeed6ec03684a8b",
+          "localDependencies": [
+            "services/studio-runtime/src/studio_runtime/android_conversion_contract.py",
+            "services/studio-runtime/src/studio_runtime/android_source.py",
+            "services/studio-runtime/src/studio_runtime/android_source_snapshot.py",
+            "services/studio-runtime/src/studio_runtime/converter_python.py",
+            "services/studio-runtime/src/studio_runtime/device_contract_snapshot.py"
+          ]
+        },
+        {
+          "repository": "studio",
+          "path": "services/studio-runtime/src/studio_runtime/android_source_registry.py",
+          "sha256": "b89c9ae735b8d9b46a8ca0c900721f53aa8857ffc98bdc1cc3d69d3c48532273",
+          "localDependencies": [
+            "services/studio-runtime/src/studio_runtime/android_source_jobs.py",
+            "services/studio-runtime/src/studio_runtime/device_contract_snapshot.py",
+            "services/studio-runtime/src/studio_runtime/device_conversion_orchestrator.py",
+            "services/studio-runtime/src/studio_runtime/device_conversion_registry.py",
+            "services/studio-runtime/src/studio_runtime/device_runtime_capabilities.py",
+            "services/studio-runtime/src/studio_runtime/server_training.py"
+          ]
+        },
+        {
+          "repository": "studio",
+          "path": "services/studio-runtime/src/studio_runtime/android_source_snapshot.py",
+          "sha256": "64ed75962ae3793c15e78fb2a50e897779ac6def136113e681efa6c43a0907be",
+          "localDependencies": [
+            "services/studio-runtime/src/studio_runtime/android_source.py",
+            "services/studio-runtime/src/studio_runtime/android_source_jobs.py",
+            "services/studio-runtime/src/studio_runtime/device_contract_snapshot.py",
+            "services/studio-runtime/src/studio_runtime/device_conversion_orchestrator.py",
+            "services/studio-runtime/src/studio_runtime/device_execution_evidence.py",
+            "services/studio-runtime/src/studio_runtime/server_training.py"
+          ]
+        },
+        {
+          "repository": "studio",
+          "path": "services/studio-runtime/src/studio_runtime/android_source_worker.py",
+          "sha256": "c0df94d62c7980c41c14dc973e6854875be35b2f5c7d310b226f9edd945bce6c",
+          "localDependencies": [
+            "services/studio-runtime/src/studio_runtime/android_conversion_contract.py",
+            "services/studio-runtime/src/studio_runtime/android_conversion_sandbox.py",
+            "services/studio-runtime/src/studio_runtime/android_source.py",
+            "services/studio-runtime/src/studio_runtime/device_conversion_bundle.py",
+            "services/studio-runtime/src/studio_runtime/device_conversion_generic.py",
+            "services/studio-runtime/src/studio_runtime/device_conversion_orchestrator.py",
+            "services/studio-runtime/src/studio_runtime/server_training.py"
+          ]
+        },
+        {
+          "repository": "studio",
+          "path": "services/studio-runtime/src/studio_runtime/device_conversion_attestation.py",
+          "sha256": "75946f2e63c7ddfebf0f5509843e03618b0227594f6ae301c4358de9bf8381a3",
+          "localDependencies": []
+        },
+        {
+          "repository": "studio",
+          "path": "services/studio-runtime/src/studio_runtime/device_conversion_bundle.py",
+          "sha256": "0cf3876c9af7f64e2d1d43fe4ee0680c14d8edf7f61fe1f0447164bb8d25a087",
+          "localDependencies": [
+            "services/studio-runtime/src/studio_runtime/android_source.py"
+          ]
+        },
+        {
+          "repository": "studio",
+          "path": "services/studio-runtime/src/studio_runtime/device_conversion_ecg_adapter.py",
+          "sha256": "b0d36fc53e06398bd2eca0be9af5d73e5530df5d682d961bf6b71366e6d5fa20",
+          "localDependencies": [
+            "services/studio-runtime/src/studio_runtime/device_artifact_converter.py",
+            "services/studio-runtime/src/studio_runtime/device_model_adapter.py"
+          ]
+        },
+        {
+          "repository": "studio",
+          "path": "services/studio-runtime/src/studio_runtime/device_conversion_generic.py",
+          "sha256": "dc7744dcbc18255f26f6815f35cd11e59c54bbaee76d6c6e3faac80c501d97ed",
+          "localDependencies": [
+            "services/studio-runtime/src/studio_runtime/device_model_adapter.py",
+            "services/studio-runtime/src/studio_runtime/device_onnx_utils.py"
+          ]
+        },
+        {
+          "repository": "studio",
+          "path": "services/studio-runtime/src/studio_runtime/device_conversion_orchestrator.py",
+          "sha256": "fd34db95b093f970132c59f7150a4b3fb4f0e0d5c5d743fa8dc391521c6bea24",
+          "localDependencies": [
+            "services/studio-runtime/src/studio_runtime/__init__.py",
+            "services/studio-runtime/src/studio_runtime/android_conversion_contract.py",
+            "services/studio-runtime/src/studio_runtime/android_conversion_sandbox.py",
+            "services/studio-runtime/src/studio_runtime/device_approved_contract_resolver.py",
+            "services/studio-runtime/src/studio_runtime/device_artifact_converter.py",
+            "services/studio-runtime/src/studio_runtime/device_contract_ecg_provider.py",
+            "services/studio-runtime/src/studio_runtime/device_contract_review.py",
+            "services/studio-runtime/src/studio_runtime/device_contract_snapshot_records.py",
+            "services/studio-runtime/src/studio_runtime/device_conversion_bundle.py",
+            "services/studio-runtime/src/studio_runtime/device_conversion_ecg_adapter.py",
+            "services/studio-runtime/src/studio_runtime/device_conversion_generic.py",
+            "services/studio-runtime/src/studio_runtime/device_conversion_registry.py",
+            "services/studio-runtime/src/studio_runtime/device_execution_evidence.py",
+            "services/studio-runtime/src/studio_runtime/device_runtime_capabilities.py",
+            "services/studio-runtime/src/studio_runtime/federated_task.py",
+            "services/studio-runtime/src/studio_runtime/server_training.py"
+          ]
+        },
+        {
+          "repository": "studio",
+          "path": "services/studio-runtime/src/studio_runtime/device_conversion_registry.py",
+          "sha256": "2ea196a0cb7cb86e3f1478c4a335004f49077106ccf9060c70fc3a233d1cf72a",
+          "localDependencies": []
+        },
+        {
+          "repository": "studio",
+          "path": "services/studio-runtime/src/studio_runtime/device_conversion_worker.py",
+          "sha256": "a299f7361d501c35c432d54ac4294267b1030b30d294f84aaa027797619af4b6",
+          "localDependencies": [
+            "services/studio-runtime/src/studio_runtime/converter_python.py",
+            "services/studio-runtime/src/studio_runtime/device_contract_review.py",
+            "services/studio-runtime/src/studio_runtime/device_contract_snapshot.py",
+            "services/studio-runtime/src/studio_runtime/device_contract_snapshot_records.py",
+            "services/studio-runtime/src/studio_runtime/device_conversion_bundle.py",
+            "services/studio-runtime/src/studio_runtime/federated_task.py"
+          ]
+        },
+        {
+          "repository": "studio",
+          "path": "services/studio-runtime/src/studio_runtime/owner_source_export.py",
+          "sha256": "d0f5df46fbd86a3af60c2df0ff56a6620c419ccb2afd4748567acfe7f2bdd370",
+          "localDependencies": [
+            "services/studio-runtime/src/studio_runtime/android_conversion_contract.py",
+            "services/studio-runtime/src/studio_runtime/device_contract_snapshot.py",
+            "services/studio-runtime/src/studio_runtime/federated_task.py",
+            "services/studio-runtime/src/studio_runtime/tensor_regression_source.py"
+          ]
+        },
+        {
+          "repository": "studio",
+          "path": "services/studio-runtime/tests/test_android_conversion_boundary.py",
+          "sha256": "a8402a179719bbe62c760b6f13426127a7521c688bd0ff767a44456976345575",
+          "localDependencies": [
+            "services/studio-runtime/src/studio_runtime/android_conversion_contract.py",
+            "services/studio-runtime/src/studio_runtime/android_declarative_export.py"
+          ]
+        },
+        {
+          "repository": "studio",
+          "path": "services/studio-runtime/tests/test_android_conversion_contract.py",
+          "sha256": "052e54a9611388798b5f40d99f1b91bd6569ef2e4d84a93b3d8593c920abf5c5",
+          "localDependencies": [
+            "services/studio-runtime/src/studio_runtime/android_conversion_contract.py"
+          ]
+        },
+        {
+          "repository": "studio",
+          "path": "services/studio-runtime/tests/test_android_source.py",
+          "sha256": "a5a6a388ef34d41267b424d1a837be50b8661f72a19d00ce20842a73b901d5ef",
+          "localDependencies": [
+            "services/studio-runtime/src/studio_runtime/android_release_evidence.py",
+            "services/studio-runtime/src/studio_runtime/android_source.py",
+            "services/studio-runtime/src/studio_runtime/android_source_jobs.py",
+            "services/studio-runtime/src/studio_runtime/android_source_snapshot.py",
+            "services/studio-runtime/src/studio_runtime/jobs.py"
+          ]
+        },
+        {
+          "repository": "studio",
+          "path": "services/studio-runtime/tests/test_android_source_registry.py",
+          "sha256": "831f65ac3f5269d1a3cc5f8551f80e29430a5fde03b06982b2d456cc51b091ab",
+          "localDependencies": [
+            "services/studio-runtime/src/studio_runtime/device_contract_snapshot.py",
+            "services/studio-runtime/src/studio_runtime/device_conversion_registry.py"
+          ]
+        },
+        {
+          "repository": "studio",
+          "path": "services/studio-runtime/tests/test_conversion_job_atomicity.py",
+          "sha256": "a84902b1ed7b7c5780e586df0b7e191e99ef6bb06e1204d0726946eaa14a55a2",
+          "localDependencies": [
+            "services/studio-runtime/src/studio_runtime/jobs.py"
+          ]
+        },
+        {
+          "repository": "studio",
+          "path": "services/studio-runtime/tests/test_device_conversion_gate.py",
+          "sha256": "18a99693d3d53e55746f42c211d159ed78f48663cebe1bb855520fc22d32cae9",
+          "localDependencies": [
+            "services/studio-runtime/src/studio_runtime/device_contract_review.py",
+            "services/studio-runtime/src/studio_runtime/device_contract_snapshot.py",
+            "services/studio-runtime/src/studio_runtime/device_conversion_bundle.py",
+            "services/studio-runtime/src/studio_runtime/device_conversion_registry.py"
+          ]
+        },
+        {
+          "repository": "studio",
+          "path": "services/studio-runtime/tests/test_owner_source_export.py",
+          "sha256": "9f80899304a4321816394bb76d17db1c47f975dfdaa83d1e46f3a036a59b9cfc",
+          "localDependencies": [
+            "services/studio-runtime/src/studio_runtime/android_conversion_contract.py",
+            "services/studio-runtime/src/studio_runtime/device_contract_snapshot.py",
+            "services/studio-runtime/src/studio_runtime/owner_source_export.py"
+          ]
+        }
+      ],
+      "acceptance": "Pending migration and independent verification"
+    },
+    {
+      "layer": "snapshot-evidence-review",
+      "requires": [
+        "source-contracts",
+        "conversion"
+      ],
+      "files": [
+        {
+          "repository": "platform",
+          "path": "contracts/platform-artifacts/v1/source-approval-verification.schema.json",
+          "sha256": "a10ac12bff0303c74067e248efef53012aa7fe3c49260eaf193bd42fc5af9072",
+          "localDependencies": [],
+          "declaredVersions": []
+        },
+        {
+          "repository": "platform",
+          "path": "services/web-home/src/pages/ThemePreviewPage.tsx",
+          "sha256": "329b2b39afbc0096383d76f7b43c33b785e171322c89c91003cad3fc7aa7305c",
+          "localDependencies": []
+        },
+        {
+          "repository": "platform",
+          "path": "services/web/client/src/components/task/IndependentSnapshotReview.js",
+          "sha256": "e08c8f7b649119c15e6bf8061d13fd073cd980f186489b0e78a83ecd9e259ad6",
+          "localDependencies": [
+            "services/web/client/src/lib/api/client.js"
+          ]
+        },
+        {
+          "repository": "platform",
+          "path": "services/web/client/src/components/task/IndependentSnapshotReview.test.js",
+          "sha256": "3702236ca68ed9417c42c6c2bc18946fd93ddf6a97d7da0fb635ccf21624d6f6",
+          "localDependencies": [
+            "services/web/client/src/components/task/IndependentSnapshotReview.js",
+            "services/web/client/src/lib/api/client.js"
+          ]
+        },
+        {
+          "repository": "platform",
+          "path": "services/web/server/src/api/taskReleases/snapshotReview.ctrl.js",
+          "sha256": "4744e408a40598872c4f84c7c17743cf349a706bb166c66074555a949004dcad",
+          "localDependencies": []
+        },
+        {
+          "repository": "platform",
+          "path": "services/web/server/src/integrations/sourceApproval.js",
+          "sha256": "a643b0ea8514192b972b44529e39291c836a966ff10e68552f034697bf4f5bc9",
+          "localDependencies": []
+        },
+        {
+          "repository": "platform",
+          "path": "services/web/server/test/owner-review-policy.test.js",
+          "sha256": "8f2c2163c7e05001a920ab2d8d312a3bb627f78dc7475a3b69af31c3dfeaebc1",
+          "localDependencies": [
+            "services/web/server/src/integrations/sourceApproval.js",
+            "services/web/server/src/services/platformArtifactSets.js",
+            "services/web/server/test/fixtures/source-artifact-sample.mjs"
+          ]
+        },
+        {
+          "repository": "platform",
+          "path": "services/web/server/test/snapshot-provenance-contract.test.js",
+          "sha256": "ef2c29de2d62a950e8650a802f92c413e363492d1625b85987839b4d1501ce06",
+          "localDependencies": [
+            "services/web/server/src/lib/platformArtifactContracts.js",
+            "services/web/server/test/fixtures/platform-artifact-samples.mjs"
+          ]
+        },
+        {
+          "repository": "platform",
+          "path": "services/web/server/test/snapshot-review-proxy.test.js",
+          "sha256": "c946671ea350b21286eebe46686a07f2fc22882a15f876fe86ff95872d7a581d",
+          "localDependencies": [
+            "services/web/server/src/api/taskReleases/snapshotReview.ctrl.js"
+          ]
+        },
+        {
+          "repository": "studio",
+          "path": "services/studio-api/src/studio_api/features/android_conversion/main_review.py",
+          "sha256": "f9ba2e585095db7ffedcd170d2dc7d16d843e853091603874b380264ba1e7e37",
+          "localDependencies": [
+            "services/studio-api/src/studio_api/account.py",
+            "services/studio-api/src/studio_api/features/android_conversion/owner_review.py",
+            "services/studio-api/src/studio_api/features/android_conversion/source_conversion.py",
+            "services/studio-api/src/studio_api/features/android_conversion/source_registry.py",
+            "services/studio-api/src/studio_api/features/android_conversion/source_review.py",
+            "services/studio-api/src/studio_api/features/federated_learning/device_artifact_local_verify.py",
+            "services/studio-api/src/studio_api/features/federated_learning/device_contract_approval.py",
+            "services/studio-api/src/studio_api/integrations/fedops_web.py",
+            "services/studio-api/src/studio_api/server_profiles.py",
+            "services/studio-runtime/src/studio_runtime/android_source_snapshot.py",
+            "services/studio-runtime/src/studio_runtime/device_contract_snapshot_records.py"
+          ]
+        },
+        {
+          "repository": "studio",
+          "path": "services/studio-api/src/studio_api/features/android_conversion/owner_review.py",
+          "sha256": "7bf94a8e0ac9ed93ad97a283e6f7acfdc9c108ebcfa7dfd76ab6c82e7bef7ad2",
+          "localDependencies": [
+            "services/studio-api/src/studio_api/features/android_conversion/source_conversion.py",
+            "services/studio-api/src/studio_api/features/android_conversion/source_review.py",
+            "services/studio-api/src/studio_api/features/federated_learning/device_contract_approval.py",
+            "services/studio-runtime/src/studio_runtime/android_source_jobs.py",
+            "services/studio-runtime/src/studio_runtime/device_contract_snapshot.py",
+            "services/studio-runtime/src/studio_runtime/device_contract_snapshot_records.py"
+          ]
+        },
+        {
+          "repository": "studio",
+          "path": "services/studio-api/src/studio_api/features/android_conversion/source_review.py",
+          "sha256": "71cc6b4cd6a987f518fabb2bd56eff8cf2c03daa8bca07bfc7ee36401cb69a8f",
+          "localDependencies": [
+            "services/studio-api/src/studio_api/features/android_conversion/owner_review.py",
+            "services/studio-api/src/studio_api/features/android_conversion/source_conversion.py",
+            "services/studio-api/src/studio_api/features/android_conversion/source_registry.py",
+            "services/studio-api/src/studio_api/features/federated_learning/device_artifact_local_verify.py",
+            "services/studio-api/src/studio_api/features/federated_learning/device_contract_approval.py",
+            "services/studio-api/src/studio_api/integrations/fedops_web.py",
+            "services/studio-api/src/studio_api/server_profiles.py",
+            "services/studio-runtime/src/studio_runtime/android_conversion_jobs.py",
+            "services/studio-runtime/src/studio_runtime/android_source_registry.py",
+            "services/studio-runtime/src/studio_runtime/android_source_snapshot.py",
+            "services/studio-runtime/src/studio_runtime/device_contract_snapshot_records.py",
+            "services/studio-runtime/src/studio_runtime/device_runtime_capabilities.py"
+          ]
+        },
+        {
+          "repository": "studio",
+          "path": "services/studio-api/src/studio_api/features/federated_learning/device_artifact_review.py",
+          "sha256": "6bbed77749c30be8739a6cfe2298f9a922a0f4a9dae21a82b359ff6b8fe35632",
+          "localDependencies": [
+            "services/studio-runtime/src/studio_runtime/device_contract_review.py",
+            "services/studio-runtime/src/studio_runtime/device_conversion_orchestrator.py",
+            "services/studio-runtime/src/studio_runtime/federated_task.py"
+          ]
+        },
+        {
+          "repository": "studio",
+          "path": "services/studio-api/src/studio_api/features/federated_learning/device_contract_approval.py",
+          "sha256": "be66ec02ca11dcee66a51a59260ee9258bababeb563114e51408da8df1c15749",
+          "localDependencies": [
+            "services/studio-api/src/studio_api/features/federated_learning/device_artifact_review.py",
+            "services/studio-api/src/studio_api/integrations/fedops_web.py",
+            "services/studio-runtime/src/studio_runtime/device_contract_resolver.py",
+            "services/studio-runtime/src/studio_runtime/device_contract_review.py",
+            "services/studio-runtime/src/studio_runtime/device_contract_snapshot.py",
+            "services/studio-runtime/src/studio_runtime/device_contract_snapshot_records.py"
+          ]
+        },
+        {
+          "repository": "studio",
+          "path": "services/studio-api/tests/test_main_snapshot_review.py",
+          "sha256": "b455b9b79f158af65c5fd73caaa6aafbc503373efd36d76e512b211823487a61",
+          "localDependencies": [
+            "services/studio-api/src/studio_api/features/android_conversion/main_review.py"
+          ]
+        },
+        {
+          "repository": "studio",
+          "path": "services/studio-api/tests/test_owner_artifact_review.py",
+          "sha256": "7102164fc10bcd9011e84f56963750727518eeecda2f05ca62f93553462f8dfa",
+          "localDependencies": [
+            "services/studio-api/src/studio_api/features/android_conversion/main_review.py",
+            "services/studio-api/src/studio_api/features/android_conversion/owner_review.py",
+            "services/studio-api/src/studio_api/features/android_conversion/router.py",
+            "services/studio-api/src/studio_api/features/android_conversion/source_registry.py",
+            "services/studio-api/src/studio_api/features/android_conversion/source_review.py",
+            "services/studio-runtime/src/studio_runtime/device_contract_snapshot.py",
+            "services/studio-runtime/src/studio_runtime/device_contract_snapshot_records.py"
+          ]
+        },
+        {
+          "repository": "studio",
+          "path": "services/studio-api/tests/test_pr06_3_contract_approval.py",
+          "sha256": "3a3870b5a2569531fc547a0ae082a3ee49df3133a246064843f85ddf3a3be947",
+          "localDependencies": []
+        },
+        {
+          "repository": "studio",
+          "path": "services/studio-api/tests/test_snapshot_native_approval.py",
+          "sha256": "dd176786e747f0809fc37b1188156ad1c57452c6d856e4f301405c4083db9c40",
+          "localDependencies": [
+            "services/studio-api/src/studio_api/features/federated_learning/device_contract_approval.py",
+            "services/studio-runtime/src/studio_runtime/device_contract_review.py",
+            "services/studio-runtime/src/studio_runtime/device_contract_snapshot.py",
+            "services/studio-runtime/src/studio_runtime/device_contract_snapshot_records.py",
+            "services/studio-runtime/src/studio_runtime/device_conversion_registry.py"
+          ]
+        },
+        {
+          "repository": "studio",
+          "path": "services/studio-api/tests/test_source_snapshot_review.py",
+          "sha256": "4a9a4aa092e2e02ff7528290933fecf042bb428b07b926495eaae4cf7b78e9de",
+          "localDependencies": [
+            "services/studio-api/src/studio_api/features/android_conversion/router.py",
+            "services/studio-api/src/studio_api/features/android_conversion/source_review.py",
+            "services/studio-api/src/studio_api/features/federated_learning/device_contract_approval.py",
+            "services/studio-runtime/src/studio_runtime/android_source.py",
+            "services/studio-runtime/src/studio_runtime/android_source_snapshot.py",
+            "services/studio-runtime/src/studio_runtime/device_contract_snapshot.py",
+            "services/studio-runtime/src/studio_runtime/device_contract_snapshot_records.py",
+            "services/studio-runtime/src/studio_runtime/device_execution_evidence.py"
+          ]
+        },
+        {
+          "repository": "studio",
+          "path": "services/studio-runtime/src/studio_runtime/agent_snapshots.py",
+          "sha256": "88ecc560e7a1d3deb1342149c8c48daa8b56b2a5f7d68eb039c963a6ddf60915",
+          "localDependencies": [
+            "services/studio-runtime/src/studio_runtime/federated_task.py"
+          ]
+        },
+        {
+          "repository": "studio",
+          "path": "services/studio-runtime/src/studio_runtime/android_release_evidence.py",
+          "sha256": "21682a6441294af3864203c37b0e5b08c5e150b49a99cb3763518f08565e7ec1",
+          "localDependencies": [
+            "services/studio-runtime/src/studio_runtime/android_source_jobs.py",
+            "services/studio-runtime/src/studio_runtime/device_contract_snapshot_records.py",
+            "services/studio-runtime/src/studio_runtime/device_conversion_worker.py"
+          ]
+        },
+        {
+          "repository": "studio",
+          "path": "services/studio-runtime/src/studio_runtime/android_source_snapshot.py",
+          "sha256": "64ed75962ae3793c15e78fb2a50e897779ac6def136113e681efa6c43a0907be",
+          "localDependencies": [
+            "services/studio-runtime/src/studio_runtime/android_source.py",
+            "services/studio-runtime/src/studio_runtime/android_source_jobs.py",
+            "services/studio-runtime/src/studio_runtime/device_contract_snapshot.py",
+            "services/studio-runtime/src/studio_runtime/device_conversion_orchestrator.py",
+            "services/studio-runtime/src/studio_runtime/device_execution_evidence.py",
+            "services/studio-runtime/src/studio_runtime/server_training.py"
+          ]
+        },
+        {
+          "repository": "studio",
+          "path": "services/studio-runtime/src/studio_runtime/device_contract_review.py",
+          "sha256": "4d6128852f5a32a321146ba4debdc9fe639c3e2ca67161c75a89ccfe0619a64a",
+          "localDependencies": [
+            "services/studio-runtime/src/studio_runtime/device_contract_snapshot.py",
+            "services/studio-runtime/src/studio_runtime/device_conversion_orchestrator.py",
+            "services/studio-runtime/src/studio_runtime/device_execution_evidence.py",
+            "services/studio-runtime/src/studio_runtime/federated_task.py"
+          ]
+        },
+        {
+          "repository": "studio",
+          "path": "services/studio-runtime/src/studio_runtime/device_contract_snapshot.py",
+          "sha256": "6aa2252691dba2eaf1ce43d43a52b1ac358f8ff5fefb945ce143082a383264ff",
+          "localDependencies": [
+            "services/studio-runtime/src/studio_runtime/android_source.py"
+          ]
+        },
+        {
+          "repository": "studio",
+          "path": "services/studio-runtime/src/studio_runtime/device_contract_snapshot_records.py",
+          "sha256": "d9b092c3254e628c9da9433082d6f209b7a412242b4d24abce0abea5867fd995",
+          "localDependencies": [
+            "services/studio-runtime/src/studio_runtime/device_contract_snapshot.py"
+          ]
+        },
+        {
+          "repository": "studio",
+          "path": "services/studio-runtime/src/studio_runtime/device_execution_evidence.py",
+          "sha256": "b6cf881252729f290dd121cc5883fed9656b36f05f7b20acf0bdd41c9d2ea69d",
+          "localDependencies": []
+        },
+        {
+          "repository": "studio",
+          "path": "services/studio-runtime/tests/test_agent_snapshots.py",
+          "sha256": "49767b6555db62136e3c6f9f11bccf83935e80d5936a3e9714ccac3ca1cc4ed4",
+          "localDependencies": [
+            "services/studio-runtime/src/studio_runtime/agent_builder.py",
+            "services/studio-runtime/src/studio_runtime/agents.py",
+            "services/studio-runtime/src/studio_runtime/task_data.py"
+          ]
+        },
+        {
+          "repository": "studio",
+          "path": "services/studio-runtime/tests/test_device_contract_review.py",
+          "sha256": "6b76541cdd319d0ada2436346f17953b7a95c451e6469d05ae5549c6d8774a96",
+          "localDependencies": [
+            "services/studio-runtime/src/studio_runtime/device_contract_review.py",
+            "services/studio-runtime/src/studio_runtime/device_contract_snapshot.py",
+            "services/studio-runtime/src/studio_runtime/device_conversion_registry.py"
+          ]
+        },
+        {
+          "repository": "studio",
+          "path": "services/studio-runtime/tests/test_device_contract_snapshot.py",
+          "sha256": "7b332de0840e329d76d869a1d280aaf224aea10ad8993ce3a3592a63b833abb6",
+          "localDependencies": [
+            "services/studio-runtime/src/studio_runtime/device_contract_snapshot.py",
+            "services/studio-runtime/src/studio_runtime/device_execution_evidence.py"
+          ]
+        },
+        {
+          "repository": "studio",
+          "path": "services/studio-runtime/tests/test_device_execution_evidence.py",
+          "sha256": "ec0fd56c9c47355e9638a49c462777ecb6a46369ee837097c4b3a4c45ddb6d8d",
+          "localDependencies": [
+            "services/studio-runtime/src/studio_runtime/device_execution_evidence.py"
+          ]
+        }
+      ],
+      "acceptance": "Pending migration and independent verification"
+    },
+    {
+      "layer": "registry-artifactset",
+      "requires": [
+        "source-contracts",
+        "snapshot-evidence-review"
+      ],
+      "files": [
+        {
+          "repository": "platform",
+          "path": "contracts/platform-artifacts/source-registry-v1.2.yaml",
+          "sha256": "567e5a06a544114346baefd7d427683ac7e5eb80a489678031cce31d0b5d204f",
+          "localDependencies": [],
+          "declaredVersions": [
+            "1.2.0"
+          ]
+        },
+        {
+          "repository": "platform",
+          "path": "contracts/platform-artifacts/v1/artifact-resolution.schema.json",
+          "sha256": "2caef4e317a95fd2284b1d94b81033099b01fb6fac6e4d5920b8b5c0bb0118fe",
+          "localDependencies": [],
+          "declaredVersions": []
+        },
+        {
+          "repository": "platform",
+          "path": "contracts/platform-artifacts/v1/artifact-set.schema.json",
+          "sha256": "17d17c2095972d4c9ba2bc0672dc20f19ccb30c3abe5d27c70155cd81c07cc46",
+          "localDependencies": [],
+          "declaredVersions": []
+        },
+        {
+          "repository": "platform",
+          "path": "contracts/platform-artifacts/v1/capability-registry.json",
+          "sha256": "9a5b5a44ba872edd8978346dd7d2c7fd20b92bcc81765700fe6f254ea811ab1c",
+          "localDependencies": [],
+          "declaredVersions": [
+            "1.0.0"
+          ]
+        },
+        {
+          "repository": "platform",
+          "path": "contracts/platform-artifacts/v1/source-artifact-set.schema.json",
+          "sha256": "502c9ad4d144d02727f3a7c9af01ea8eb1c18b87e27fff5a583ce5dec721b3cd",
+          "localDependencies": [],
+          "declaredVersions": []
+        },
+        {
+          "repository": "platform",
+          "path": "services/registry/src/modules/agents/schemas/agent-registry.schema.ts",
+          "sha256": "7d7d97abfcd40c1c9905bcc690ba6f46039caae6d5e9fe560cd157419a1e11a7",
+          "localDependencies": []
+        },
+        {
+          "repository": "platform",
+          "path": "services/registry/src/modules/common/registry-list-query.dto.spec.ts",
+          "sha256": "f8ebf4cd52636aa0abc1ebfc306def1c69fc5a929a5df97c306157eefe588dec",
+          "localDependencies": []
+        },
+        {
+          "repository": "platform",
+          "path": "services/registry/src/modules/common/registry-list-query.dto.ts",
+          "sha256": "313c4839e8756a6f73620db878931ea6bf9a7f70d2c1c489b2b1e1c716fabebf",
+          "localDependencies": []
+        },
+        {
+          "repository": "platform",
+          "path": "services/registry/src/modules/common/registry-list.util.ts",
+          "sha256": "545b359ab819a6e4c7f4a7944643822197743b541bbe34ad52fcf4e60cc121dd",
+          "localDependencies": []
+        },
+        {
+          "repository": "platform",
+          "path": "services/registry/src/modules/llms/schemas/llm-registry.schema.ts",
+          "sha256": "2f7bd7b02cd2da6ead34d1b024b01d05a56b83e7cec1e90ad9d1c943b669181f",
+          "localDependencies": []
+        },
+        {
+          "repository": "platform",
+          "path": "services/registry/src/modules/platform-artifacts/platform-artifacts.controller.ts",
+          "sha256": "cd27b4e4c2a6ab7e556f98a5b0b22051bd3bd09fd8a06b093e9c4c1b803e581c",
+          "localDependencies": []
+        },
+        {
+          "repository": "platform",
+          "path": "services/registry/src/modules/platform-artifacts/platform-artifacts.guard.ts",
+          "sha256": "076e8d9583822e28d6e545c100efb2f7236dda931cad86392a876976514d1bea",
+          "localDependencies": []
+        },
+        {
+          "repository": "platform",
+          "path": "services/registry/src/modules/platform-artifacts/platform-artifacts.module.ts",
+          "sha256": "b8f849d9a949e3318608edb837733a3a6c778e3c7c7557ea98d357aa66ffebf4",
+          "localDependencies": []
+        },
+        {
+          "repository": "platform",
+          "path": "services/registry/src/modules/platform-artifacts/platform-artifacts.service.ts",
+          "sha256": "fa16d6ad68e05aefd9f9294bb6972880ba812f5fedbf037e27f062737246cee7",
+          "localDependencies": []
+        },
+        {
+          "repository": "platform",
+          "path": "services/registry/src/modules/platform-artifacts/platform-artifacts.spec.ts",
+          "sha256": "d882339fcb436ec3333fc869f0f0550725ed0286e59f275ba443bc596b80ddb8",
+          "localDependencies": []
+        },
+        {
+          "repository": "platform",
+          "path": "services/registry/src/modules/registry.module.spec.ts",
+          "sha256": "47af3a30961ab6ace211b9424770a7dd275f25f5a63dd7f699a0b3fd62649977",
+          "localDependencies": []
+        },
+        {
+          "repository": "platform",
+          "path": "services/registry/src/modules/registry.module.ts",
+          "sha256": "30ce0c5f6e88405d442415a71c88e96d2dcee26c01acd67d0ae0d3d1a35c085f",
+          "localDependencies": []
+        },
+        {
+          "repository": "platform",
+          "path": "services/registry/src/modules/storage/s3-registry.service.ts",
+          "sha256": "fd4dda39cb7bee60c27f095220249cd5f2b96ab52182299d043d36e148d3a85a",
+          "localDependencies": []
+        },
+        {
+          "repository": "platform",
+          "path": "services/registry/src/modules/tools/schemas/tool-registry.schema.ts",
+          "sha256": "1b546b5d4ae9c71aa04724b3caa3b25464b0abbd64baa6bcb29380b0f9135bb3",
+          "localDependencies": []
+        },
+        {
+          "repository": "platform",
+          "path": "services/server/server_manager/integration_tests/test_real_verified_registry.py",
+          "sha256": "c45e4a8f3ed649d97855cc72f33ee25bff2e4e89453a782866098279c8e1eaac",
+          "localDependencies": []
+        },
+        {
+          "repository": "platform",
+          "path": "services/server/server_manager/utils/runtime_artifacts.py",
+          "sha256": "9f2b13c5c9a160a00555ce27352ab6bc687ef2084710693576c4215988fbb3ae",
+          "localDependencies": [
+            "services/server/server_manager/utils/launch_contract.py"
+          ]
+        },
+        {
+          "repository": "platform",
+          "path": "services/web/server/scripts/audit-registry-artifacts.js",
+          "sha256": "269842a2d0801cdf238718f1bcb16fbddaef679447b15b067c7efcdd79aa1a12",
+          "localDependencies": [
+            "services/web/server/src/integrations/registryApi.js",
+            "services/web/server/src/models/model_version.js",
+            "services/web/server/src/models/task.js",
+            "services/web/server/src/models/task_release.js"
+          ]
+        },
+        {
+          "repository": "platform",
+          "path": "services/web/server/src/api/taskReleases/deviceArtifacts.ctrl.js",
+          "sha256": "a32aa17f363dc7e8d6b29c7704811ce51c52d0aff25e53ec568c976e90ab89e8",
+          "localDependencies": [
+            "services/web/server/src/integrations/registryApi.js",
+            "services/web/server/src/lib/deviceArtifactDelivery.js",
+            "services/web/server/src/lib/taskAccess.js",
+            "services/web/server/src/models/platform_artifact_set.js",
+            "services/web/server/src/models/task.js",
+            "services/web/server/src/models/task_release.js"
+          ]
+        },
+        {
+          "repository": "platform",
+          "path": "services/web/server/src/api/taskReleases/platformArtifactIngest.ctrl.js",
+          "sha256": "b39b01efc5aa2dd929d1514f4c223067d9532d7bb962b48d58e4a204eb4af57a",
+          "localDependencies": [
+            "services/web/server/src/integrations/sourceApproval.js",
+            "services/web/server/src/lib/taskAccess.js",
+            "services/web/server/src/lib/taskReleases.js",
+            "services/web/server/src/models/platform_artifact_set.js",
+            "services/web/server/src/models/task.js",
+            "services/web/server/src/services/platformArtifactSets.js"
+          ]
+        },
+        {
+          "repository": "platform",
+          "path": "services/web/server/src/integrations/registryApi.js",
+          "sha256": "2af8435f991e65f107eeec9def1e46b02c63670c3cef7af866eabea2685282d6",
+          "localDependencies": []
+        },
+        {
+          "repository": "platform",
+          "path": "services/web/server/src/lib/deviceArtifactDelivery.js",
+          "sha256": "1052efc1694680f75169d93a5544ee2703fa9c8fcc54262cebbca134e9f5fef7",
+          "localDependencies": [
+            "services/web/server/src/lib/platformArtifactCompatibility.js",
+            "services/web/server/src/lib/platformArtifactContracts.js"
+          ]
+        },
+        {
+          "repository": "platform",
+          "path": "services/web/server/src/lib/platformArtifactCompatibility.js",
+          "sha256": "7322c078f343e246012b941266f7d87a0d6f082ecf37dc402a5c37a347901ce2",
+          "localDependencies": [
+            "services/web/server/src/lib/platformArtifactContracts.js"
+          ]
+        },
+        {
+          "repository": "platform",
+          "path": "services/web/server/src/lib/platformArtifactContracts.js",
+          "sha256": "0680301f4c62e1f6810fd9da5519db35d9b75eac24bbcd4e55da6b1b77b244b8",
+          "localDependencies": []
+        },
+        {
+          "repository": "platform",
+          "path": "services/web/server/src/lib/platformArtifactRegistry.js",
+          "sha256": "cb2d7b7a3fd1317da624e479a7b4b9c4c7696c3f565a1aeb5e74f3a2c847e0d7",
+          "localDependencies": [
+            "services/web/server/src/integrations/registryApi.js"
+          ]
+        },
+        {
+          "repository": "platform",
+          "path": "services/web/server/src/lib/releaseArtifactBinding.js",
+          "sha256": "467876d95d24f2e964f1aa9c510e29ae1cefb91eb74bc02c878eee6409b6957a",
+          "localDependencies": [
+            "services/web/server/src/lib/platformArtifactContracts.js"
+          ]
+        },
+        {
+          "repository": "platform",
+          "path": "services/web/server/src/lib/runtimeArtifactToken.js",
+          "sha256": "8989d968a8fb52c91a6be3780153bd272d0f5e245c38a3f1c2f81debce29b296",
+          "localDependencies": []
+        },
+        {
+          "repository": "platform",
+          "path": "services/web/server/src/models/platform_artifact_set.js",
+          "sha256": "e0e4defd4e8b87a76de0ef18ff199c33181fc977c50b69dfb14f59891fdb3ed3",
+          "localDependencies": []
+        },
+        {
+          "repository": "platform",
+          "path": "services/web/server/src/services/artifactReadiness.js",
+          "sha256": "44c12421d28022f6166986582e0811a3a15b8348c98ffbe3a56c4813d83fa081",
+          "localDependencies": [
+            "services/web/server/src/integrations/registryApi.js",
+            "services/web/server/src/integrations/sourceApproval.js",
+            "services/web/server/src/lib/platformArtifactContracts.js",
+            "services/web/server/src/lib/platformArtifactRegistry.js",
+            "services/web/server/src/models/model_version.js",
+            "services/web/server/src/models/platform_artifact_set.js",
+            "services/web/server/src/models/task.js",
+            "services/web/server/src/models/task_release.js",
+            "services/web/server/src/services/platformArtifactSets.js"
+          ]
+        },
+        {
+          "repository": "platform",
+          "path": "services/web/server/src/services/platformArtifactSets.js",
+          "sha256": "af9843a16e104fbdf9c950906d2cadb6c3173ba7d88c35b784e206c4d4d48f05",
+          "localDependencies": [
+            "services/web/server/src/integrations/registryApi.js",
+            "services/web/server/src/integrations/sourceApproval.js",
+            "services/web/server/src/lib/platformArtifactContracts.js",
+            "services/web/server/src/lib/platformArtifactRegistry.js",
+            "services/web/server/src/models/model_version.js",
+            "services/web/server/src/models/platform_artifact_set.js",
+            "services/web/server/src/models/task.js",
+            "services/web/server/src/models/task_release.js"
+          ]
+        },
+        {
+          "repository": "platform",
+          "path": "services/web/server/test/artifact-readiness.test.js",
+          "sha256": "927b89cbebce4e673ed8440fbaabdcf3114cd87edb0ca15666d1a901c16ea4e9",
+          "localDependencies": [
+            "services/web/server/src/lib/platformArtifactRegistry.js",
+            "services/web/server/src/services/artifactReadiness.js",
+            "services/web/server/src/services/platformArtifactSets.js",
+            "services/web/server/test/fixtures/server-artifact-sample.mjs",
+            "services/web/server/test/fixtures/source-artifact-sample.mjs"
+          ]
+        },
+        {
+          "repository": "platform",
+          "path": "services/web/server/test/artifact-registry-errors.test.js",
+          "sha256": "46f1afce11ed0ec63580711e94cbfba39e3ffbc9dc8213b158b97c81b806fdc9",
+          "localDependencies": [
+            "services/web/server/src/api/taskReleases/platformArtifactIngest.ctrl.js"
+          ]
+        },
+        {
+          "repository": "platform",
+          "path": "services/web/server/test/device-artifact-delivery.test.js",
+          "sha256": "0497e201375bff9bcd43503bddae7b36feb6a76c669849f270080d5a6df5c6dc",
+          "localDependencies": [
+            "services/web/server/src/lib/deviceArtifactDelivery.js",
+            "services/web/server/test/fixtures/platform-artifact-samples.mjs"
+          ]
+        },
+        {
+          "repository": "platform",
+          "path": "services/web/server/test/device-artifact-routes.test.js",
+          "sha256": "d61673b08662a240c8e3f4f9f6c115117b718ce53b0f39522e8101510004862c",
+          "localDependencies": [
+            "services/web/server/src/api/taskReleases/index.js",
+            "services/web/server/src/lib/checkLoggedIn.js"
+          ]
+        },
+        {
+          "repository": "platform",
+          "path": "services/web/server/test/idempotent-artifact-upload.test.js",
+          "sha256": "ef75d405a8ef5cac7b8f63fc492970dff102c16a9bd11402148cdd70a3b535a6",
+          "localDependencies": [
+            "services/web/server/src/lib/taskReleases.js"
+          ]
+        },
+        {
+          "repository": "platform",
+          "path": "services/web/server/test/platform-artifact-compatibility.test.js",
+          "sha256": "8f1525a6c1277d17f2892d235b2145e088c4bd7e4566f2fbbacbbb0273f199be",
+          "localDependencies": [
+            "services/web/server/src/lib/platformArtifactCompatibility.js",
+            "services/web/server/test/fixtures/platform-artifact-samples.mjs"
+          ]
+        },
+        {
+          "repository": "platform",
+          "path": "services/web/server/test/platform-artifact-contract.test.js",
+          "sha256": "fdea3e10503743d2e0d5a39535b91a131d18fbac6fbb1ae88710a0177499c9a0",
+          "localDependencies": [
+            "services/web/server/src/lib/platformArtifactContracts.js",
+            "services/web/server/test/fixtures/platform-artifact-samples.mjs"
+          ]
+        },
+        {
+          "repository": "platform",
+          "path": "services/web/server/test/platform-artifact-ingest-routes.test.js",
+          "sha256": "c3447c230dfcb3a6dd6502c438c98caae1767bee00a11defd0d78699e942fbd6",
+          "localDependencies": []
+        },
+        {
+          "repository": "platform",
+          "path": "services/web/server/test/platform-artifact-registry.test.js",
+          "sha256": "02a10b60ace3ed1e3546ae250c7b76a3d2d47f2150a0ac36e5ca2f22fb54e311",
+          "localDependencies": [
+            "services/web/server/src/lib/platformArtifactRegistry.js"
+          ]
+        },
+        {
+          "repository": "platform",
+          "path": "services/web/server/test/platform-artifact-sets.test.js",
+          "sha256": "7b20cb25fbd4c514fb0c60a2278958d43593d2a511d4afee6041f40af0a10c4c",
+          "localDependencies": [
+            "services/web/server/src/services/platformArtifactSets.js",
+            "services/web/server/test/fixtures/platform-artifact-samples.mjs"
+          ]
+        },
+        {
+          "repository": "platform",
+          "path": "services/web/server/test/registry-auth-routes.test.js",
+          "sha256": "0390be114607c3882bcfbf6982c01d91602af29f4bd77c3d00fea2a8e7de1cab",
+          "localDependencies": [
+            "services/web/server/src/api/baselines/index.js",
+            "services/web/server/src/api/model/index.js",
+            "services/web/server/src/api/taskReleases/index.js",
+            "services/web/server/src/api/tasks/index.js",
+            "services/web/server/src/lib/checkLoggedIn.js",
+            "services/web/server/src/lib/taskHandles.js"
+          ]
+        },
+        {
+          "repository": "platform",
+          "path": "services/web/server/test/release-artifact-binding.test.js",
+          "sha256": "89b7828d8f978618e461668d356e1e1e9a9e7ae744d3d98e42d5ab84b92ca609",
+          "localDependencies": [
+            "services/web/server/src/lib/releaseArtifactBinding.js"
+          ]
+        },
+        {
+          "repository": "platform",
+          "path": "services/web/server/test/runtime-artifact-download.test.js",
+          "sha256": "e4edd1be4f3bf67c3988eaf403afa95837639a624959b1ab0c1ed5ed2b876e42",
+          "localDependencies": [
+            "services/web/server/src/lib/runtimeArtifactToken.js",
+            "services/web/server/src/lib/runtimeReleaseSelection.js"
+          ]
+        },
+        {
+          "repository": "platform",
+          "path": "services/web/server/test/runtime-artifact-token.test.js",
+          "sha256": "622696538176feeff8b1bf750e6a3039216b0aaad4c3d2bdd75e25df38efc954",
+          "localDependencies": [
+            "services/web/server/src/lib/runtimeArtifactToken.js"
+          ]
+        },
+        {
+          "repository": "platform",
+          "path": "services/web/server/test/server-artifact-policy.test.js",
+          "sha256": "223f0406458cfa31b84fdc83bfbafbb5b0d032c17131f4c3ada260638a097836",
+          "localDependencies": [
+            "services/web/server/src/lib/platformArtifactContracts.js",
+            "services/web/server/test/fixtures/server-artifact-sample.mjs",
+            "services/web/server/test/fixtures/source-artifact-sample.mjs"
+          ]
+        },
+        {
+          "repository": "platform",
+          "path": "services/web/server/test/source-artifact-auth.test.js",
+          "sha256": "eb5af5a780a0698836f0a50890bfde6944e92a5a1f035bf940b9371f3df98c25",
+          "localDependencies": [
+            "services/web/server/src/api/taskReleases/platformArtifactIngest.ctrl.js",
+            "services/web/server/src/lib/checkLoggedIn.js",
+            "services/web/server/src/models/platform_artifact_set.js",
+            "services/web/server/src/models/task.js",
+            "services/web/server/src/services/platformArtifactSets.js",
+            "services/web/server/test/fixtures/source-artifact-sample.mjs"
+          ]
+        },
+        {
+          "repository": "platform",
+          "path": "services/web/server/test/source-artifact-registry.test.js",
+          "sha256": "f92e530b0d406eba447ae6e71bb899b19b1a9a05b1781f6ce168c7e4f0869475",
+          "localDependencies": [
+            "services/web/server/src/integrations/sourceApproval.js",
+            "services/web/server/src/lib/platformArtifactContracts.js",
+            "services/web/server/src/services/platformArtifactSets.js",
+            "services/web/server/test/fixtures/server-artifact-sample.mjs",
+            "services/web/server/test/fixtures/source-artifact-sample.mjs"
+          ]
+        },
+        {
+          "repository": "studio",
+          "path": "apps/studio-web/src/api/deviceArtifacts.ts",
+          "sha256": "21b6a57633cf3ca78c4e99fd3dea6ee5034186ded4b921db565cb2a7a1568f18",
+          "localDependencies": [
+            "apps/studio-web/src/api/http.ts",
+            "apps/studio-web/src/api/workspace.ts"
+          ]
+        },
+        {
+          "repository": "studio",
+          "path": "apps/studio-web/src/api/registry.ts",
+          "sha256": "f663031fdb2c3f233f2d1450e80936f2ed52f0cb726d7239ea8edf1f140d01d7",
+          "localDependencies": [
+            "apps/studio-web/src/api/http.ts",
+            "apps/studio-web/src/api/workspace.ts"
+          ]
+        },
+        {
+          "repository": "studio",
+          "path": "apps/studio-web/src/features/registry/RegistryScreen.tsx",
+          "sha256": "e5619a7ff3692b55874d15e7eb0bbd23bbc12c5e69c0c991aa01faa577c05402",
+          "localDependencies": [
+            "apps/studio-web/src/api/registry.ts",
+            "apps/studio-web/src/app/StudioProvider.tsx",
+            "apps/studio-web/src/app/i18n.tsx",
+            "apps/studio-web/src/app/types.ts",
+            "apps/studio-web/src/ui/FileTypeIcon.tsx",
+            "apps/studio-web/src/ui/UIKit.tsx"
+          ]
+        },
+        {
+          "repository": "studio",
+          "path": "apps/studio-web/src/features/workspace/AndroidArtifactsPanel.tsx",
+          "sha256": "b0fa4ba3852e63dbc803159dc20cfa40b4b18b94b32d3c4636eab53e8a45106e",
+          "localDependencies": [
+            "apps/studio-web/src/api/deviceArtifacts.ts",
+            "apps/studio-web/src/api/releaseReadiness.ts",
+            "apps/studio-web/src/api/workspace.ts",
+            "apps/studio-web/src/app/StudioProvider.tsx",
+            "apps/studio-web/src/features/workspace/ReleaseReadinessCard.tsx"
+          ]
+        },
+        {
+          "repository": "studio",
+          "path": "services/studio-api/src/studio_api/features/android_conversion/source_registry.py",
+          "sha256": "e56ee787e76281823db29007a2ca68cfb22149ad9c107a73b352063d20d3f7cb",
+          "localDependencies": [
+            "services/studio-api/src/studio_api/features/android_conversion/owner_review.py",
+            "services/studio-api/src/studio_api/features/android_conversion/source_conversion.py",
+            "services/studio-api/src/studio_api/features/android_conversion/source_review.py",
+            "services/studio-api/src/studio_api/features/federated_learning/device_artifact_local_verify.py",
+            "services/studio-api/src/studio_api/features/federated_learning/device_contract_approval.py",
+            "services/studio-api/src/studio_api/integrations/fedops_web.py",
+            "services/studio-runtime/src/studio_runtime/android_conversion_jobs.py",
+            "services/studio-runtime/src/studio_runtime/android_source.py",
+            "services/studio-runtime/src/studio_runtime/android_source_registry.py",
+            "services/studio-runtime/src/studio_runtime/android_source_snapshot.py",
+            "services/studio-runtime/src/studio_runtime/device_contract_snapshot.py",
+            "services/studio-runtime/src/studio_runtime/device_contract_snapshot_records.py"
+          ]
+        },
+        {
+          "repository": "studio",
+          "path": "services/studio-api/src/studio_api/features/federated_learning/device_artifact_jobs.py",
+          "sha256": "25e074f7429105324ad97c56d322a9effc5d23639433cc74ded4799d2de5d26a",
+          "localDependencies": [
+            "services/studio-api/src/studio_api/features/federated_learning/device_artifact_local_verify.py",
+            "services/studio-api/src/studio_api/integrations/fedops_web.py",
+            "services/studio-runtime/src/studio_runtime/android_conversion_jobs.py",
+            "services/studio-runtime/src/studio_runtime/converter_python.py",
+            "services/studio-runtime/src/studio_runtime/device_artifact_converter.py",
+            "services/studio-runtime/src/studio_runtime/device_contract_snapshot.py",
+            "services/studio-runtime/src/studio_runtime/device_conversion_worker.py",
+            "services/studio-runtime/src/studio_runtime/federated_task.py"
+          ]
+        },
+        {
+          "repository": "studio",
+          "path": "services/studio-api/src/studio_api/features/federated_learning/device_artifact_local_verify.py",
+          "sha256": "7e80cbd28fc7e8f94c4dd3042b0d043932e73e908c4844b79f415a6ac5e355c1",
+          "localDependencies": [
+            "services/studio-api/src/studio_api/features/federated_learning/device_contract_approval.py",
+            "services/studio-api/src/studio_api/integrations/fedops_web.py",
+            "services/studio-runtime/src/studio_runtime/android_conversion_jobs.py",
+            "services/studio-runtime/src/studio_runtime/device_contract_review.py",
+            "services/studio-runtime/src/studio_runtime/device_contract_snapshot_records.py",
+            "services/studio-runtime/src/studio_runtime/device_conversion_orchestrator.py",
+            "services/studio-runtime/src/studio_runtime/device_conversion_worker.py",
+            "services/studio-runtime/src/studio_runtime/device_runtime_capabilities.py"
+          ]
+        },
+        {
+          "repository": "studio",
+          "path": "services/studio-api/src/studio_api/features/federated_learning/device_artifact_review.py",
+          "sha256": "6bbed77749c30be8739a6cfe2298f9a922a0f4a9dae21a82b359ff6b8fe35632",
+          "localDependencies": [
+            "services/studio-runtime/src/studio_runtime/device_contract_review.py",
+            "services/studio-runtime/src/studio_runtime/device_conversion_orchestrator.py",
+            "services/studio-runtime/src/studio_runtime/federated_task.py"
+          ]
+        },
+        {
+          "repository": "studio",
+          "path": "services/studio-api/tests/test_artifact_http_policy.py",
+          "sha256": "8b7220bf83e3f120e665b772e0aedefed9c5c91e8777d8c13681fd9cfdf5b369",
+          "localDependencies": [
+            "services/studio-api/src/studio_api/features/registry/router.py",
+            "services/studio-api/src/studio_api/integrations/fedops_web.py",
+            "services/studio-api/src/studio_api/server_profiles.py"
+          ]
+        },
+        {
+          "repository": "studio",
+          "path": "services/studio-api/tests/test_owner_artifact_review.py",
+          "sha256": "7102164fc10bcd9011e84f56963750727518eeecda2f05ca62f93553462f8dfa",
+          "localDependencies": [
+            "services/studio-api/src/studio_api/features/android_conversion/main_review.py",
+            "services/studio-api/src/studio_api/features/android_conversion/owner_review.py",
+            "services/studio-api/src/studio_api/features/android_conversion/router.py",
+            "services/studio-api/src/studio_api/features/android_conversion/source_registry.py",
+            "services/studio-api/src/studio_api/features/android_conversion/source_review.py",
+            "services/studio-runtime/src/studio_runtime/device_contract_snapshot.py",
+            "services/studio-runtime/src/studio_runtime/device_contract_snapshot_records.py"
+          ]
+        },
+        {
+          "repository": "studio",
+          "path": "services/studio-api/tests/test_registry_contract.py",
+          "sha256": "e2ff254ad37f8b0fdc73a172411b809d407089ec40869e96bfd0e11d7fbf7733",
+          "localDependencies": [
+            "services/studio-api/src/studio_api/features/registry/router.py",
+            "services/studio-api/src/studio_api/integrations/fedops_web.py"
+          ]
+        },
+        {
+          "repository": "studio",
+          "path": "services/studio-api/tests/test_registry_recovery_readiness.py",
+          "sha256": "2f3ccf282a7faec3dd6365662c31e8a7042eaa73e457da307dc948f4e19c88a5",
+          "localDependencies": [
+            "services/studio-api/src/studio_api/features/android_conversion/router.py",
+            "services/studio-api/src/studio_api/features/android_conversion/source_registry.py",
+            "services/studio-runtime/src/studio_runtime/device_contract_snapshot.py"
+          ]
+        },
+        {
+          "repository": "studio",
+          "path": "services/studio-api/tests/test_registry_task_mapper.py",
+          "sha256": "e5b4c157b00eb78558ec21d40dc338825c7a834f2d54ad6ee05fef9acd0ad1bc",
+          "localDependencies": [
+            "services/studio-api/src/studio_api/features/registry/task_mapper.py"
+          ]
+        },
+        {
+          "repository": "studio",
+          "path": "services/studio-api/tests/test_registry_upload_method.py",
+          "sha256": "8bceb69c984b3755f4a20db7c85d7cdb9365953fea50d57f7b422892a0ed78e2",
+          "localDependencies": [
+            "services/studio-api/src/studio_api/integrations/__init__.py",
+            "services/studio-api/src/studio_api/integrations/fedops_web.py"
+          ]
+        },
+        {
+          "repository": "studio",
+          "path": "services/studio-api/tests/test_source_registry.py",
+          "sha256": "8fcf4c0efedb0d6117b3bd027e785cdd50cae40a5d2ca3384ed0955e22473044",
+          "localDependencies": [
+            "services/studio-api/src/studio_api/features/android_conversion/release_readiness.py",
+            "services/studio-api/src/studio_api/features/android_conversion/router.py",
+            "services/studio-api/src/studio_api/features/android_conversion/source_registry.py",
+            "services/studio-runtime/src/studio_runtime/device_contract_snapshot.py",
+            "services/studio-runtime/src/studio_runtime/device_contract_snapshot_records.py"
+          ]
+        },
+        {
+          "repository": "studio",
+          "path": "services/studio-runtime/src/studio_runtime/android_source_registry.py",
+          "sha256": "b89c9ae735b8d9b46a8ca0c900721f53aa8857ffc98bdc1cc3d69d3c48532273",
+          "localDependencies": [
+            "services/studio-runtime/src/studio_runtime/android_source_jobs.py",
+            "services/studio-runtime/src/studio_runtime/device_contract_snapshot.py",
+            "services/studio-runtime/src/studio_runtime/device_conversion_orchestrator.py",
+            "services/studio-runtime/src/studio_runtime/device_conversion_registry.py",
+            "services/studio-runtime/src/studio_runtime/device_runtime_capabilities.py",
+            "services/studio-runtime/src/studio_runtime/server_training.py"
+          ]
+        },
+        {
+          "repository": "studio",
+          "path": "services/studio-runtime/src/studio_runtime/device_artifact_converter.py",
+          "sha256": "67fbb052ab0706c1f4827852d48d6ef1a8f5e75ae9a43dff1a4f0db4d60cb28c",
+          "localDependencies": []
+        },
+        {
+          "repository": "studio",
+          "path": "services/studio-runtime/src/studio_runtime/device_conversion_registry.py",
+          "sha256": "2ea196a0cb7cb86e3f1478c4a335004f49077106ccf9060c70fc3a233d1cf72a",
+          "localDependencies": []
+        },
+        {
+          "repository": "studio",
+          "path": "services/studio-runtime/tests/test_android_source_registry.py",
+          "sha256": "831f65ac3f5269d1a3cc5f8551f80e29430a5fde03b06982b2d456cc51b091ab",
+          "localDependencies": [
+            "services/studio-runtime/src/studio_runtime/device_contract_snapshot.py",
+            "services/studio-runtime/src/studio_runtime/device_conversion_registry.py"
+          ]
+        },
+        {
+          "repository": "studio",
+          "path": "services/studio-runtime/tests/test_device_artifact_converter.py",
+          "sha256": "734d81d180c3ff2a067d937d4e59e6ba8449f6b74037772115ad40cb34830bfc",
+          "localDependencies": [
+            "services/studio-runtime/src/studio_runtime/device_artifact_converter.py"
+          ]
+        },
+        {
+          "repository": "studio",
+          "path": "services/studio-runtime/tests/test_device_artifact_identity_g4.py",
+          "sha256": "abbd85fed95fe9887d764dcce3893cdf4aa33982f4d5845dfac6e24cf70d0d45",
+          "localDependencies": []
+        }
+      ],
+      "acceptance": "Pending migration and independent verification"
+    },
+    {
+      "layer": "delivery-access-installation",
+      "requires": [
+        "registry-artifactset",
+        "snapshot-evidence-review"
+      ],
+      "files": [
+        {
+          "repository": "platform",
+          "path": "contracts/platform-artifacts/participant-delivery-v2.yaml",
+          "sha256": "d77dbd36aab3a93a56e2a004f458684af1ed271f84e623a690dba44bab1e56c5",
+          "localDependencies": [],
+          "declaredVersions": [
+            "2.0.0"
+          ]
+        },
+        {
+          "repository": "platform",
+          "path": "services/web/client/src/components/task/DeviceDownloadRequestsPanel.js",
+          "sha256": "bc11bc6d77ff4dc7de3c7797511e08065a5fad812ba228bdbcf7fcf53c9e82d6",
+          "localDependencies": [
+            "services/web/client/src/components/task/DeviceExecutionPanel.js",
+            "services/web/client/src/lib/api/client.js"
+          ]
+        },
+        {
+          "repository": "platform",
+          "path": "services/web/client/src/components/task/DeviceDownloadRequestsPanel.test.js",
+          "sha256": "9448719679bae91ab735b230a9faeaca9008c728f14659b5930c9ced9adb32e2",
+          "localDependencies": [
+            "services/web/client/src/components/task/DeviceDownloadRequestsPanel.js",
+            "services/web/client/src/lib/api/client.js"
+          ]
+        },
+        {
+          "repository": "platform",
+          "path": "services/web/server/src/api/taskReleases/deviceDownloadRequests.ctrl.js",
+          "sha256": "10b3530e19749facf9916c8cc5a1314e50e749cf5e778e75294e0402fa5c8277",
+          "localDependencies": [
+            "services/web/server/src/services/deviceDownloadRequests.js"
+          ]
+        },
+        {
+          "repository": "platform",
+          "path": "services/web/server/src/api/taskReleases/sourceDeviceDelivery.ctrl.js",
+          "sha256": "64b3f7a5e091678a3e12f48c86b5b33b9aeb2c36bcfc704163f9965b1f159b6c",
+          "localDependencies": [
+            "services/web/server/src/lib/platformArtifactRegistry.js",
+            "services/web/server/src/services/sourceDeviceDelivery.js"
+          ]
+        },
+        {
+          "repository": "platform",
+          "path": "services/web/server/src/lib/deviceArtifactDelivery.js",
+          "sha256": "1052efc1694680f75169d93a5544ee2703fa9c8fcc54262cebbca134e9f5fef7",
+          "localDependencies": [
+            "services/web/server/src/lib/platformArtifactCompatibility.js",
+            "services/web/server/src/lib/platformArtifactContracts.js"
+          ]
+        },
+        {
+          "repository": "platform",
+          "path": "services/web/server/src/models/device_delivery_release.js",
+          "sha256": "ad421265e907bde5ef842a143c18e68a7ea09f2c17eb09bfd6eb477cc6d24235",
+          "localDependencies": []
+        },
+        {
+          "repository": "platform",
+          "path": "services/web/server/src/models/device_download_request.js",
+          "sha256": "aeda5f49b992be31b70b1c6170e22f76380246ab72c06e341e664343c53e06db",
+          "localDependencies": []
+        },
+        {
+          "repository": "platform",
+          "path": "services/web/server/src/models/model_download_event.js",
+          "sha256": "1169b64a72d9772bb6b81bd104cd6e9a0ce794996339adf20b15fc64271930ff",
+          "localDependencies": []
+        },
+        {
+          "repository": "platform",
+          "path": "services/web/server/src/services/deviceDownloadRequests.js",
+          "sha256": "b425aebbed487d1d68e3e1d2153ced2de8a83ec45e93ef4a70f3828b4f2ee5d4",
+          "localDependencies": [
+            "services/web/server/src/lib/taskAccess.js",
+            "services/web/server/src/models/device_download_request.js",
+            "services/web/server/src/models/device_registration.js",
+            "services/web/server/src/models/platform_artifact_set.js",
+            "services/web/server/src/models/task.js",
+            "services/web/server/src/models/task_release.js",
+            "services/web/server/src/services/deviceExecution.js",
+            "services/web/server/src/services/platformArtifactSets.js",
+            "services/web/server/src/services/sourceDeviceDelivery.js"
+          ]
+        },
+        {
+          "repository": "platform",
+          "path": "services/web/server/src/services/sourceDeviceDelivery.js",
+          "sha256": "8ebd389c99518de06286334049e9f9a6d7f67f51936772486586d1941eca47e9",
+          "localDependencies": [
+            "services/web/server/src/integrations/sourceApproval.js",
+            "services/web/server/src/lib/platformArtifactContracts.js",
+            "services/web/server/src/lib/platformArtifactRegistry.js",
+            "services/web/server/src/lib/taskAccess.js",
+            "services/web/server/src/models/device_delivery_release.js",
+            "services/web/server/src/models/device_download_request.js",
+            "services/web/server/src/models/device_registration.js",
+            "services/web/server/src/models/platform_artifact_set.js",
+            "services/web/server/src/models/task.js",
+            "services/web/server/src/models/task_release.js",
+            "services/web/server/src/services/platformArtifactSets.js"
+          ]
+        },
+        {
+          "repository": "platform",
+          "path": "services/web/server/test/device-artifact-delivery.test.js",
+          "sha256": "0497e201375bff9bcd43503bddae7b36feb6a76c669849f270080d5a6df5c6dc",
+          "localDependencies": [
+            "services/web/server/src/lib/deviceArtifactDelivery.js",
+            "services/web/server/test/fixtures/platform-artifact-samples.mjs"
+          ]
+        },
+        {
+          "repository": "platform",
+          "path": "services/web/server/test/device-download-requests.test.js",
+          "sha256": "5708cdaac0ebbb1d598e1e22b22caf33f1a929f1cd5dc5988ef5221f3088f304",
+          "localDependencies": [
+            "services/web/server/src/lib/platformArtifactRegistry.js",
+            "services/web/server/src/services/deviceDownloadRequests.js",
+            "services/web/server/src/services/platformArtifactSets.js",
+            "services/web/server/src/services/sourceDeviceDelivery.js",
+            "services/web/server/test/fixtures/server-artifact-sample.mjs",
+            "services/web/server/test/fixtures/source-artifact-sample.mjs"
+          ]
+        },
+        {
+          "repository": "platform",
+          "path": "services/web/server/test/p0f4-legacy-download.test.js",
+          "sha256": "717da9a7fbf273a8c0f4a688e70eaa6a9119e04dba2a84d7516451ffbcea1830",
+          "localDependencies": [
+            "services/web/server/src/models/model_version.js",
+            "services/web/server/src/models/registered_model.js",
+            "services/web/server/src/models/task.js",
+            "services/web/server/src/models/task_participant.js"
+          ]
+        },
+        {
+          "repository": "platform",
+          "path": "services/web/server/test/runtime-artifact-download.test.js",
+          "sha256": "e4edd1be4f3bf67c3988eaf403afa95837639a624959b1ab0c1ed5ed2b876e42",
+          "localDependencies": [
+            "services/web/server/src/lib/runtimeArtifactToken.js",
+            "services/web/server/src/lib/runtimeReleaseSelection.js"
+          ]
+        },
+        {
+          "repository": "platform",
+          "path": "services/web/server/test/source-device-delivery-routes.test.js",
+          "sha256": "2ff8398cb5d0925dfc086ad669ba797b7d7a1ba6360299eda8bf6cace8a13b93",
+          "localDependencies": [
+            "services/web/server/src/api/taskReleases/index.js",
+            "services/web/server/src/lib/checkLoggedIn.js"
+          ]
+        },
+        {
+          "repository": "platform",
+          "path": "services/web/server/test/source-device-delivery.test.js",
+          "sha256": "877542e5acc2b86581e957fdff5f04a50765ebe138fe8ce453cba290f53e5a62",
+          "localDependencies": [
+            "services/web/server/src/api/taskReleases/sourceDeviceDelivery.ctrl.js",
+            "services/web/server/src/lib/platformArtifactRegistry.js",
+            "services/web/server/src/services/platformArtifactSets.js",
+            "services/web/server/src/services/sourceDeviceDelivery.js",
+            "services/web/server/test/fixtures/server-artifact-sample.mjs",
+            "services/web/server/test/fixtures/source-artifact-sample.mjs"
+          ]
+        },
+        {
+          "repository": "studio",
+          "path": "apps/studio-web/src/features/workspace/DeviceDeliveryStatus.tsx",
+          "sha256": "7a38401d79145ecbe38ecf0b5846abc03233ea2a34a0f4b62fbe9bceea801449",
+          "localDependencies": [
+            "apps/studio-web/src/api/deviceDiscovery.ts",
+            "apps/studio-web/src/api/releaseReadiness.ts",
+            "apps/studio-web/src/features/workspace/TechnicalDetailsLogs.tsx",
+            "apps/studio-web/src/ui/UIKit.tsx"
+          ]
+        },
+        {
+          "repository": "studio",
+          "path": "contracts/device-delivery.v2.yaml",
+          "sha256": "89f42a47cdb91cd095fe3483c4c7a274295d72ce06f0e2b2d7209a2cd43dcd0f",
+          "localDependencies": [],
+          "declaredVersions": [
+            "2.0.0"
+          ]
+        }
+      ],
+      "acceptance": "Pending migration and independent verification"
+    },
+    {
+      "layer": "runtime-verification-authorization",
+      "requires": [
+        "delivery-access-installation",
+        "conversion",
+        "source-contracts"
+      ],
+      "files": [
+        {
+          "repository": "platform",
+          "path": "services/server/server_manager/utils/main_execution_policy.json",
+          "sha256": "c01da3f4f755d2f8e245803103a832ccc05c326e3f18c0974979698563c8ca4f",
+          "localDependencies": [],
+          "declaredVersions": [
+            "1.0.0"
+          ]
+        },
+        {
+          "repository": "platform",
+          "path": "services/server/server_manager/utils/release_execution.py",
+          "sha256": "75f696d3f32e7558efce6d3101db404c006c0d894b833d1121722cd42fd9817f",
+          "localDependencies": []
+        },
+        {
+          "repository": "platform",
+          "path": "services/web/client/src/components/task/DeviceExecutionPanel.js",
+          "sha256": "5fa505724c1efc4ea94006213c2ae943c0dba1b943ccbbeb4b5c07352b844d14",
+          "localDependencies": [
+            "services/web/client/src/lib/api/client.js"
+          ]
+        },
+        {
+          "repository": "platform",
+          "path": "services/web/client/src/components/task/DeviceExecutionPanel.test.js",
+          "sha256": "b1dcd19e5a93bf2126f395d29526baab531ad55290b69a50d6421840d9231a70",
+          "localDependencies": [
+            "services/web/client/src/components/task/DeviceExecutionPanel.js",
+            "services/web/client/src/lib/api/client.js"
+          ]
+        },
+        {
+          "repository": "platform",
+          "path": "services/web/server/src/api/taskReleases/deviceExecution.ctrl.js",
+          "sha256": "489a4772b57777f21f746be0a9e9816422f7d6ae8b38a3c4dfda3d3def9b7c80",
+          "localDependencies": [
+            "services/web/server/src/services/deviceExecution.js"
+          ]
+        },
+        {
+          "repository": "platform",
+          "path": "services/web/server/src/lib/releaseExecution.js",
+          "sha256": "f0521154b1676df98344ca59761efff7e92e398c53cbe0ab6db5df6b2d5fb186",
+          "localDependencies": [
+            "services/web/server/src/lib/taskRuntimeContract.js",
+            "services/web/server/src/models/task_release.js"
+          ]
+        },
+        {
+          "repository": "platform",
+          "path": "services/web/server/src/models/device_execution.js",
+          "sha256": "7e1b158f507b740d455d5dfe7edbe0ed842599a3049f15b9db5e23252c233f4c",
+          "localDependencies": []
+        },
+        {
+          "repository": "platform",
+          "path": "services/web/server/src/services/deviceExecution.js",
+          "sha256": "66a6350d17691d9c523698bad313d36383a5c6e15b3e7dec8344d7e3c5262932",
+          "localDependencies": [
+            "services/web/server/src/lib/taskAccess.js",
+            "services/web/server/src/models/device_execution.js",
+            "services/web/server/src/models/device_registration.js",
+            "services/web/server/src/models/task.js",
+            "services/web/server/src/services/deviceExecutionCore.js",
+            "services/web/server/src/services/sourceDeviceDelivery.js"
+          ]
+        },
+        {
+          "repository": "platform",
+          "path": "services/web/server/src/services/deviceExecutionCore.js",
+          "sha256": "c1d208257151709dfdf1197c3ffde3e40074718e9ef358f134a96af9e45d12d3",
+          "localDependencies": []
+        },
+        {
+          "repository": "platform",
+          "path": "services/web/server/test/device-execution-routes.test.js",
+          "sha256": "a9942d88390efd206bd8f16bf6ebb141eb391b8e68f59b918ffb53a49e370e4d",
+          "localDependencies": [
+            "services/web/server/src/api/taskReleases/deviceExecution.ctrl.js",
+            "services/web/server/src/api/taskReleases/index.js",
+            "services/web/server/src/lib/checkLoggedIn.js"
+          ]
+        },
+        {
+          "repository": "platform",
+          "path": "services/web/server/test/device-execution.test.js",
+          "sha256": "c779e7fac709b903526a78f7389c3254409fe4df668d2bafc946a272a17b579b",
+          "localDependencies": [
+            "services/web/server/src/services/deviceExecutionCore.js"
+          ]
+        },
+        {
+          "repository": "platform",
+          "path": "services/web/server/test/main-execution-capability.test.js",
+          "sha256": "892a2185328da56a262cff0627d9d5f9dd505b89b071bd3f5930bd2b1049b4ad",
+          "localDependencies": [
+            "services/web/server/src/lib/releaseExecution.js"
+          ]
+        },
+        {
+          "repository": "studio",
+          "path": "contracts/task-execution.v1.1.schema.json",
+          "sha256": "b987a47d7f37d38c4fe060179596b93d8598cb94b090a2286ec5d48afdae81e0",
+          "localDependencies": [],
+          "declaredVersions": []
+        },
+        {
+          "repository": "studio",
+          "path": "contracts/task-execution.v1.2.schema.json",
+          "sha256": "32d61d079fffacbe25b5fb5d1efa5b32f734db9724645617ef278711c4fa3b2f",
+          "localDependencies": [],
+          "declaredVersions": []
+        },
+        {
+          "repository": "studio",
+          "path": "services/studio-runtime/src/studio_runtime/device_execution_evidence.py",
+          "sha256": "b6cf881252729f290dd121cc5883fed9656b36f05f7b20acf0bdd41c9d2ea69d",
+          "localDependencies": []
+        },
+        {
+          "repository": "studio",
+          "path": "services/studio-runtime/src/studio_runtime/execution.py",
+          "sha256": "2a2a6807e5ac8bf717309c89b9d9533eff88f0579ab3472a6ae28880ca1dd8a1",
+          "localDependencies": [
+            "services/studio-runtime/src/studio_runtime/environments.py",
+            "services/studio-runtime/src/studio_runtime/jobs.py",
+            "services/studio-runtime/src/studio_runtime/workspace.py"
+          ]
+        },
+        {
+          "repository": "studio",
+          "path": "services/studio-runtime/src/studio_runtime/main_execution_client.py",
+          "sha256": "100ddd1e53fcd0ffc67eec042dc744cd6c23da3d3647f67f764ffb0555074d8b",
+          "localDependencies": [
+            "services/studio-runtime/src/studio_runtime/legacy_client_transport.py"
+          ]
+        },
+        {
+          "repository": "studio",
+          "path": "services/studio-runtime/src/studio_runtime/trusted_core/main-execution.json",
+          "sha256": "c01da3f4f755d2f8e245803103a832ccc05c326e3f18c0974979698563c8ca4f",
+          "localDependencies": [],
+          "declaredVersions": [
+            "1.0.0"
+          ]
+        },
+        {
+          "repository": "studio",
+          "path": "services/studio-runtime/tests/test_device_execution_evidence.py",
+          "sha256": "ec0fd56c9c47355e9638a49c462777ecb6a46369ee837097c4b3a4c45ddb6d8d",
+          "localDependencies": [
+            "services/studio-runtime/src/studio_runtime/device_execution_evidence.py"
+          ]
+        }
+      ],
+      "acceptance": "Pending migration and independent verification"
+    }
+  ],
+  "capabilityGaps": [
+    {
+      "capability": "Regression MSE Android Training lowering",
+      "status": "NOT_IMPLEMENTED_FOR_DEVICE_TRAINING",
+      "evidence": "tensor_regression_source.py exports/validates Source 1.2; android_source.py explicitly blocks REGRESSION_TRAINING_LOWERING_REQUIRED. Declaration is not builder/Android ABI implementation."
+    }
+  ],
+  "identityOrder": [
+    "Task",
+    "Published Source Release",
+    "Checkpoint and Parameter ABI",
+    "Source Snapshot",
+    "Conversion Run",
+    "Evidence and Review",
+    "ArtifactSet Manifest",
+    "Device Delivery and Installation",
+    "Runtime Verification",
+    "Execution Authorization"
+  ],
+  "policy": "Do not merge whole F5/Android branches. Pin file SHA and source commit plus dirty state. Imported Main has none of these extensions activated."
+}

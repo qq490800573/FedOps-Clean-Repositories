@@ -1,0 +1,33 @@
+{
+  "tool": {
+    "id": "predict_next_heart_rate",
+    "name": "심박수 예측",
+    "description": "최근 6시간의 심박수와 시간 특성을 바탕으로 다음 시간대의 심박수를 예측합니다.",
+    "agentDescription": "사용자의 최근 심박수 기록을 이용해 다음 시간대의 예상 심박수를 알려줍니다."
+  },
+  "inputPolicy": {
+    "windowType": "windowHours",
+    "windowSize": 6,
+    "missingValue": 70
+  },
+  "input": [
+    {
+      "sourceId": ["heart_rate_records.beatsPerMinute"],
+      "transformId": "identity"
+    },
+    {
+      "sourceId": ["heart_rate_records.recordedAt"],
+      "transformId": "sin_hour"
+    },
+    {
+      "sourceId": ["heart_rate_records.recordedAt"],
+      "transformId": "cos_hour"
+    }
+  ],
+  "output": {
+    "name": "predicted_heart_rate",
+    "unit": "bpm",
+    "format": "%.1f",
+    "transform": "identity"
+  }
+}

@@ -1,0 +1,46 @@
+{
+  "model_config": {
+    "input_size": 3,
+    "hidden_size": 32,
+    "num_layers": 1,
+    "dropout": 0.1,
+    "sequence_length": 5
+  },
+  "scaler_X": {
+    "mean": [
+      16896.510325336712,
+      71.3018185008656,
+      24.79818205399947
+    ],
+    "scale": [
+      2.3219915614640647,
+      13.513810526688019,
+      1.9208562374301301
+    ],
+    "var": [
+      5.391644811510326,
+      182.6230749512239,
+      3.6896886848742363
+    ]
+  },
+  "scaler_y": {
+    "mean": [
+      71.504545731978
+    ],
+    "scale": [
+      13.284456632845329
+    ],
+    "var": [
+      176.47678802994824
+    ]
+  },
+  "input_features": [
+    "DateNumeric",
+    "WeightKg",
+    "BMI"
+  ],
+  "output_features": [
+    "WeightKg"
+  ],
+  "description": "Weight prediction model - predicts next day weight based on 5 days of history"
+}

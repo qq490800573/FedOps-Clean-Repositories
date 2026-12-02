@@ -1,0 +1,13 @@
+{
+  "pack_version": "2026.05.08-oldcompat-full-general-counseling-v31-pubmedqa-retrieval-ko",
+  "schema_version": 1,
+  "embed_model_id": "Qwen/Qwen3-Embedding-0.6B",
+  "embed_dim": 384,
+  "prefix_rule": "none",
+  "normalize": true,
+  "vector_dtype": "float16",
+  "vector_byteorder": "little",
+  "filename": "rag.sqlite",
+  "size": 119644160,
+  "sha256": "6e39a5815a1bf0c59abf8b8f214c2778ac4d415be98860f7476d5d6b1ad08b69"
+}

@@ -1,0 +1,36 @@
+{
+  "tool": {
+    "id": "predict_next_weight",
+    "name": "체중 예측",
+    "description": "최근 체중과 키를 이용해 다음 체중을 예측합니다.",
+    "agentDescription": "최근 건강 기록을 바탕으로 다음 체중을 예측합니다."
+  },
+  "inputPolicy": {
+    "windowType": "count",
+    "windowSize": 5,
+    "missingValue": null
+  },
+  "input": [
+    {
+      "sourceId": ["weight_records.recordedAt"],
+      "transformId": "epoch_day"
+    },
+    {
+      "sourceId": ["weight_records.value"],
+      "transformId": "identity"
+    },
+    {
+      "sourceId": [
+        "weight_records.value",
+        "height_records.value"
+      ],
+      "transformId": "bmi"
+    }
+  ],
+  "output": {
+    "name": "predicted_weight",
+    "unit": "kg",
+    "format": "%.2f",
+    "transform": "identity"
+  }
+}
