@@ -1,7 +1,7 @@
 """Pure source-bound Registry projection from immutable verified conversion inputs."""
 import hashlib
 import json
-import zipfile
+from .android_source import open_source_archive, source_archive_bytes
 from .android_source_jobs import checked_release_bundle
 from .device_contract_snapshot import canonical_bytes, digest, require_sha256
 from .device_conversion_orchestrator import trusted_registry
@@ -28,8 +28,19 @@ def registry_runtime(snapshot):
     runtime = trusted_registry().runtime_target(target['id'],target['version'])
     if requirements.get('publicationPolicy') is not None:
         from .server_training import POLICY, TARGET_ID, TARGET_VERSION, CAPABILITIES, runtime_evidence
+        required = set(requirements['requiredCapabilities'])
+        from .tensor_regression_source import CAPABILITY
+        if required == CAPABILITIES | {CAPABILITY}:
+            # Snapshot reconstruction already verifies the bound conversion contract.
+            # Server proof covers the portable training artifacts. The formal device
+            # requirement remains intact in the Snapshot and the runtime contract file.
+            require_sha256(requirements.get('conversionContractDigest'), 'conversionContractDigest')
+            abi = requirements.get('androidApplicationAbi') or {}
+            if abi.get('id') != 'fedops.android.manifest-ort-training':
+                raise ValueError('SERVER_PUBLICATION_POLICY_INVALID')
+            required -= {CAPABILITY}
         if (requirements['publicationPolicy'] != POLICY or target != {'id':TARGET_ID,'version':TARGET_VERSION} or
-                set(requirements['requiredCapabilities']) != CAPABILITIES):
+                required != CAPABILITIES):
             raise ValueError('SERVER_PUBLICATION_POLICY_INVALID')
         evidence = runtime_evidence(snapshot)
         proof = requirements['serverVerification']
@@ -80,7 +91,7 @@ def registry_projection(root, run, snapshot, approval):
         raise ValueError('REGISTRY_APPROVAL_SOURCE_MISMATCH')
     runtime, evidence, profile = registry_runtime(snapshot)
     archive = checked_release_bundle(root,run['result'])
-    with zipfile.ZipFile(archive) as bundle:
+    with open_source_archive(archive) as bundle:
         payloads = {n:bundle.read(n) for n in bundle.namelist() if not n.endswith('/')}
     policy = snapshot['contracts']['runtimeRequirements'].get('publicationPolicy')
     if policy is not None:
@@ -91,7 +102,7 @@ def registry_projection(root, run, snapshot, approval):
         'contracts/runtime-capability-evidence.json':canonical_bytes(evidence),
         'contracts/runtime-target.json':canonical_bytes(runtime),
         'contracts/source-provenance.json':canonical_bytes(source),
-        'source-bundle.zip':archive.read_bytes()})
+        'source-bundle.zip':source_archive_bytes(archive)})
     # No arbitrary filesystem paths or credentials enter the inventory.
     files=[]
     for name, data in sorted(payloads.items()):

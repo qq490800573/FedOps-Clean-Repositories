@@ -1,6 +1,7 @@
 """Immutable release conversion inputs and bundle verification. No credentials or HTTP."""
 from __future__ import annotations
 import hashlib
+import io
 import json
 import os
 from pathlib import Path, PurePosixPath
@@ -10,6 +11,8 @@ import tempfile
 import zipfile
 import re
 from datetime import datetime, timezone
+from contextlib import contextmanager
+from contextvars import ContextVar
 from .device_contract_snapshot import canonical_bytes, digest
 from .device_conversion_registry import ProviderNotAvailable
 
@@ -17,8 +20,72 @@ AUDIT_FIELDS = {'verifiedAt', 'releaseStatusAtVerification', 'sourceIdentityDige
 CONFIGURATION = {'converter': 'fedops.generic-release-inference', 'version': '1.0.0',
                  'rtol': 1e-4, 'atol': 1e-5, 'opset': 18}
 
+_approval_bundle = ContextVar('approval_bundle', default=None)
+_approval_configurations = ContextVar('approval_configurations', default=None)
+_MAX_APPROVAL_BUNDLE_BYTES = 64 * 1024 * 1024
+
+
+def _archive_identity(path):
+    stat = path.stat(follow_symlinks=False)
+    return stat.st_dev, stat.st_ino, stat.st_size, stat.st_mtime_ns, stat.st_ctime_ns
+
+
+@contextmanager
+def published_approval_bundle():
+    """Reuse authenticated archive bytes only within one published approval."""
+    state = {}
+    token = _approval_bundle.set(state)
+    configs = {}
+    config_token = _approval_configurations.set(configs)
+    try:
+        yield
+        if configs and configs != _read_known_configurations():
+            raise ValueError('SOURCE_CONVERSION_CONFIGURATION_CHANGED')
+        for path, (identity, _, _, _, _) in state.items():
+            if _archive_identity(path) != identity:
+                raise ValueError('BUNDLE_INTEGRITY_MISMATCH')
+    finally:
+        _approval_configurations.reset(config_token)
+        _approval_bundle.reset(token)
+
+
+def source_archive_bytes(path):
+    state = _approval_bundle.get()
+    if state is not None and path in state:
+        return state[path][3]
+    return path.read_bytes()
+
+
+class _VerifiedArchive(zipfile.ZipFile):
+    """A request-local reader backed by the exact archive that was verified."""
+
+    def __init__(self, raw, members):
+        super().__init__(io.BytesIO(raw))
+        self._members = members
+
+    def read(self, name, pwd=None):
+        if pwd is None and isinstance(name, str) and name in self._members:
+            return self._members[name]
+        return super().read(name, pwd)
+
+
+def open_source_archive(path):
+    state = _approval_bundle.get()
+    if state is not None and path in state:
+        return _VerifiedArchive(state[path][3], state[path][4])
+    return zipfile.ZipFile(path)
+
 
 def known_configurations():
+    configs = _approval_configurations.get()
+    if configs is None:
+        return _read_known_configurations()
+    if not configs:
+        configs.update(_read_known_configurations())
+    return configs
+
+
+def _read_known_configurations():
     """Current build configuration and operator-retained historical read identities."""
     from .android_conversion_contract import backend_configuration
     records=[CONFIGURATION, backend_configuration()]
@@ -265,9 +332,20 @@ def checked_source_bundle(directory: Path, result: dict, *, staging: bool = Fals
         candidate = component if component.is_absolute() else directory / component
         if candidate.is_symlink():
             raise ValueError('BUNDLE_SYMLINK_REJECTED')
-    if path.is_symlink() or hashlib.sha256(path.read_bytes()).hexdigest() != result.get('archiveSha256'):
+    if path.is_symlink():
         raise ValueError('BUNDLE_INTEGRITY_MISMATCH')
-    with zipfile.ZipFile(path) as bundle:
+    state = _approval_bundle.get() if not staging else None
+    identity = _archive_identity(path) if state is not None else None
+    cache_key = (result.get('archiveSha256'), result.get('verificationBundleId'))
+    if state is not None and path in state:
+        before, archive_sha, manifest_id, _, _ = state[path]
+        if before != identity or (archive_sha, manifest_id) != cache_key:
+            raise ValueError('BUNDLE_INTEGRITY_MISMATCH')
+        return path
+    raw = path.read_bytes()
+    if hashlib.sha256(raw).hexdigest() != cache_key[0]:
+        raise ValueError('BUNDLE_INTEGRITY_MISMATCH')
+    with zipfile.ZipFile(io.BytesIO(raw) if state is not None else path) as bundle:
         names = bundle.namelist()
         if len(names) != len(set(names)):
             raise ValueError('BUNDLE_DUPLICATE_FILE')
@@ -288,15 +366,25 @@ def checked_source_bundle(directory: Path, result: dict, *, staging: bool = Fals
             'source-provenance.json','validation/conversion_report.json','verification-manifest.json'}
         if not required.issubset(names):
             raise ValueError('BUNDLE_REQUIRED_FILE_MISSING')
+        members = {}
+        remaining = _MAX_APPROVAL_BUNDLE_BYTES - len(raw) if state is not None and not state else 0
         for row in entries:
             data = bundle.read(row['path'])
             if len(data) != row['size'] or hashlib.sha256(data).hexdigest() != row['sha256']:
                 raise ValueError('BUNDLE_FILE_MISMATCH')
+            if len(data) <= remaining and remaining > 0:
+                members[row['path']] = data
+                remaining -= len(data)
         verify_bundle_configuration(source, bundle)
         if json.loads(bundle.read('source-provenance.json')) != source:
             raise ValueError('BUNDLE_PROVENANCE_FILE_MISMATCH')
         if hashlib.sha256(bundle.read('model/initial_parameters.safetensors')).hexdigest() != source['checkpointSha256']:
             raise ValueError('BUNDLE_SOURCE_PARAMETERS_MISMATCH')
+    if state is not None:
+        if _archive_identity(path) != identity:
+            raise ValueError('BUNDLE_INTEGRITY_MISMATCH')
+        if not state and len(raw) <= _MAX_APPROVAL_BUNDLE_BYTES:
+            state[path] = (identity, *cache_key, raw, members)
     return path
 
 

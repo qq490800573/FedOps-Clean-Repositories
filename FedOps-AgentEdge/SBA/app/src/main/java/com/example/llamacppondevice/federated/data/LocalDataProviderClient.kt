@@ -4,12 +4,14 @@ import android.content.ComponentName
 import android.content.Context
 import android.content.Intent
 import android.content.ServiceConnection
+import android.os.DeadObjectException
 import android.os.IBinder
 import com.fedops.contract.ILocalDatasetProvider
 import kotlinx.coroutines.CompletableDeferred
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
-import kotlinx.coroutines.withTimeout
+import kotlinx.coroutines.delay
+import kotlinx.coroutines.withTimeoutOrNull
 import kotlinx.coroutines.sync.Mutex
 import kotlinx.coroutines.sync.withLock
 
@@ -23,176 +25,69 @@ class LocalDataProviderClient(
     private var connection:
             ServiceConnection? = null
 
-    private val calls=Mutex()
-    suspend fun getCapabilitiesJson():String = calls.withLock {
-        withContext(Dispatchers.IO) {
-            try { withTimeout(10000){bindProvider()}.getCapabilitiesJson() }
-            finally {unbind()}
-        }
-    }
-    suspend fun prepareDataset(requestJson:String):String = calls.withLock {
-        withContext(Dispatchers.IO) {
-            try { withTimeout(10000){bindProvider()}.prepareDataset(requestJson) }
-            finally {unbind()}
-        }
-    }
+    private val calls = Mutex()
 
-    private suspend fun bindProvider():
-            ILocalDatasetProvider {
+    suspend fun getCapabilitiesJson(): String = callProvider { it.getCapabilitiesJson() }
 
-        val deferred =
-            CompletableDeferred<
-                    ILocalDatasetProvider
-                    >()
+    suspend fun prepareDataset(requestJson: String): String =
+        callProvider { it.prepareDataset(requestJson) }
 
-        val intent =
-            Intent().apply {
+    private class ProviderUnavailable(message: String) : IllegalStateException(message)
 
-                action = LocalDataContract.SERVICE_ACTION
-
-                component =
-                    ComponentName(
-                        LocalDataContract
-                            .HEALTH_COLLECTOR_PACKAGE,
-
-                        LocalDataContract
-                            .HEALTH_COLLECTOR_SERVICE
-                    )
-            }
-
-        val serviceConnection =
-            object : ServiceConnection {
-
-                override fun onServiceConnected(
-                    name: ComponentName?,
-                    service: IBinder?
-                ) {
-
-                    if (service == null) {
-
-                        if (!deferred.isCompleted) {
-                            deferred.completeExceptionally(
-                                IllegalStateException(
-                                    "HealthCollector returned null Binder"
-                                )
-                            )
-                        }
-
-                        return
-                    }
-
-                    val provider =
-                        ILocalDatasetProvider
-                            .Stub
-                            .asInterface(
-                                service
-                            )
-
-                    if (provider == null) {
-
-                        if (!deferred.isCompleted) {
-                            deferred.completeExceptionally(
-                                IllegalStateException(
-                                    "Unable to create ILocalDatasetProvider interface"
-                                )
-                            )
-                        }
-
-                        return
-                    }
-
-                    if (!deferred.isCompleted) {
-                        deferred.complete(
-                            provider
-                        )
-                    }
-                }
-
-                override fun onServiceDisconnected(
-                    name: ComponentName?
-                ) {
-                    // Short-lived binding: no extra action required.
-                }
-
-                override fun onNullBinding(
-                    name: ComponentName?
-                ) {
-
-                    if (!deferred.isCompleted) {
-                        deferred.completeExceptionally(
-                            IllegalStateException(
-                                "HealthCollector returned null binding"
-                            )
-                        )
-                    }
-                }
-
-                override fun onBindingDied(
-                    name: ComponentName?
-                ) {
-
-                    if (!deferred.isCompleted) {
-                        deferred.completeExceptionally(
-                            IllegalStateException(
-                                "HealthCollector binding died"
-                            )
-                        )
-                    }
+    private suspend fun <T> callProvider(operation: (ILocalDatasetProvider) -> T): T =
+        calls.withLock {
+            withContext(Dispatchers.IO) {
+                try {
+                    callOnce(operation)
+                } catch (error: ProviderUnavailable) {
+                    delay(350)
+                    callOnce(operation)
+                } catch (error: DeadObjectException) {
+                    delay(350)
+                    callOnce(operation)
                 }
             }
-
-        connection =
-            serviceConnection
-
-        val bound =
-            try {
-
-                appContext.bindService(
-                    intent,
-                    serviceConnection,
-                    Context.BIND_AUTO_CREATE
-                )
-
-            } catch (e: SecurityException) {
-
-                connection = null
-
-                throw IllegalStateException(
-                    "Permission denied while binding HealthCollector data provider",
-                    e
-                )
-
-            } catch (e: Exception) {
-
-                connection = null
-
-                throw IllegalStateException(
-                    "Failed to bind HealthCollector data provider: " +
-                            (e.message
-                                ?: e::class.java.simpleName),
-                    e
-                )
-            }
-
-        if (!bound) {
-
-            connection = null
-
-            throw IllegalStateException(
-                "HealthCollector data provider service not found"
-            )
         }
 
-        return try {
-
-            deferred.await()
-
-        } catch (e: Exception) {
-
+    private suspend fun <T> callOnce(operation: (ILocalDatasetProvider) -> T): T {
+        try {
+            val provider = withTimeoutOrNull(4_500) { bindProvider() }
+                ?: throw ProviderUnavailable("DATA_PROVIDER_BIND_TIMEOUT")
+            return operation(provider)
+        } finally {
             unbind()
-
-            throw e
         }
+    }
+
+    private suspend fun bindProvider(): ILocalDatasetProvider {
+        val provider = CompletableDeferred<ILocalDatasetProvider>()
+        val intent = Intent(LocalDataContract.SERVICE_ACTION).setComponent(
+            ComponentName(LocalDataContract.HEALTH_COLLECTOR_PACKAGE, LocalDataContract.HEALTH_COLLECTOR_SERVICE)
+        )
+        val serviceConnection = object : ServiceConnection {
+            override fun onServiceConnected(name: ComponentName, service: IBinder) {
+                provider.complete(ILocalDatasetProvider.Stub.asInterface(service))
+            }
+
+            override fun onServiceDisconnected(name: ComponentName) {
+                provider.completeExceptionally(ProviderUnavailable("DATA_PROVIDER_DISCONNECTED"))
+            }
+
+            override fun onNullBinding(name: ComponentName) {
+                provider.completeExceptionally(IllegalStateException("DATA_PROVIDER_NULL_BINDING"))
+            }
+
+            override fun onBindingDied(name: ComponentName) {
+                provider.completeExceptionally(ProviderUnavailable("DATA_PROVIDER_BINDING_DIED"))
+            }
+        }
+        val bound = appContext.bindService(intent, serviceConnection, Context.BIND_AUTO_CREATE)
+        if (!bound) {
+            runCatching { appContext.unbindService(serviceConnection) }
+            throw ProviderUnavailable("DATA_PROVIDER_BIND_REJECTED")
+        }
+        connection = serviceConnection
+        return provider.await()
     }
 
     private fun unbind() {

@@ -1,5 +1,6 @@
 import {activeCampaignMatches} from '../lib/campaignReleaseBinding.js';
-import {resolveDeliverySnapshot,deliveryIdentityMatches} from '../lib/deliverySnapshot.js';
+import {resolveAuthoritativeInstallationArtifact} from './nativeEvidenceScope.mjs';
+import {manifestDigest} from './platformArtifactSets.js';
 import axios from 'axios';
 import {standardAccountEnabled} from './standardCommunicationPolicy.mjs';
 import Task from '../models/task.js';
@@ -20,7 +21,7 @@ const identical = (a,b) => String(a) === String(b);
 
 /** All runtime evidence is sourced from the authenticated server-side state.
  * No persistence, no download token reissue, no Python Manager mutations. */
-export async function androidFlAdmission({taskId,user,deviceId,requestId,releaseId,artifactSetId,manifestSha256}) {
+export async function androidFlAdmission({taskId,user,deviceId,requestId,releaseId,artifactSetId,manifestSha256}, trace = () => {}, {singleInstallationProof=false}={}) {
   if (!id24.test(taskId) || !user?._id) fail('ANDROID_ADMISSION_SCOPE_INVALID',400);
   if (!deviceIdPattern.test(deviceId) || !requestIdPattern.test(requestId) ||
       !/^[A-Za-z0-9_-]{1,128}$/.test(releaseId) ||
@@ -31,7 +32,13 @@ export async function androidFlAdmission({taskId,user,deviceId,requestId,release
   // The existing R2 installationProof reads server-owned rows, checks current
   // user/registered device, and revalidates the persisted installed manifest.
   // It does not authorize FL execution by itself.
-  const receipt = await deviceDownloadRequests.readiness(taskId,user,requestId,deviceId);
+  const initialTrace=(event, metrics) => trace('initial_' + event, metrics);
+  const prepared=singleInstallationProof
+    ? await deviceDownloadRequests.prepareReadiness(taskId,user,requestId,deviceId,initialTrace)
+    : null;
+  const receipt = prepared?.baseline ??
+    await deviceDownloadRequests.readiness(taskId,user,requestId,deviceId,initialTrace);
+  trace('installation_readiness_resolved');
   const binding = receipt.binding || {};
   if (receipt.status !== 'INSTALLED' || receipt.modelAccess?.state !== 'INSTALLED_VERIFIED' ||
       receipt.localExecutionAllowed !== true || receipt.installedVerification?.manifestSha256 !== manifestSha256 ||
@@ -48,31 +55,33 @@ export async function androidFlAdmission({taskId,user,deviceId,requestId,release
   const run = task.currentCampaignRunId ? await CampaignRun.findOne({taskId:task._id,
     runId:task.currentCampaignRunId}).lean() : null;
   const campaignRunning = activeCampaignMatches(task,run,releaseId);
-  const historical=task.currentPublishedReleaseId!==releaseId;
-  const release = await TaskRelease.findOne({taskId:task._id,releaseId,status:historical?'deprecated':'published'}).lean();
-  const ref=release?.extensionKey ? release.androidArtifactRefs?.find(r=>r.artifactSetId===artifactSetId) : null;
-  const sets = release?.extensionKey && !ref ? [] : await PlatformArtifactSet.find({taskId:task._id,targetPlatform:'android',status:'published',
-    ...(ref?{artifactSetId:ref.artifactSetId}:{'manifest.provenance.source.releaseId':releaseId})}).lean();
-  const set = sets.length === 1 ? sets[0] : null;
-  const currentRelease = task.registryStatus === 'published' && (!historical || campaignRunning) &&
-    release && identical(release.taskId,task._id) && !release.withdrawnAt && !release.publicationPreparedBy;
-  let extendedIdentityValid=false;
-  if(set && currentRelease){
-    const origin=ref?await TaskRelease.findOne({taskId:task._id,releaseId:ref.sourceReleaseId}).lean():release;
-    try{extendedIdentityValid=deliveryIdentityMatches(binding,resolveDeliverySnapshot({task,included:release,origin,set,allowHistorical:historical&&campaignRunning}));}catch{extendedIdentityValid=false;}
+  async function resolveArtifact(currentTask,installedBinding,historicalCampaign) {
+    const historical = currentTask.currentPublishedReleaseId !== releaseId;
+    const release = await TaskRelease.findOne({taskId:currentTask._id,releaseId,status:historical?'deprecated':'published'}).lean();
+    const currentRelease = Boolean(currentTask.registryStatus === 'published' && (!historical || historicalCampaign) &&
+      release && identical(release.taskId,currentTask._id) && !release.withdrawnAt && !release.publicationPreparedBy);
+    if (!currentRelease) return {currentRelease,artifactCurrent:false};
+    try {
+      const {set} = await resolveAuthoritativeInstallationArtifact({
+        task:currentTask,release,binding:installedBinding,artifactSetId,allowHistorical:historical&&historicalCampaign,
+        readRelease:(id,sourceReleaseId)=>TaskRelease.findOne({taskId:id,releaseId:sourceReleaseId}).lean(),
+        readSets:(id,sourceReleaseId,selectedId)=>PlatformArtifactSet.find({taskId:id,targetPlatform:'android',
+          status:'published',artifactSetId:selectedId,'manifest.provenance.source.releaseId':sourceReleaseId}).lean(),
+        manifestDigest,
+      });
+      const manifest = set.manifest;
+      return {currentRelease,artifactCurrent:Boolean(manifest.status === 'ready' && manifest.schemaVersion === '1.2.0' &&
+        manifest.targetPlatform === 'android' &&
+        manifest.provenance?.source?.sourceIdentityDigest === installedBinding.sourceIdentityDigest &&
+        manifest.provenance?.snapshotDigest === installedBinding.snapshotDigest &&
+        manifest.runtime?.id === installedBinding.runtimeProfile?.id &&
+        manifest.runtime?.version === installedBinding.runtimeProfile?.version)};
+    } catch {
+      return {currentRelease,artifactCurrent:false};
+    }
   }
-  const artifactCurrent = Boolean(currentRelease && extendedIdentityValid && set && set.artifactSetId === artifactSetId &&
-    set.manifestSha256 === binding.artifactSetManifestSha256 &&
-    identical(set.modelVersionId,release.modelVersionId) &&
-    set.manifest?.artifactSetId === artifactSetId &&
-    set.manifest?.status === 'ready' && set.manifest?.schemaVersion === '1.2.0' &&
-    set.manifest?.targetPlatform === 'android' &&
-    set.manifest?.provenance?.source?.releaseId === (ref?.sourceReleaseId??releaseId) &&
-    set.manifest?.provenance?.source?.sourceIdentityDigest === binding.sourceIdentityDigest &&
-    set.manifest?.provenance?.snapshotDigest === binding.snapshotDigest &&
-    set.manifest?.runtime?.id === binding.runtimeProfile?.id &&
-    set.manifest?.runtime?.version === binding.runtimeProfile?.version);
-
+  const {currentRelease,artifactCurrent} = await resolveArtifact(task,binding,campaignRunning);
+  trace('artifact_authority_resolved');
 
   // Fail closed if Manager is unreachable or does not report the same Run.
   let connection, ready, summary;
@@ -87,6 +96,7 @@ export async function androidFlAdmission({taskId,user,deviceId,requestId,release
     } catch { /* No Manager permission can be inferred from a timeout. */ }
   }
   const port = Number(connection?.port);
+  trace('manager_admission_resolved');
   const managerInfo = summary?.fl_server_info;
   const managerReady = Boolean(ready?.ready && managerInfo?.ready === true &&
     connection?.status === 'FL Server Running');
@@ -104,7 +114,10 @@ export async function androidFlAdmission({taskId,user,deviceId,requestId,release
 
   // Detect revocation, release and Campaign changes during Manager I/O.
   if (policy.admissionReady) {
-    const again = await deviceDownloadRequests.readiness(taskId,user,requestId,deviceId);
+    const finalTrace=(event, metrics) => trace('final_' + event, metrics);
+    const again = prepared
+      ? await prepared.confirm(finalTrace)
+      : await deviceDownloadRequests.readiness(taskId,user,requestId,deviceId,finalTrace);
     const latest = await Task.findById(taskId).lean();
     const freshRun = latest?.currentCampaignRunId ? await CampaignRun.findOne({taskId:latest._id,
       runId:latest.currentCampaignRunId}).lean() : null;
@@ -116,6 +129,7 @@ export async function androidFlAdmission({taskId,user,deviceId,requestId,release
         (!freshPermissions.isOwner && !freshPermissions.isParticipant)) {
       fail('ANDROID_ADMISSION_SCOPE_CHANGED',409);
     }
+    if (!(await resolveArtifact(latest,again.binding,true)).artifactCurrent) fail('ANDROID_ADMISSION_SCOPE_CHANGED',409);
   }
   return {...policy,taskId,deviceId,requestId,releaseId,artifactSetId,manifestSha256,
     campaignRunId:run?.runId || null,flowerPort:null, // No direct Flower connection offer from an observation.

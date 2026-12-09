@@ -300,6 +300,7 @@ def _download_model_version(
         session,
         f"model/{urllib.parse.quote(runtime_key, safe='')}/versions/"
         f"{urllib.parse.quote(model_version_id, safe='')}/download",
+        query={"transport": "authenticated"},
     )
     if not isinstance(descriptor, dict) or not isinstance(descriptor.get("url"), str):
         raise RuntimeError("FedOps returned an invalid Global Model download descriptor.")
@@ -320,6 +321,7 @@ def _download_model_version(
             parsed.path.removeprefix("/fedops/api/"),
             raw_path,
             expected_size=int(model.get("size")) if model.get("size") is not None else None,
+            expected_sha256=model.get("checksum") or None,
         )
     else:
         raise RuntimeError("FedOps returned an unsupported Global Model URL.")

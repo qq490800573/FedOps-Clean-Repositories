@@ -49,6 +49,8 @@ def convert_source(directory: Path, *, verify_declaration=None) -> dict:
     contracts = provider.declare_contracts(inputs, release)
     provider.validate_contracts(inputs, release, contracts)
     # Validate derived evaluation semantics before expensive graph export.
+    verified_prepared = None
+    formal_runtime = None
     derived_declaration = None
     if manifest.get('architecture') == 'federated_task.local_training.model:build_model':
         from .main_python_device_provider import device_declaration
@@ -56,6 +58,13 @@ def convert_source(directory: Path, *, verify_declaration=None) -> dict:
         if authorized is not None:
             from .authorized_source_declaration import apply_authorized_declaration
             apply_authorized_declaration(derived_declaration, contracts, authorized)
+        if profile == 'ort-training-v1':
+            from .verified_prepared_source import configured_prepared_source
+            verified_prepared = configured_prepared_source(source, authorized, derived_declaration, inputs=inputs)
+            if verified_prepared is not None:
+                from .prepared_runtime_contract import build_prepared_runtime_contract
+                formal_runtime = build_prepared_runtime_contract(inputs, source, manifest, prepared,
+                                                                derived_declaration, verified_prepared)
     elif authorized is not None:
         raise ValueError('EXTERNAL_DECLARATION_ARCHITECTURE_UNSUPPORTED')
     stage = directory / 'output-staging'
@@ -93,8 +102,17 @@ def convert_source(directory: Path, *, verify_declaration=None) -> dict:
         from .main_python_device_provider import VERSION
         from .android_conversion_contract import parameter_contract
         extra_files['contracts/conversion.json'] = canonical_bytes(derived_declaration)
+        if formal_runtime is not None:
+            declaration, runtime_input, probes = formal_runtime
+            extra_files['contracts/conversion.json'] = canonical_bytes(declaration)
+            extra_files['contracts/conversion_input.json'] = canonical_bytes(runtime_input)
+            extra_files['contracts/conversion-probes.npz'] = probes
+            from .prepared_runtime_contract import bind_runtime_requirements
+            bind_runtime_requirements(contracts['runtimeRequirements'], declaration)
         if authorized is not None:
             extra_files['contracts/source-declaration-authorization.json'] = canonical_bytes(authorized)
+        if verified_prepared is not None:
+            extra_files['contracts/prepared-source-evidence.json'] = canonical_bytes(verified_prepared)
         extra_files['contracts/generic_parameter_contract.json'] = canonical_bytes(parameter_contract(prepared.model))
         extra_files['contracts/model_descriptor.json'] = canonical_bytes({
             'schemaVersion':'1.0.0','builder':'fedops.pytorch.main-python.v1','builderVersion':VERSION,
@@ -129,6 +147,10 @@ def convert_source(directory: Path, *, verify_declaration=None) -> dict:
         downloadable=True, published=False, deviceInferenceVerified=False, deviceTrainingVerified=False)
     if authorized is not None:
         result['externalDeclarationAuthorizationDigest'] = digest(authorized)
+    if verified_prepared is not None:
+        result['preparedSourceEvidenceDigest'] = digest(verified_prepared)
+        if (directory / 'semantic-evidence.json').is_file():
+            result['semanticCertificateId'] = verified_prepared['semanticCertificateId']
     atomic_json(stage / 'result.json', result)
     # The coordinator revalidates the remote Release before promoting this directory.
     return result
@@ -151,6 +173,6 @@ if __name__ == '__main__':
             'TRAINING_DTYPE_UNSUPPORTED','TRAINING_NORMALIZATION_RANK_UNSUPPORTED',
             'TRAINING_LEARNING_RATE_INVALID','TRAINING_PARAMETERS_NOT_UPDATED',
             'TRAINING_NONFINITE_LOSS','TRAINING_GRADIENT_INVALID','SOURCE_CONVERSION_CONFIGURATION_CHANGED'}
-        if code.startswith('EXTERNAL_DECLARATION_') and code.isupper(): allowed.add(code)
+        if code.startswith(('EXTERNAL_DECLARATION_', 'DATA_EVIDENCE_', 'PREPARED_SOURCE_', 'FORMAL_PREPARED_')) and code.isupper(): allowed.add(code)
         print(json.dumps({'code':code if code in allowed else 'SOURCE_ARTIFACT_BUILD_OR_VERIFICATION_FAILED'}),file=sys.stderr)
         raise SystemExit(1)

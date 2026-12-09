@@ -12,10 +12,12 @@ import hashlib
 import logging
 import time
 from pathlib import Path
+from datetime import UTC, datetime
+from studio_runtime.trusted_data_evidence import utc
 from fastapi import APIRouter, HTTPException, Request
 from pydantic import BaseModel, ConfigDict, Field
 from studio_runtime.android_conversion_jobs import RUN_MANAGER
-from studio_runtime.android_source import verify_provenance
+from studio_runtime.android_source import verify_provenance, published_approval_bundle, open_source_archive
 from studio_runtime.android_source_snapshot import build_source_snapshot, source_snapshot_root
 from studio_runtime.android_source_registry import registry_projection
 from studio_runtime.device_contract_snapshot import canonical_bytes, digest
@@ -70,6 +72,7 @@ class RegistryApprovalVerification(BaseModel):
     nonce: str = Field(pattern=r'^[a-f0-9]{48}$')
     stage: str = Field(pattern=r'^(create|verify|publish)$')
     sourceAuthority: dict | None = None
+    publishedAt: str | None = Field(default=None, max_length=40)
 
 
 def service_authenticated(request):
@@ -112,7 +115,7 @@ def publication_review(root,snapshot,run,legacy_digest=None):
     return record
 
 
-def _projection_with_review(source, run_id, snapshot_digest, legacy_digest=None, *, fresh_snapshot=None, expected_projection=None):
+def _projection_with_review(source, run_id, snapshot_digest, legacy_digest=None, *, fresh_snapshot=None, expected_projection=None, publication_time=None):
     verify_provenance(source)
     run=conversion_run(source['localProjectId'],source['accountKey'],run_id)
     if run.get('localProjectId') != source['localProjectId'] or (run.get('result') or {}).get('sourceProvenance') != source:
@@ -122,14 +125,13 @@ def _projection_with_review(source, run_id, snapshot_digest, legacy_digest=None,
     authorization_digest = result.get('externalDeclarationAuthorizationDigest')
     if authorization_digest is not None:
         job = output_root() / source['sourceIdentityDigest'] / run_id
-        declaration = read_authorized_declaration(job / 'authorized-declaration.json', job / 'input', source, configured_declaration_verifier(source))
+        declaration = read_authorized_declaration(job / 'authorized-declaration.json', job / 'input', source, configured_declaration_verifier(source, publication_time=publication_time))
         if digest(declaration) != authorization_digest:
             raise ValueError('EXTERNAL_DECLARATION_DIGEST_MISMATCH')
-        from zipfile import ZipFile
         from studio_runtime.android_source_jobs import checked_release_bundle
         archive = checked_release_bundle(output_root(), result)
         try:
-            with ZipFile(archive) as bundle:
+            with open_source_archive(archive) as bundle:
                 embedded = bundle.read('contracts/source-declaration-authorization.json')
         except KeyError as exc:
             raise ValueError('EXTERNAL_DECLARATION_BUNDLE_MISSING') from exc
@@ -142,7 +144,8 @@ def _projection_with_review(source, run_id, snapshot_digest, legacy_digest=None,
         and fresh_snapshot['contracts']['runtimeRequirements'].get('publicationPolicy') is not None)
     if not reuse_snapshot:
         with _publication_phase_timing('projection_build_snapshot'):
-            snapshot=build_source_snapshot(output_root(),run)
+            snapshot=build_source_snapshot(output_root(),run, **(
+                {'publication_time':publication_time} if publication_time is not None else {}))
     else:
         # Only a freshly rebuilt snapshot from this invocation of session_projection.
         # No cross-file, cross-request, or cross-job caching of source/authorization.
@@ -239,8 +242,20 @@ def verify_trusted_approval(request:Request, body:RegistryApprovalVerification):
             raise ValueError('REGISTRY_SOURCE_AUTHORITY_MISMATCH')
         if not source_server_matches(body.manifest, body.manifestSha256) and not authority_matches_source(body.manifest,body.sourceAuthority):
             raise ValueError('REGISTRY_SERVER_AUDIENCE_MISMATCH')
-        expected,_,review=_projection_with_review(source,provenance['conversionRunId'],provenance['snapshotDigest'],
-            legacy_digest=provenance['approvalRecordDigest'] if body.stage=='verify' else None)
+        publication = {}
+        if body.publishedAt is not None:
+            if body.stage != 'verify' or not re.fullmatch(
+                    r'\d{4}-\d{2}-\d{2}T\d{2}:\d{2}:\d{2}\.\d{3}Z', body.publishedAt):
+                raise ValueError('REGISTRY_PUBLICATION_TIME_INVALID')
+            published_at = utc(body.publishedAt)
+            if published_at > datetime.now(UTC):
+                raise ValueError('REGISTRY_PUBLICATION_TIME_INVALID')
+            publication['publication_time'] = published_at
+        # Share only digest-verified immutable bytes. Live source, review,
+        # signature and revocation checks still run for every callback.
+        with published_approval_bundle():
+            expected,_,review=_projection_with_review(source,provenance['conversionRunId'],provenance['snapshotDigest'],
+                legacy_digest=provenance['approvalRecordDigest'] if body.stage=='verify' else None, **publication)
         if expected != body.manifest or digest(expected) != body.manifestSha256:
             raise ValueError('REGISTRY_MANIFEST_SOURCE_MISMATCH')
         # Respond using the same review that produced the exact manifest just checked.
@@ -257,6 +272,8 @@ def verify_trusted_approval(request:Request, body:RegistryApprovalVerification):
             'runtimeEvidenceDigest':provenance['runtimeEvidenceDigest']}
         if expected.get('publicationPolicy'):
             response.update(publicationPolicy=expected['publicationPolicy'],deviceCertification='not-certified')
+        if body.publishedAt is not None:
+            response['publishedAt'] = body.publishedAt
         return response
     except (KeyError,ValueError,RuntimeError,OSError):
         raise HTTPException(409,'TRUSTED_SOURCE_APPROVAL_OR_RUNTIME_REJECTED') from None
@@ -308,6 +325,7 @@ def registry_capabilities(session,task_id):
         raise
 
 
+@published_approval_bundle()
 def session_projection(project,account,session,project_id,run_id,snapshot_digest=None, *, expected_projection=None):
     with _publication_phase_timing('source_snapshot'):
         snapshot,_=source_snapshot(project,account,session,project_id,run_id)
@@ -475,6 +493,17 @@ def registry_action_failure(exc,stage):
     return RegistryRecoveryError(code,stage,retryable,status)
 
 
+def inspect_registry_file(session, path, recheck):
+    """Retry one unavailable approval callback on an idempotent file inspection."""
+    try:
+        return registry_http(session, path)
+    except RegistryRecoveryError as error:
+        if str(error) != 'ARTIFACT_TRUSTED_APPROVAL_UNAVAILABLE' or error.http_status not in (502, 503, 504):
+            raise
+    recheck(file_only=True)
+    return registry_http(session, path)
+
+
 def _register_source(project,account,session,project_id,run_id,snapshot_digest,manifest,payloads,progress=None):
     stage = 'read'
     substage = 'initial-read'
@@ -528,7 +557,7 @@ def _register_source(project,account,session,project_id,run_id,snapshot_digest,m
                         recheck(file_only=True)
                     substage='inspection-http'
                     with measured('verification_http'):
-                        proof=registry_http(session,prefix+'/files/'+file['fileId']+'/verification')
+                        proof=inspect_registry_file(session,prefix+'/files/'+file['fileId']+'/verification',recheck)
                     # This receipt is computed from stored bytes, never from the inventory.
                     if (proof.get('artifactSetId') != manifest['artifactSetId'] or
                             proof.get('manifestSha256') != digest(manifest) or proof.get('path') != file['path']):

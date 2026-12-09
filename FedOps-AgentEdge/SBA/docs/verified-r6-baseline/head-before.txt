@@ -1,7 +1,0 @@
-commit 24ace8eff5a5755e6492871d6bd0edf45f0d94cb
-Author:     qq49080573 <490800573@qq.com>
-AuthorDate: Sat Oct 24 02:14:53 2026 +0900
-Commit:     qq49080573 <490800573@qq.com>
-CommitDate: Sat Oct 24 02:14:53 2026 +0900
-
-    Add ECG dynamic inference and cross-app agent integration

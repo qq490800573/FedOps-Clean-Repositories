@@ -1,3 +1,4 @@
+import { artifactReferenceAuthority } from '../../services/androidArtifactReferenceAuthority.js';
 import { readGlobalModelLineage } from '../../lib/globalModelLineage.mjs';
 import fs from 'node:fs';
 import { isIP } from 'node:net';
@@ -566,7 +567,17 @@ export const listReleases = async (ctx) => {
       const releases=await TaskRelease.find({taskId:task._id,status:{$in:['published','deprecated']}}).sort({revision:-1}).lean();
       const ids=snapshotArtifactSourceIds(releases.filter(androidReadableRelease));
       const sets=await PlatformArtifactSet.find({taskId:task._id,targetPlatform:'android',schemaVersion:'1.2.0',status:'published','manifest.provenance.source.releaseId':{$in:ids}}).lean();
-      const body=buildAndroidModelCatalog(task,releases,sets,{validateManifest:m=>validatePlatformArtifactContract('artifact-set',m),manifestDigest});
+      const resolve = artifactReferenceAuthority(process.env.FEDOPS_ANDROID_ARTIFACT_REFERENCES_FILE);
+      const scopes = releases.filter(release => androidReadableRelease(release) && !release.extensionKey);
+      const active = await Promise.all(scopes.map(release => resolve({taskId:String(task._id),
+        releaseId:release.releaseId, revision:release.revision, modelVersionId:String(release.modelVersionId)})));
+      const references = new Map(scopes.map((release, index) => [release.releaseId, active[index]]));
+      const body=buildAndroidModelCatalog(task,releases,sets,{validateManifest:m=>validatePlatformArtifactContract('artifact-set',m),manifestDigest,references});
+      const after = await Promise.all(scopes.map(release => resolve({taskId:String(task._id),
+        releaseId:release.releaseId, revision:release.revision, modelVersionId:String(release.modelVersionId)})));
+      if (manifestDigest(active) !== manifestDigest(after)) {
+        ctx.status=409;ctx.body={code:'MODEL_CATALOG_REFERENCE_CHANGED'};return;
+      }
       const live=await Task.findById(task._id);
       if (!live || live.registryStatus!==task.registryStatus || (live.currentPublishedReleaseId||null)!==(task.currentPublishedReleaseId||null)) {
         ctx.status=409;ctx.body={code:'MODEL_CATALOG_RELEASE_CHANGED'};return;
@@ -584,6 +595,29 @@ export const listReleases = async (ctx) => {
   if (!task) return;
   const releases = await TaskRelease.find({ taskId: task._id }).sort({ revision: -1 });
   ctx.body = { items: await Promise.all(releases.map(releaseResponse)) };
+};
+
+export const issueDeclarationAssertion = async (ctx) => {
+  const task = await taskById(ctx, true);
+  if (!task) return;
+  ctx.set('Cache-Control', 'private, no-store');
+  const release = await TaskRelease.findOne({taskId:task._id, releaseId:ctx.params.releaseId, status:'published'}).lean();
+  if (!release) { ctx.status = 409; return; }
+  const model = await ModelVersion.findById(release.modelVersionId).lean();
+  const currentTask = await taskById(ctx, true);
+  if (!currentTask) return;
+  const permissions = await taskPermissions(ctx.state.user, currentTask);
+  if (!permissions.isOwner) { ctx.status = 403; return; }
+  const {issueSourceAssertion} = await import('../../lib/sourceDeclarationAssertion.js');
+  try {
+    ctx.body = await issueSourceAssertion({
+      owner:String(ctx.state.user._id), currentReleaseId:currentTask.currentPublishedReleaseId,
+      release, files:release.files, model, request:ctx.request.body,
+    }, process.env.FEDOPS_SOURCE_ASSERTION_PRIVATE_KEY_FILE);
+  } catch (error) {
+    ctx.status = error.status || 503;
+    ctx.body = {code:ctx.status === 409 ? 'SOURCE_ASSERTION_SCOPE_MISMATCH' : 'SOURCE_ASSERTION_UNAVAILABLE'};
+  }
 };
 
 export const readTaskContext = async (ctx) => {

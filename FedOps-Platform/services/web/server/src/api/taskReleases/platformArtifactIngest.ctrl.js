@@ -10,6 +10,7 @@ import { canDevelopTask } from '../../lib/androidTaskPublisherAccess.js';
 import { receiveBinaryUpload, cleanupUpload } from '../../lib/taskReleases.js';
 import { platformArtifactSets, manifestDigest } from '../../services/platformArtifactSets.js';
 import TaskRelease from '../../models/task_release.js';
+import { artifactReferenceAuthority, publishWithArtifactReference } from '../../services/androidArtifactReferenceAuthority.js';
 import { assertDevicePlatform } from '../../lib/deviceArtifactDelivery.js';
 import { validatePlatformArtifactContract } from '../../lib/platformArtifactContracts.js';
 import { resolvePlatformArtifactPublicationStatus, PublicationStatusError, MAX_STATUS_ARTIFACT_SETS } from '../../lib/platformArtifactPublicationStatus.js';
@@ -137,7 +138,29 @@ export async function capabilities(ctx) {
 export async function publish(ctx) {
   const set = await ownedSet(ctx);
   if (!set) return;
-  try { ctx.body = expose(await platformArtifactSets.publishArtifactSet(set.artifactSetId, ctx.state.user)); }
+  try {
+    const referencePath = process.env.FEDOPS_ANDROID_ARTIFACT_REFERENCES_FILE;
+    const published = await publishWithArtifactReference(referencePath, async () => {
+      // Read inside the writer queue. Repeating Publish for a historical
+      // artifact must never move the current pointer back to it.
+      const before = await PlatformArtifactSet.findOne({artifactSetId:set.artifactSetId});
+      const result = await platformArtifactSets.publishArtifactSet(set.artifactSetId, ctx.state.user);
+      return {result, newlyPublished:before?.status === 'ready'};
+    }, async ({result, newlyPublished}) => {
+      if (!newlyPublished || result.targetPlatform !== 'android') return null;
+      const source = result.manifest.provenance.source;
+      const receipt = await platformArtifactSets.readArtifactReadiness(String(result.taskId), result.artifactSetId);
+      if (receipt.status !== 'PASS' || receipt.artifactSetId !== result.artifactSetId
+          || receipt.manifestSha256 !== result.manifestSha256 || receipt.currentPublishedReleaseId !== source.releaseId
+          || receipt.sourceIdentityDigest !== source.sourceIdentityDigest
+          || receipt.files?.length !== result.manifest.files.length)
+        throw new PublicationStatusError('PUBLICATION_ACTIVE_REFERENCE_VERIFICATION_REQUIRED');
+      return {taskId:String(result.taskId), releaseId:source.releaseId, revision:source.revision,
+              modelVersionId:String(result.modelVersionId), artifactSetId:result.artifactSetId,
+              manifestSha256:result.manifestSha256};
+    });
+    ctx.body = expose(published.result);
+  }
   catch (error) { errorResponse(ctx, error); }
 }
 export async function downloadFile(ctx) {
@@ -223,11 +246,20 @@ export async function publicationStatus(ctx) {
   try {
     ctx.body = await resolvePlatformArtifactPublicationStatus({
       taskId, platform, expectedReleaseId, readAuthority,
-      // Match exact current source Release, not merely the latest ModelVersion.
-      // Do not filter ModelVersion: a conflicting candidate must fail closed.
-      listPublished: authority => PlatformArtifactSet.find({taskId, targetPlatform:platform,
-        status:'published', 'manifest.provenance.source.releaseId':authority.releaseId})
-        .sort({artifactSetId:1}).limit(MAX_STATUS_ARTIFACT_SETS+1).lean(),
+      listPublished: async authority => {
+        const current = platform === 'android'
+          ? await artifactReferenceAuthority(process.env.FEDOPS_ANDROID_ARTIFACT_REFERENCES_FILE)(authority)
+          : null;
+        const rows = await PlatformArtifactSet.find({taskId, targetPlatform:platform,
+          status:'published', 'manifest.provenance.source.releaseId':authority.releaseId,
+          ...(current ? {artifactSetId:current.artifactSetId} : {})})
+          .limit(MAX_STATUS_ARTIFACT_SETS+1).lean();
+        if (current && (rows.length !== 1 || rows[0].manifestSha256 !== current.manifestSha256))
+          throw new PublicationStatusError('PUBLICATION_STATUS_ACTIVE_REFERENCE_MISMATCH');
+        if (!current && platform === 'android' && rows.length > 1)
+          throw new PublicationStatusError('PUBLICATION_STATUS_ACTIVE_REFERENCE_REQUIRED');
+        return rows;
+      },
       readReadiness: (task, artifact) => platformArtifactSets.readArtifactReadiness(task,artifact),
       validateManifest: manifest => validatePlatformArtifactContract('artifact-set',manifest),
       manifestDigest,

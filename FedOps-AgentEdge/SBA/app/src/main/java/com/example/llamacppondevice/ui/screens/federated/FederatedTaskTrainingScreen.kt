@@ -31,8 +31,13 @@ fun FederatedTaskTrainingScreen(
     onStartTraining: () -> Unit,
     onStopTraining: () -> Unit,
     onRefreshCampaign: () -> Unit,
+    participationRefreshing: Boolean = false,
     modifier: Modifier = Modifier
 ) {
+
+    LaunchedEffect(state.registryTaskId, state.releaseId) {
+        if (!state.registryTaskId.isNullOrBlank()) onRefreshCampaign()
+    }
 
     FedOpsPage(
         modifier = modifier,
@@ -114,7 +119,12 @@ fun FederatedTaskTrainingScreen(
 
                 StatusRow(
                     "Server",
-                    if (
+                    if (state.serverReady && state.campaignRunStatus == "running" && state.closedJoinRunId != null && state.closedJoinRunId == state.campaignRunId)
+                        "Server ready · Join window closed"
+                    else if (state.serverCheckError != null) state.serverCheckError
+                    else if (state.observedNoCampaign && state.installedArtifact != null &&
+                        state.campaignRunStatus !in setOf("running", "starting")) "Model installed. No active campaign."
+                    else if (
                         state.serverReady
                     ) {
                         "Ready"
@@ -125,8 +135,22 @@ fun FederatedTaskTrainingScreen(
 
                 StatusRow(
                     "Flower",
-                    state.flowerAddress
-                        ?: if(state.campaignRunStatus !in setOf("running","starting")) "Not Available — No Active Campaign" else "Endpoint Unresolved — Check FL Server"
+                    when {
+                        state.serverCheckError != null -> "Status check failed. See the server message."
+                        state.campaignRunStatus !in setOf("running", "starting") -> "Not Available — No Active Campaign"
+                        state.flowerEndpointStatus == "FLOWER_ENDPOINT_GATEWAY_NOT_VERIFIED" -> when (state.publicationReason) {
+                            "FLOWER_ROUTE_BUDGET_EXHAUSTED" -> "Campaign authorization has no runs left. Ask the route administrator to renew it, then tap Check FL Server."
+                            "FLOWER_ROUTE_ENROLLMENT_EXPIRED" -> "Campaign authorization expired. Ask the route administrator to renew it, then tap Check FL Server."
+                            else -> "The gateway route for this run is not ready. Check the Owner Campaign start result, then tap Check FL Server."
+                        }
+                        state.flowerEndpointStatus == "FLOWER_INSTALLATION_PROOF_REQUIRED" -> "Installation proof is unavailable for this device."
+                        !state.runtimeCompatible -> "Device is not eligible for FL. No endpoint requested."
+                        state.flowerAddress != null && state.flowerEndpointStatus == "FLOWER_GATEWAY_JOIN_AUTH_PENDING" ->
+                            "Gateway route verified. A join grant is required to connect."
+                        state.flowerAddress != null -> state.flowerAddress
+                        state.serverReady -> "Server ready. Gateway route has not been checked."
+                        else -> "Waiting for the server to become ready."
+                    }
                 )
 
                 StatusRow(
@@ -162,7 +186,7 @@ fun FederatedTaskTrainingScreen(
                 )
 
                 StatusRow(
-                    "Round",
+                    "Device Round",
                     roundLabel(
                         state.currentRound,
                         state.totalRounds
@@ -170,13 +194,8 @@ fun FederatedTaskTrainingScreen(
                 )
 
                 StatusRow(
-                    "Samples",
-                    (
-                        state.trainingSamples
-                            ?: state.localSampleCount
-                    )
-                        ?.toString()
-                        ?: "Not Available"
+                    "Processed Samples",
+                    state.trainingSamples?.toString() ?: "—"
                 )
 
                 StatusRow(
@@ -248,7 +267,7 @@ fun FederatedTaskTrainingScreen(
                             onStartTraining,
 
                         enabled =
-                            state.canStartFl
+                            state.canStartFl && !participationRefreshing
                     ) {
                         Text(
                             "Start FL"
@@ -537,11 +556,8 @@ private fun roundLabel(
         currentRound != null ->
             currentRound.toString()
 
-        totalRounds != null ->
-            "- / $totalRounds"
-
         else ->
-            "Unknown"
+            "—"
     }
 }
 
@@ -558,7 +574,7 @@ private fun lossLabel(
                 it
             )
         }
-        ?: "Not Available"
+        ?: "—"
 }
 
 
@@ -574,5 +590,5 @@ private fun accuracyLabel(
                 it * 100.0f
             )
         }
-        ?: "Not Available"
+        ?: "—"
 }

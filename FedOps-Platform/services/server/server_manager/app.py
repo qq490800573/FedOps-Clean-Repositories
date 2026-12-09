@@ -19,6 +19,7 @@ from utils import server_operator
 from utils import campaign_lifecycle
 from utils.test import server_operator_test
 from utils.runtime_reconciler import (
+    load_kubernetes_config,
     merge_runtime_status,
     recover_runtime_status,
     reconcile_runtime_statuses,
@@ -200,6 +201,100 @@ def internal_standard_runtime_route(task_id: str, runId: str, releaseId: str, re
         return observe_route(task_id, TARGET_NAMESPACE, runId, releaseId, get_task_summary)
     except Exception:
         raise HTTPException(409, detail={"code": "STANDARD_RUNTIME_ROUTE_UNAVAILABLE"}) from None
+
+
+def worker_scaled_zero_proven(task_id, apps, core, deployment):
+    return (
+        deployment.spec.replicas == 0
+        and (deployment.status.replicas or 0) == 0
+        and deployment.status.observed_generation == deployment.metadata.generation
+        and not core.list_namespaced_pod(TARGET_NAMESPACE, label_selector="task_id=" + task_id).items
+        and not any(
+            row.spec.replicas for row in apps.list_namespaced_replica_set(
+                TARGET_NAMESPACE, label_selector="task_id=" + task_id
+            ).items
+        )
+    )
+
+
+@app.post("/internal/latest-worker-release/{task_id}", include_in_schema=False)
+def reconcile_latest_worker_release(task_id: str, release: RuntimeRelease, request: Request, prepareScaledZero: bool = False):
+    """Rebind a stopped Original Python Worker; readiness is observed separately."""
+    import hmac
+    from utils.latest_release_rollout import prepare_rollout, worker_release_lock
+
+    secret = os.getenv("FEDOPS_CONTROL_SECRET", "")
+    if not secret or not hmac.compare_digest(request.headers.get("x-fedops-control", ""), secret):
+        raise HTTPException(403, detail={"code": "CONTROL_AUTH_REQUIRED"})
+    with worker_release_lock(task_id):
+        load_kubernetes_config()
+        apps, core = client.AppsV1Api(), client.CoreV1Api()
+        deployment = apps.read_namespaced_deployment("fl-server-deploy-" + task_id, TARGET_NAMESPACE)
+        try:
+            action, patch = prepare_rollout(
+                apps.api_client.sanitize_for_serialization(deployment), release.model_dump(), task_id,
+                allow_scaled_zero=prepareScaledZero,
+            )
+        except ValueError as error:
+            raise HTTPException(409, detail={"code": str(error)}) from error
+        if not patch:
+            return {"state": action}
+
+        state = FLSe_dict.get(task_id)
+        if (not state or state.FLSeReady or not state.Campaign_ended_at
+                or state.Campaign_status not in {"stopped", "completed", "failed"}
+                or any(row.FL_task_ID == task_id and (row.Device_online or row.Device_training)
+                       for row in FL_task_list)):
+            raise HTTPException(409, detail={"code": "WORKER_IDLE_NOT_PROVEN"})
+        if deployment.spec.replicas == 0:
+            if not worker_scaled_zero_proven(task_id, apps, core, deployment):
+                raise HTTPException(409, detail={"code": "WORKER_ZERO_NOT_PROVEN"})
+            apps.patch_namespaced_deployment(deployment.metadata.name, TARGET_NAMESPACE, patch)
+            return {"state": "prepared-scaled-zero"}
+
+        active = [
+            item for item in apps.list_namespaced_deployment(TARGET_NAMESPACE).items
+            if (item.spec.template.metadata.labels or {}).get("app") == "fl-server"
+            and (item.spec.replicas or item.status.replicas)
+        ]
+        if len(active) != 1 or active[0].metadata.uid != deployment.metadata.uid:
+            raise HTTPException(409, detail={"code": "SINGLE_WORKER_NOT_PROVEN"})
+        selector = "task_id=" + task_id
+        sets = apps.list_namespaced_replica_set(TARGET_NAMESPACE, label_selector=selector).items
+        owned = {
+            row.metadata.uid for row in sets
+            if any(owner.controller and owner.kind == "Deployment" and owner.uid == deployment.metadata.uid
+                   for owner in row.metadata.owner_references or [])
+        }
+        pods = core.list_namespaced_pod(TARGET_NAMESPACE, label_selector=selector).items
+        if (len(pods) != 1 or pods[0].metadata.deletion_timestamp
+                or not any(owner.controller and owner.kind == "ReplicaSet" and owner.uid in owned
+                           for owner in pods[0].metadata.owner_references or [])):
+            raise HTTPException(409, detail={"code": "WORKER_POD_NOT_STABLE"})
+        # No aggregation process or Flower listener may survive the terminal Run.
+        cmd = """import pathlib
+for p in pathlib.Path('/proc').glob('[0-9]*/cmdline'):
+ try:
+  if any(x.endswith(b'server_main.py') or x.endswith(b'.server_main') for x in p.read_bytes().split(bytes([0]))):
+   raise SystemExit(1)
+ except FileNotFoundError:
+  pass
+for path in ('/proc/net/tcp', '/proc/net/tcp6'):
+ for line in pathlib.Path(path).read_text().splitlines()[1:]:
+  if int(line.split()[1].rsplit(':', 1)[1], 16) == 8080:
+   raise SystemExit(1)
+print('FEDOPS_WORKER_IDLE')
+"""
+        result = stream(
+            core.connect_get_namespaced_pod_exec, pods[0].metadata.name, TARGET_NAMESPACE,
+            container="fl-server", command=["python3", "-c", cmd], stderr=True,
+            stdin=False, stdout=True, tty=False, _request_timeout=8,
+        )
+        if result.strip() != "FEDOPS_WORKER_IDLE":
+            raise HTTPException(409, detail={"code": "WORKER_IDLE_NOT_PROVEN"})
+        apps.patch_namespaced_deployment(deployment.metadata.name, TARGET_NAMESPACE, patch)
+        fl_server_status.setdefault(task_id, {})["status"] = "FL Server Creating"
+        return {"state": "reconciling"}
 
 
 @app.get("/healthz", include_in_schema=False)
@@ -714,18 +809,21 @@ def begin_campaign(task_id: str, request: BeginCampaignRequest):
     per-Campaign control state associated with that Task ID.
     """
     global fl_server_status, FLSe_dict, FL_task_list
-    FLSe = get_or_create_FLSe(task_id)
-    runtime = ensure_runtime_status(task_id) or {}
-    try:
-        campaign_lifecycle.begin(FLSe, runtime, request, FL_task_list, task_id)
-    except ValueError as error:
-        raise HTTPException(status_code=409, detail=str(error)) from error
-    fl_server_status[task_id] = runtime
-    return {
-        "task_id": task_id,
-        "campaign_run_id": request.runId,
-        "server_status": FLSe.to_json(),
-    }
+    from utils.latest_release_rollout import worker_release_lock
+
+    with worker_release_lock(task_id):
+        FLSe = get_or_create_FLSe(task_id)
+        runtime = ensure_runtime_status(task_id, refresh_allocation=True) or {}
+        try:
+            campaign_lifecycle.begin(FLSe, runtime, request, FL_task_list, task_id)
+        except ValueError as error:
+            raise HTTPException(status_code=409, detail=str(error)) from error
+        fl_server_status[task_id] = runtime
+        return {
+            "task_id": task_id,
+            "campaign_run_id": request.runId,
+            "server_status": FLSe.to_json(),
+        }
 
 
 @app.put("/FLSe/FLSeUpdate/{task_id}")
@@ -786,6 +884,8 @@ class EndCampaignRequest(BaseModel):
     runId: str = Field(min_length=8, max_length=128)
     phase: Literal["request", "finished"] = "finished"
 
+    checkScaledZero: bool = False
+
 
 @app.post("/FLSe/EndCampaign/{task_id}")
 def end_campaign(task_id: str, request: EndCampaignRequest):
@@ -798,7 +898,14 @@ def end_campaign(task_id: str, request: EndCampaignRequest):
     except ValueError as error:
         raise HTTPException(status_code=409, detail=str(error)) from error
     fl_server_status[task_id] = runtime
-    return {"Server_Status": FLSe}
+    scaled_zero = False
+    if request.phase == "request" and getattr(request, "checkScaledZero", False):
+        load_kubernetes_config()
+        apps, core = client.AppsV1Api(), client.CoreV1Api()
+        deployment = apps.read_namespaced_deployment("fl-server-deploy-" + task_id, TARGET_NAMESPACE)
+        if deployment.spec.replicas == 0:
+            scaled_zero = worker_scaled_zero_proven(task_id, apps, core, deployment)
+    return {"Server_Status": FLSe, "worker_scaled_zero": scaled_zero}
 
 
 @app.put("/FLSe/ScalableServerReady/{task_id}")

@@ -68,7 +68,7 @@ class DeviceModelArtifactRepository(
                     format = m.optString("format", "unknown"),
                     source = m.optString("source", "unknown"),
                     fileName = m.optString("name", ""),
-                    checksum = m.optString("checksum", "").lowercase(),
+                    checksum = if (m.isNull("checksum")) "" else m.getString("checksum").lowercase(),
                     size = if (m.has("size") && !m.isNull("size")) m.optLong("size").takeIf { it > 0 } else null,
                     createdAt = m.optString("createdAt", "")
                 ))
@@ -86,40 +86,40 @@ class DeviceModelArtifactRepository(
         require(OBJECT_ID.matches(taskId)) { "Invalid task ID" }
         require(OBJECT_ID.matches(model.id)) { "Invalid model version ID" }
         require(SAFE_TITLE.matches(taskTitle))
-        require(SHA256.matches(model.checksum)) { "Registry SHA-256 not available" }
         val ext = when (model.format.lowercase()) {
             "pth" -> "pth"
             "safetensors" -> "safetensors"
             "onnx" -> "onnx"
             else -> throw IllegalArgumentException("Unsupported artifact format: ${model.format}")
         }
-        val directory = File(root, "$taskId/${model.id}/${model.checksum}")
+        val endpoint = FedOpsWebConfig.apiPath("/model/$taskTitle/versions/${model.id}/download")
+        val response = client.get("$endpoint?transport=authenticated&integrity=sha256")
+        if (!response.isSuccessful) throw IOException("Download authorization HTTP ${response.code}")
+        val url = JSONObject(response.body).getString("url")
+        val registryPath = "/fedops/api/task-releases/tasks/$taskId/models/${model.id}/artifact"
+        require(url == registryPath || url == "/fedops/api/model/$taskTitle/versions/${model.id}/download") { "Unexpected registry URL" }
+        val size = requireNotNull(model.size) { "Missing registry size" }
+        val integrity = JSONObject(response.body).optJSONObject("integrity")
+        if (integrity != null) require(integrity.getString("taskId") == taskId &&
+            integrity.getString("modelVersionId") == model.id && integrity.getLong("size") == size)
+        val checksum = integrity?.getString("checksum") ?: model.checksum
+        require(SHA256.matches(checksum) && (model.checksum.isBlank() || model.checksum == checksum)) { "Unverified registry digest" }
+        val directory = File(root, "$taskId/${model.id}/${checksum}")
         if (!directory.isDirectory && !directory.mkdirs()) throw IOException("Cannot create cache directory")
         val finalFile = File(directory, "model.$ext")
-        if (finalFile.isFile && digest(finalFile) == model.checksum &&
-            (model.size == null || finalFile.length() == model.size)) {
-            return@withContext CachedModelArtifact(finalFile, model.id, model.checksum, finalFile.length())
+        if (finalFile.isFile && finalFile.length() == size && digest(finalFile) == checksum) {
+            return@withContext CachedModelArtifact(finalFile, model.id, checksum, size)
         }
-        val temp = File(directory, "model.$ext.part")
-        if (temp.exists() && !temp.delete()) throw IOException("Cannot clear stale download")
+        val temp = File.createTempFile("model-", ".part", directory)
         try {
-            val endpoint = FedOpsWebConfig.apiPath(
-                "/model/$taskTitle/versions/${model.id}/download"
-            )
-            val response = client.get(endpoint)
-            if (!response.isSuccessful) throw IOException("Download authorization HTTP ${response.code}")
-            val url = JSONObject(response.body).optString("url")
-            // Strictly this release phase supports registry_api, not S3 signed URLs.
-            val expectedPath = "/fedops/api/task-releases/tasks/$taskId/models/${model.id}/artifact"
-            if (url != expectedPath) throw IOException("Unsupported or unexpected artifact URL")
-            val bytes = client.downloadRegistryArtifact(url, temp, onProgress = onProgress)
-            if (model.size != null && bytes != model.size) {
+            val bytes = client.downloadRegistryArtifact(url, temp, onProgress = onProgress,
+                expectedSize = size, expectedSha256 = checksum)
+            if (bytes != size) {
                 throw IOException("Artifact size mismatch: $bytes vs ${model.size}")
             }
             val actualHash = digest(temp)
-            if (actualHash != model.checksum) throw IOException("Artifact SHA-256 mismatch")
+            if (actualHash != checksum) throw IOException("Artifact SHA-256 mismatch")
             // Rename inside a single directory; do not expose an unverified partial file.
-            if (finalFile.exists() && !finalFile.delete()) throw IOException("Cannot remove stale model")
             if (!temp.renameTo(finalFile)) throw IOException("Cannot finalize artifact")
             File(directory, "metadata.json").writeText(JSONObject()
                 .put("taskId", taskId)

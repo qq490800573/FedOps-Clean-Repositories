@@ -1,3 +1,4 @@
+import { artifactReferenceAuthority } from './androidArtifactReferenceAuthority.js';
 import CampaignRun from '../models/campaign_run.js';
 import {campaignReleaseAllowed} from '../lib/campaignReleaseBinding.js';
 import {resolveDeliverySnapshot,deliveryIdentityMatches} from '../lib/deliverySnapshot.js';
@@ -12,7 +13,7 @@ import TaskRelease from '../models/task_release.js';
 import PlatformArtifactSet from '../models/platform_artifact_set.js';
 import DeviceDeliveryRelease from '../models/device_delivery_release.js';
 import { taskPermissions } from '../lib/taskAccess.js';
-import { verifySourceApproval } from '../integrations/sourceApproval.js';
+import { verifySourceApproval, publishedApprovalOptions } from '../integrations/sourceApproval.js';
 import { platformArtifactSets, manifestDigest } from './platformArtifactSets.js';
 import { immutableArtifactFileName } from '../lib/platformArtifactRegistry.js';
 import { validatePlatformArtifactContract } from '../lib/platformArtifactContracts.js';
@@ -25,6 +26,7 @@ const safePath = p => typeof p === 'string' && /^[A-Za-z0-9._/-]+$/.test(p) && !
 export function makeSourceDeviceDelivery({
   tasks=Task, releases=TaskRelease, sets=PlatformArtifactSet, deliveries=DeviceDeliveryRelease,
   permissions=taskPermissions, approval=verifySourceApproval, registry=platformArtifactSets, devices=DeviceRegistration, requests=DownloadRequests, now=()=>new Date(),
+  resolveArtifactReference=artifactReferenceAuthority(process.env.FEDOPS_ANDROID_ARTIFACT_REFERENCES_FILE),
   campaigns=CampaignRun, serverId=()=>process.env.FEDOPS_SOURCE_SERVER_ID, sourceMatches=sourceServerMatches, resolveAuthority=currentPublishedSourceAuthority, resolveHistoricalAuthority=publishedDeliverySourceAuthority,
 }={}) {
   async function access(taskId,user,owner=false) {
@@ -36,10 +38,11 @@ export function makeSourceDeviceDelivery({
     if (owner ? allowed?.isOwner!==true : !(allowed?.canDownloadModels===true && (allowed.isOwner===true || allowed.isParticipant===true))) fail('DELIVERY_PARTICIPATION_REQUIRED',403);
     return task;
   }
-  async function checkedSet(task, binding, installedEvidence=false) {
+  async function checkedSet(task, binding, installedEvidence=false, trace) {
     if (!serverId() || binding.serverId!==serverId() || binding.taskId!==String(task._id)) fail('DELIVERY_SERVER_TASK_MISMATCH');
     const set=await sets.findOne({taskId:task._id,artifactSetId:binding.artifactSetId});
-    if (!set || set.status!=='published' || set.schemaVersion!=='1.2.0') fail('DELIVERY_REGISTRY_NOT_PUBLISHED');
+    trace?.('artifact_record_loaded');
+    if (!set || set.status!=='published' || set.withdrawnAt || set.schemaVersion!=='1.2.0') fail('DELIVERY_REGISTRY_NOT_PUBLISHED');
     const m=set.manifest,p=m?.provenance,s=p?.source;
     if (!validatePlatformArtifactContract('artifact-set',m).valid) fail('DELIVERY_MANIFEST_INVALID');
     if (!m || !s || String(set.taskId)!==binding.taskId || set.manifestSha256!==manifestDigest(m) || set.manifestSha256!==binding.artifactSetManifestSha256 ||
@@ -53,6 +56,7 @@ export function makeSourceDeviceDelivery({
         m.runtime.version!=='1.19.2+fedops.1' || m.publicationPolicy?.deviceCertification!=='not-certified') fail('DELIVERY_SOURCE_BINDING_MISMATCH');
     const {sourceIdentityDigest,verifiedAt,releaseStatusAtVerification,...identity}=s;
     if (manifestDigest(identity)!==sourceIdentityDigest || m.sourceFingerprint!==sourceIdentityDigest) fail('DELIVERY_SOURCE_DIGEST_MISMATCH');
+    trace?.('artifact_digests_verified');
     async function publishedSource() {
       // Read Main's current pointer as well as the frozen Release. Revision is never a lookup key.
       const currentTask=await tasks.findById(task._id);
@@ -61,11 +65,20 @@ export function makeSourceDeviceDelivery({
       const allowedHistorical=installedEvidence || (Boolean(binding.requestId) && await campaignReleaseAllowed(currentTask,binding.releaseId,campaigns));
       const identity=resolveDeliverySnapshot({task:currentTask,included,origin,set,allowHistorical:allowedHistorical});
       if(!deliveryIdentityMatches(binding,identity))fail('DELIVERY_SOURCE_BINDING_MISMATCH');
+      if (!installedEvidence && !included?.extensionKey) {
+        const active = await resolveArtifactReference({taskId:String(task._id), releaseId:s.releaseId,
+          revision:s.revision, modelVersionId:s.modelVersionId});
+        if (active && (active.artifactSetId !== set.artifactSetId || active.manifestSha256 !== set.manifestSha256))
+          fail('DELIVERY_ARTIFACT_NOT_CURRENT');
+      }
       return currentTask;
     }
     await publishedSource();
+    trace?.('release_identity_verified');
     await assertDeliverySourceAuthority({manifest:m,binding,manifestSha256:set.manifestSha256,sourceMatches,resolveAuthority:(installedEvidence||binding.sourceReleaseId||task.currentPublishedReleaseId!==binding.releaseId)?resolveHistoricalAuthority:resolveAuthority});
-    const evidence=await approval(m,'verify',set.manifestSha256,{publishedDelivery:true});
+    trace?.('delivery_source_authority_verified');
+    const evidence=await approval(m,'verify',set.manifestSha256,{...publishedApprovalOptions(set),...(trace && {trace})});
+    trace?.('studio_approval_verified');
     const currentTask=await publishedSource();
     const accountMatches=evidence?.reviewPolicy==='TASK_AUTHORIZED'
       ? evidence.sourceAccountKey===s.accountKey && evidence.taskId===String(currentTask._id)
@@ -188,12 +201,13 @@ export function makeSourceDeviceDelivery({
     if(installedEvidence && (request.status!=='INSTALLED' || !request.installedVerification))fail('DELIVERY_INSTALLATION_RECEIPT_REQUIRED',403);
     if(!await devices.findOne({_id:deviceId,taskId:row.taskId,accountId:user._id,serverId:serverId(),status:'registered'}))fail('DELIVERY_DEVICE_GRANT_REQUIRED',403);
   }
-  async function chosen(taskId,user,deliveryReleaseId,owner=false,deviceId=null,installedEvidence=false) {
+  async function chosen(taskId,user,deliveryReleaseId,owner=false,deviceId=null,installedEvidence=false,trace) {
     const task=await access(taskId,user,owner);
     const row=await deliveries.findOne({taskId:task._id,deliveryReleaseId});
     if (!row || row.bindingSha256!==manifestDigest(row.binding) || deliveryReleaseId!=='device-'+row.bindingSha256) fail('DELIVERY_RELEASE_NOT_FOUND',404);
     if(!owner){if(!row.binding.requestId)fail('DELIVERY_DEVICE_GRANT_REQUIRED',403);await checkedRecipient(row,user,deviceId,installedEvidence);}
-    const set=await checkedSet(task,row.binding,installedEvidence);
+    trace?.('delivery_recipient_verified');
+    const set=await checkedSet(task,row.binding,installedEvidence,trace);
     // Approval and Registry I/O can outlive a participation or grant revocation.
     const currentTask=await access(taskId,user,owner);
     const current=await deliveries.findOne({taskId:task._id,deliveryReleaseId});
@@ -236,8 +250,8 @@ export function makeSourceDeviceDelivery({
   }
   async function manifest(taskId,user,deliveryReleaseId,deviceId=null) {return project(await chosen(taskId,user,deliveryReleaseId,false,deviceId),user);}
   // Internal evidence-only read. It cannot fetch files or renew a download grant.
-  async function installedManifest(taskId,user,deliveryReleaseId,deviceId,expectedManifest) {
-    const selected=await chosen(taskId,user,deliveryReleaseId,false,deviceId,true);
+  async function installedManifest(taskId,user,deliveryReleaseId,deviceId,expectedManifest,trace) {
+    const selected=await chosen(taskId,user,deliveryReleaseId,false,deviceId,true,trace);
     const m=project(selected,user);
     if(m.manifestSha256!==expectedManifest)fail('DELIVERY_ACCOUNT_MANIFEST_MISMATCH',403);
     if(selected.row.binding.requestId) {

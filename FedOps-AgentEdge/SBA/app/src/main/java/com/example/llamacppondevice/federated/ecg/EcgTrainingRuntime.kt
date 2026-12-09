@@ -75,6 +75,7 @@ class EcgTrainingRuntime(
 
     context: Context,
     private val sourceDirectory: File? = null,
+    private val checkLocalSession: (() -> Unit)? = null,
     private val requireSourceExecution: (suspend () -> Unit)? = null,
 
     private val expectedRuntimeKey: String,
@@ -256,6 +257,14 @@ class EcgTrainingRuntime(
     // FIT
     // =================================================
 
+    private suspend fun checkTrainingWork() {
+        val instruction = kotlinx.coroutines.currentCoroutineContext()[com.example.llamacppondevice.federated.runtime.FlowerTrainingInstruction]
+        if (instruction == null || checkLocalSession == null) authorizeExecution() else {
+            instruction.checkActive()
+            checkLocalSession.invoke()
+        }
+    }
+
     override suspend fun authorizeExecution() {
         checkNotNull(requireSourceExecution) { "Source execution gate is required" }.invoke()
     }
@@ -265,11 +274,10 @@ class EcgTrainingRuntime(
         config: FitConfig
     ): FitExecutionResult {
         sourceDirectory?.let { directory ->
-            val gate = checkNotNull(requireSourceExecution) { "Source execution gate is required" }
-            gate()
+            checkTrainingWork()
             val payload = extractor.extract(Uri.parse(datasetUriProvider().trim()))
             return withContext(Dispatchers.Default) {
-                GenericOrtFederatedTrainer.fitEcg(directory, payload, parameters, config, gate, onProgress)
+                GenericOrtFederatedTrainer.fitEcg(directory, payload, parameters, config, ::checkTrainingWork, onProgress)
             }
         }
 
@@ -476,11 +484,10 @@ class EcgTrainingRuntime(
         parameters: FlowerParameters
     ): EvaluateExecutionResult {
         sourceDirectory?.let { directory ->
-            val gate = checkNotNull(requireSourceExecution) { "Source execution gate is required" }
-            gate()
+            checkTrainingWork()
             val payload = extractor.extract(Uri.parse(datasetUriProvider().trim()))
             return withContext(Dispatchers.Default) {
-                GenericOrtFederatedTrainer.evaluateEcg(directory, payload, parameters, gate)
+                GenericOrtFederatedTrainer.evaluateEcg(directory, payload, parameters, ::checkTrainingWork)
             }
         }
 

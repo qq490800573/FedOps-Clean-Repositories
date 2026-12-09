@@ -1,0 +1,13 @@
+[Unit]
+Description=FedOps protected local semantic verifier trigger
+
+[Socket]
+ListenStream=%h/.config/fedops/r11-permanent/semantic-operator/operator.sock
+SocketMode=0600
+DirectoryMode=0700
+Accept=yes
+MaxConnections=2
+ExecStartPost=/usr/bin/python3 %h/.config/fedops/r11-permanent/semantic-operator/allow-signer-socket.py %h/.config/fedops/r11-permanent/semantic-operator/operator.sock
+
+[Install]
+WantedBy=sockets.target

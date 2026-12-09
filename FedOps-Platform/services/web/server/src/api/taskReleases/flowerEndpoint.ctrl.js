@@ -2,6 +2,7 @@ import {activeCampaignMatches} from '../../lib/campaignReleaseBinding.js';
 /** P-FIT-34: read-only, authenticated endpoint lookup. No Gateway mutation. */
 import { androidFlAdmission } from '../../services/androidFlAdmission.js';
 import { readVerifiedFlowerEndpoint } from '../../services/flowerEndpointCatalog.mjs';
+import { campaignPublicationLimit, inspectFlowerCampaignWindow } from '../../services/flowerCampaignWindow.mjs';
 import Task from '../../models/task.js';
 import CampaignRun from '../../models/campaign_run.js';
 
@@ -29,8 +30,25 @@ export async function readFlowerEndpoint(ctx) {
     if (!activeCampaignMatches(task,run,q.releaseId) || run.runId !== admission.campaignRunId) {
       ctx.status=409; ctx.body={code:'FLOWER_ENDPOINT_RUN_CHANGED'}; return;
     }
-    const transport=readVerifiedFlowerEndpoint({runtimeKey,campaignRunId:run.runId,releaseId:q.releaseId});
-    if (!transport) {ctx.status=503;ctx.body={code:'FLOWER_ENDPOINT_GATEWAY_NOT_VERIFIED'};return;}
+    const fixed=ctx.app?.context?.fixedFlowerHttpPolicy;
+    const lookup=fixed?.matchesRuntime(runtimeKey)?fixed.readEndpoint:readVerifiedFlowerEndpoint;
+    const transport=await lookup({runtimeKey,campaignRunId:run.runId,releaseId:q.releaseId});
+    if (!transport) {
+      const publicationReason = campaignPublicationLimit(process.env.FEDOPS_FLOWER_CAMPAIGN_ENROLLMENT,
+        {taskId:String(task._id),runtimeKey,releaseId:q.releaseId,campaignRunId:run.runId});
+      ctx.status=503;
+      ctx.body={code:'FLOWER_ENDPOINT_GATEWAY_NOT_VERIFIED', ...(publicationReason && {publicationReason})};
+      return;
+    }
+    if (process.env.FEDOPS_FLOWER_CAMPAIGN_MODE === 'product') {
+      try {
+        const published=inspectFlowerCampaignWindow(process.env.FEDOPS_FLOWER_CAMPAIGN_WINDOW_FILE);
+        if (published.schemaVersion!==2 || published.taskId!==String(task._id) || published.runtimeKey!==runtimeKey ||
+            published.campaignRunId!==run.runId || published.releaseId!==run.releaseId) throw Error();
+      } catch {
+        ctx.status=503;ctx.body={code:'FLOWER_ENDPOINT_GATEWAY_NOT_VERIFIED'};return;
+      }
+    }
     ctx.body={schemaVersion:'1.0.0',status:'READY',purpose:'endpoint-location-only',
       taskId:String(task._id), runtimeKey, campaignRunId:run.runId,releaseId:q.releaseId,
       artifactSetId:q.artifactSetId, transport, authorization:'REQUIRES_SEPARATE_GATEWAY_JOIN_TOKEN'};

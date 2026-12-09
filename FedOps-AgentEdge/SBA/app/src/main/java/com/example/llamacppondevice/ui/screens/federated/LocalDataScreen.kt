@@ -21,8 +21,8 @@ import com.example.llamacppondevice.viewmodel.FederatedLearningUiState
  val scope=rememberCoroutineScope()
  var localJob by remember{mutableStateOf<kotlinx.coroutines.Job?>(null)}
  var localRunning by remember(key){mutableStateOf(false)}
- var localProgress by remember(key){mutableStateOf("NOT_RUN")}
- var localResult by remember(key){mutableStateOf<String?>(null)}
+ var localProgress by remember(key,state.datasetUri){mutableStateOf("NOT_RUN")}
+ var localResult by remember(key,state.datasetUri){mutableStateOf<String?>(null)}
  var agentProgress by remember(key){mutableStateOf("NOT_RUN")}
  var agentResult by remember(key){mutableStateOf<String?>(null)}
  var activeOperation by remember(key){mutableStateOf("LOCAL_TRAIN")}
@@ -30,6 +30,32 @@ import com.example.llamacppondevice.viewmodel.FederatedLearningUiState
  var agentArtifact by remember(key){mutableStateOf<String?>(null)}
  var agentCatalog by remember(key){mutableStateOf<List<DeviceExecutionClient.InstalledModelVersion>>(emptyList())}
  var catalogError by remember(key){mutableStateOf<String?>(null)}
+ var evidenceStatus by remember(key,state.selectedDatasetId){mutableStateOf<String?>(null)}
+ LaunchedEffect(key,state.datasetUri) {
+  val uri=state.datasetUri ?: return@LaunchedEffect
+  val task=state.registryTaskId ?: return@LaunchedEffect
+  val release=state.releaseId ?: return@LaunchedEffect
+  val saved=try {
+   withContext(Dispatchers.IO){DeviceExecutionClient(context,api).savedLocalTrainResult(task,release,uri)}
+  } catch(e:kotlinx.coroutines.CancellationException){throw e} catch(_:Exception){null}
+  if(saved!=null && !localRunning && localProgress=="NOT_RUN"){
+   localProgress="SUCCEEDED"
+   localResult=saved.getAsJsonObject("metrics").toString()+" · checkpoint SHA256: "+saved.get("checkpointSha256").asString
+  }
+ }
+ LaunchedEffect(key,state.selectedDatasetId,state.datasetUri) {
+  val taskId=state.registryTaskId ?: return@LaunchedEffect
+  val releaseId=state.releaseId ?: return@LaunchedEffect
+  val client=DeviceExecutionClient(context,api)
+  while (true) {
+   evidenceStatus = try {
+    withContext(Dispatchers.IO){client.savedSnapshotEvidence(taskId,releaseId,state.selectedDatasetId)}
+     ?.get("status")?.asString
+   } catch (error:kotlinx.coroutines.CancellationException) { throw error }
+     catch (_:Exception) { "UNAVAILABLE" }
+   kotlinx.coroutines.delay(60_000)
+  }
+ }
  LaunchedEffect(key) {
   val selected=state.registryTaskId
   if(!selected.isNullOrBlank())try {
@@ -69,6 +95,10 @@ import com.example.llamacppondevice.viewmodel.FederatedLearningUiState
    Text("${state.localDataState} · ${state.providerStatus}")
    Text("Selected Dataset: ${state.selectedDatasetId ?: "Not selected"}")
    Text("Training Samples: ${state.localSampleCount ?: "Unknown"}")
+   state.errorMessage?.let{Text(it,color=MaterialTheme.colorScheme.error)}
+   evidenceStatus?.let { status ->
+    Text(if(status=="VERIFIED") "Saved Snapshot numerical evidence verified" else "Saved Snapshot evidence: $status")
+   }
    val dataBusy=localRunning || state.managerRunning || state.localDataState in setOf(com.example.llamacppondevice.federated.data.LocalDataState.IMPORTING,com.example.llamacppondevice.federated.data.LocalDataState.DATASET_SELECTED)
    Text("Select Data Source",style=MaterialTheme.typography.titleMedium)
    Text("Local Import and HealthCollector are independent. Choose one snapshot for training.")
@@ -163,7 +193,6 @@ import com.example.llamacppondevice.viewmodel.FederatedLearningUiState
     }
    }){Text("Run Local Train Test")}
    if(localRunning)TextButton(onClick={localJob?.cancel()}){Text("Cancel ${activeOperation.replace('_',' ')}")}
-   state.errorMessage?.let{Text(it,color=MaterialTheme.colorScheme.error)}
   }}
  }
 }

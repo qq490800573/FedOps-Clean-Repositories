@@ -230,52 +230,8 @@ internal fun sourceDiagnosticDataBinding(contract: JSONObject): JSONObject {
         .put("sourceDataContractSha256", sourceHash)
 }
 
-/** A declaration of user-supplied tensor stage; it does not attest Python execution. */
-internal fun genericRegressionDataBinding(contract: JSONObject): JSONObject {
-    require(isGenericRegressionDeclaration(contract)) { "GENERIC_REGRESSION_CONTRACT_REQUIRED" }
-    val data = contract.getJSONObject("data")
-    val input = data.getJSONObject("input")
-    val target = data.getJSONObject("target")
-    val model = contract.getJSONObject("model")
-    require(data.getString("inputStage") == "source-preprocessed-tensor" &&
-        data.getJSONArray("preprocessing").length() == 0) { "SOURCE_DATA_STAGE_UNSUPPORTED" }
-    require(input.getString("dtype") == "float32" &&
-        model.getJSONObject("input").getString("dtype") == "float32" &&
-        target.getString("dtype") == "float32" && target.getString("semantic") == "continuous" &&
-        !target.has("classes")) { "REGRESSION_TENSOR_DTYPE_MISMATCH" }
-    val inputShape = input.getJSONArray("shape")
-    val targetShape = target.getJSONArray("shape")
-    require(inputShape.toString() == model.getJSONObject("input").getJSONArray("shape").toString() &&
-        targetShape.toString() == model.getJSONObject("output").getJSONArray("shape").toString()) {
-        "REGRESSION_TENSOR_SHAPE_MISMATCH"
-    }
-    val width = checkedElementCount(checkedTensorShape(inputShape))
-    require(checkedElementCount(checkedTensorShape(targetShape)) in 1..65536)
-    val preprocessing = data.getJSONObject("sourcePreprocessing")
-    require(preprocessing.getString("path") == "federated_task/local_training/data_preparation.py" &&
-        preprocessing.getString("sha256").matches(Regex("[a-f0-9]{64}"))) {
-        "SOURCE_PREPROCESSING_IDENTITY_REQUIRED"
-    }
-    val features = data.getJSONArray("sourceFeatures")
-    val names = org.json.JSONArray()
-    val seen = mutableSetOf<String>()
-    var featureWidth = 0
-    for (i in 0 until features.length()) {
-        val feature = features.getJSONObject(i)
-        val name = feature.getString("name")
-        require(name.isNotBlank() && seen.add(name)) { "SOURCE_FEATURE_ORDER_INVALID" }
-        names.put(name)
-        featureWidth = Math.addExact(featureWidth,
-            checkedElementCount(checkedTensorShape(feature.getJSONArray("shape"))))
-    }
-    require(featureWidth == width) { "SOURCE_FEATURE_LAYOUT_UNSUPPORTED" }
-    return JSONObject().put("schemaVersion", "1.0.0")
-        .put("stage", "source-preprocessed-tensor")
-        .put("sourcePreprocessingPath", preprocessing.getString("path"))
-        .put("sourcePreprocessingSha256", preprocessing.getString("sha256"))
-        .put("featureOrder", names).put("inputShape", inputShape).put("inputDtype", "float32")
-        .put("targetShape", targetShape).put("targetDtype", "float32")
-}
+internal fun genericRegressionDataBinding(contract: JSONObject): JSONObject =
+    com.fedops.data.preparedRegressionDataBinding(contract)
 
 internal fun tensorContractDigest(value: JSONObject): String {
     val canonical = com.example.llamacppondevice.federated.device.SourceDeliveryManifest.canonical(

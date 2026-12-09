@@ -70,7 +70,19 @@ class ImportedDatasetStore(private val context:Context) {
   val id=request.getString("datasetId");valid(id);val state=describe(id);require(state.getString("status")=="IMPORTED_READY"){"MISSING_LOCAL_SAMPLES or IMPORT_INTEGRITY_FAILED"}
   val record=checkNotNull(db.importedDatasetDao().active(id));val contract=request.getJSONObject("contract")
   require(contract.getJSONObject("data").getJSONObject("sourceMapping").getString("datasetId")==id){"DATA_CONTRACT_MISMATCH: dataset binding"}
-  val source=FileTensorSource(File(record.filePath),"healthcollector.imported",id);source.validateContract(id,contract)
-  val text=source.openTensorBatch(id,contract);val output=File(context.cacheDir,"fedops_datasets/tensor-${FileTensorSource.sha(text.toByteArray())}.json");output.parentFile!!.mkdirs();output.writeText(text);output
+  val input=File(record.filePath).canonicalFile
+  require(input.parentFile==root.canonicalFile && input.isFile && FileTensorSource.fileSha(input)==record.sha256){"IMPORT_INTEGRITY_FAILED"}
+  val text=FileTensorSource(input,"healthcollector.imported",id).openPreparedCsv(id,contract)
+  require(FileTensorSource.fileSha(input)==record.sha256 && db.importedDatasetDao().active(id)?.versionId==record.versionId){"HEALTH_SOURCE_CHANGED"}
+  val cache=File(context.cacheDir,"fedops_datasets").apply{mkdirs()}
+  val bytes=text.toByteArray(Charsets.UTF_8)
+  val output=File(cache,"tensor-${FileTensorSource.sha(bytes)}.json")
+  val staged=File.createTempFile("tensor-export-", ".tmp",cache)
+  try {
+   staged.writeBytes(bytes)
+   java.nio.file.Files.move(staged.toPath(),output.toPath(),java.nio.file.StandardCopyOption.ATOMIC_MOVE,
+    java.nio.file.StandardCopyOption.REPLACE_EXISTING)
+   output
+  } finally { staged.delete() }
  }
 }

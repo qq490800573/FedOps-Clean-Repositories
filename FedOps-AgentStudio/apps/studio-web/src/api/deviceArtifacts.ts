@@ -43,7 +43,7 @@ export interface SourceReviewState extends DeviceArtifactPreflight {
 export const getSourceReview = (id: string, runId: string, signal?: AbortSignal) =>
   readJson<SourceReviewState>(`${path(id)}/approval?runId=${encodeURIComponent(runId)}`, signal)
 
-export const listConversionRuns = (id: string) => readJson<{ items: DeviceConversionRun[] }>(`${path(id)}/runs`)
+export const listConversionRuns = (id: string, signal?: AbortSignal) => readJson<{ items: DeviceConversionRun[] }>(`${path(id)}/runs`, signal)
 
 export interface AndroidReleaseContext {
   status: 'resolved' | 'ambiguous' | 'unverified' | 'unavailable' | 'not-submitted'

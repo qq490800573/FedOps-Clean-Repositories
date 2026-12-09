@@ -122,7 +122,7 @@ def validate_source(root,manifest,*,verify_checkpoint=True):
     return c
 
 
-def export_source(root, model, data_module, config, manifest, runtime, before, training, *, write):
+def export_source(root, model, data_module, config, manifest, runtime, before, training, *, write, probe_output=None, evaluation_contract=None):
     import torch,numpy as np
     from .owner_source_export import graph_nodes,sampling_declaration
     root=Path(root);description=data_module.describe_input_features();features=description.get('features',[]);label=description.get('label',{})
@@ -150,13 +150,16 @@ def export_source(root, model, data_module, config, manifest, runtime, before, t
        'data':{'decoder':'tensor-npz-v1','inputStage':'source-preprocessed-tensor','input':{'name':name,'shape':list(x.shape[1:]),'axes':axes,'dtype':'float32','encoding':'numeric-tensor'},'target':{'name':label['name'],'shape':output_shape,'axes':['target-axis-'+str(i) for i in range(len(output_shape))],'dtype':'float32','encoding':'numeric-tensor','semantic':'continuous'},'sourceFeatures':features,'sourcePreprocessing':{'path':'federated_task/local_training/data_preparation.py','sha256':before['federated_task/local_training/data_preparation.py']},'preprocessing':[],'batching':batching,'split':split,'verificationSplit':{'trainIndices':list(range(len(x))),'evalIndices':list(range(len(x),len(x)+len(ex)))},'verificationData':{'path':'federated_task/conversion-probes.npz','sha256':hashlib.sha256(raw).hexdigest(),'stage':'model-input'}},
        'training':training,'runtime':{'provider':'onnxruntime-training-cpu','ortVersion':'1.19.2','artifactSchema':'1.2.0','requiredCapabilities':['local-inference','explicit-parameter-inputs','parameter-roundtrip','full-model-training',CAPABILITY]}}
     from .evaluation_contract import derive_evaluation_contract
-    c['training']['evaluationContract']=derive_evaluation_contract(root,output_shape)
+    c['training']['evaluationContract'] = (derive_evaluation_contract(root, output_shape)
+                                           if evaluation_contract is None else evaluation_contract)
     validate(c);rebuilt=build_model(c);rebuilt.load_state_dict(model.state_dict(),strict=True);rebuilt.eval()
     with torch.no_grad():np.testing.assert_allclose(out.numpy(),rebuilt(x).numpy(),rtol=1e-5,atol=1e-6)
     params=parameter_contract(rebuilt)
     if any(params['signature'].get(k)!=manifest['parameterSignature'].get(k) for k in ('tensors','tensorCount','fingerprint')):blocked('PARAMETER_CONTRACT_MISMATCH','Graph and checkpoint parameter selection differ')
     candidate={**manifest,'architecture':ARCHITECTURE,'frameworkVersion':c['model']['frameworkVersion'],'runtimeProfile':runtime,'androidDefinition':{'schemaVersion':VERSION,'kind':'source-fx-graph','originalSourceHashes':before,'conversionContractSha256':digest(c),'parameterContractSha256':hashlib.sha256(canonical_bytes(params)).hexdigest(),'originalForwardParity':'PASS','verificationSamples':'source-authored-non-private-smoke','semanticsAuthority':'source-static-v1','independentReviewRequired':True}}
     if any(hashlib.sha256((root/p).read_bytes()).hexdigest()!=v for p,v in before.items()):blocked('SOURCE_IDENTITY_MISMATCH','Source edited during export')
+    if probe_output is not None:
+        probe_output['npz'] = raw
     if write:
         from .android_source import atomic_json
         legacy=root/'federated_task/android-conversion.json'

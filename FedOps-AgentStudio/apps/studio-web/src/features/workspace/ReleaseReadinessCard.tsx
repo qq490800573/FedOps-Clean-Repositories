@@ -2,7 +2,7 @@ import {artifactPublicationStatus,artifactConflictAdvice} from './artifactPublic
 import { WorkspaceSection, RunFact, RunLog } from './WorkspaceRunPresentation'
 import { useEffect, useRef, useState, type ReactNode } from 'react'
 import { readReleaseReadiness, verifyReleaseAndConvert, readinessScopeMatches, type ReleaseReadiness } from '../../api/releaseReadiness'
-import { getConversionRun, runAndroidWorkflow, readAndroidWorkflow, type AndroidWorkflow, getSourceReview, submitContractReview, readArtifactPublicationJob, startArtifactPublicationJob, type ArtifactPublicationJob, type DeviceConversionRun } from '../../api/deviceArtifacts'
+import { getConversionRun, listConversionRuns, runAndroidWorkflow, readAndroidWorkflow, type AndroidWorkflow, getSourceReview, submitContractReview, readArtifactPublicationJob, startArtifactPublicationJob, type ArtifactPublicationJob, type DeviceConversionRun } from '../../api/deviceArtifacts'
 import { readRegisteredDevices, type DeviceDiscovery } from '../../api/deviceDiscovery'
 import { HttpError } from '../../api/androidHttp'
 import { C } from '../../ui/UIKit'
@@ -28,6 +28,13 @@ function publishedButtonLabel(value: ReleaseReadiness | null, fresh: boolean): s
   return value.status === 'PASS' && value.readinessVerified && value.alreadyOwnerPublished
     ? 'ArtifactSet Published' : 'ArtifactSet published — check required'
 }
+function completedConversionMessage(run: DeviceConversionRun) {
+  const draft = run.result?.snapshotDraft as {status?: string} | undefined
+  return run.status === 'succeeded' && run.exitCode === 0 && draft?.status === 'draft'
+    ? 'Conversion verified. Technical Snapshot available for explicit publication. Runtime certification remains separate.'
+    : undefined
+}
+
 export default function ReleaseReadinessCard({ scope, releaseId, onRead, children, extraLogs = [], technicalDetails, builderProfile = 'ort-training-v1', onConversionRun }: {
   scope: { serverId: string; accountKey: string; localProjectId: string; taskId?: string }
   releaseId?: string
@@ -68,13 +75,49 @@ export default function ReleaseReadinessCard({ scope, releaseId, onRead, childre
       try {
         let workflow:AndroidWorkflow|null=null
         try{workflow=await readAndroidWorkflow(scope.localProjectId,restore.signal);if(active())setWorkflowDisplay(workflow)}catch{ /* Main readiness remains independently readable. */ }
-        const value=await readReleaseReadiness(scope.localProjectId,restore.signal)
-        if(!active())return
-        if(!readinessScopeMatches(value,scope))throw Error('READINESS_SCOPE_MISMATCH')
-        setState(previous=>{
-          const sameRelease=!previous.receipt || previous.receipt.target.releaseId===value.target.releaseId
-          return {...previous,receipt:value,...(!sameRelease?{devices:null,runs:[],selected:null}:{})}
-        });callback.current(value);setFresh(true)
+        let value = await readReleaseReadiness(scope.localProjectId, restore.signal)
+        if (!active()) return
+        if (!readinessScopeMatches(value, scope)) throw Error('READINESS_SCOPE_MISMATCH')
+        let terminal: DeviceConversionRun | undefined
+        if (value.authorizationSource === 'TASK_OWNER' && value.alreadyOwnerPublished) {
+          try {
+            const {items} = await listConversionRuns(scope.localProjectId, restore.signal)
+            if (!active()) return
+            const matching = items.filter(run => {
+              const source = run.result?.sourceProvenance as {taskId?: string; releaseId?: string; modelVersionId?: string} | undefined
+              return Boolean(completedConversionMessage(run) && run.result?.externalDeclarationAuthorizationDigest
+                && run.result?.builderProfile === builderProfile && source?.taskId === value.taskId
+                && source.releaseId === value.target.releaseId && source.modelVersionId === value.target.modelVersionId)
+            })
+            if (matching.length === 1) {
+              const run = matching[0]
+              const candidate = await readReleaseReadiness(scope.localProjectId, restore.signal, run.runId)
+              if (!active()) return
+              if (readinessScopeMatches(candidate, scope) && candidate.target.releaseId === value.target.releaseId
+                  && candidate.conversionRunId === run.runId && candidate.conversionStatus === 'VERIFIED_LOCAL'
+                  && candidate.snapshotDigest && candidate.approval?.reviewType === 'TASK_AUTHORIZED') {
+                value = candidate
+                terminal = run
+              }
+            }
+          } catch { /* The general receipt stays available if exact candidate readback fails. */ }
+        }
+        if (!active()) return
+        setState(previous => {
+          const sameRelease = !previous.receipt || previous.receipt.target.releaseId === value.target.releaseId
+          if (!sameRelease) return {...previous, receipt: value, devices: null, runs: [], selected: null}
+          const latestVerify = previous.runs.find(row => row.operation === 'Verify Release')
+          const message = terminal && completedConversionMessage(terminal)
+          const finished = terminal?.endedAt
+          const restoredTerminal = message && finished && latestVerify && terminal
+            && Date.parse(latestVerify.started) <= Date.parse(finished)
+            && Date.parse(terminal.createdAt) >= Date.parse(latestVerify.started) - 5000
+          const runs = restoredTerminal ? previous.runs.map(row => row.id === latestVerify.id
+            ? {...row, status: 'SUCCEEDED' as Status, finished, stage: 'completed', exitCode: 0, summary: message,
+               progress: {percent: 100, message}} : row) : previous.runs
+          return {...previous, receipt: value, runs}
+        })
+        callback.current(value);setFresh(true)
         setRefreshState(previous=>({...previous,generation,loading:false}))
       }catch(error){if(active()){setFresh(false);setRefreshState({generation,loading:false,error:'State refresh failed. Previous display retained; use Check ArtifactSet to retry. '+String(redactDetails(error instanceof HttpError ? `Studio readiness HTTP ${error.status} · ${error.stage ?? 'readback'} · ${error.message}` : error instanceof Error ? error.message : 'Read unavailable'))})}}
     }
@@ -125,11 +168,11 @@ export default function ReleaseReadinessCard({ scope, releaseId, onRead, childre
   const lifecycle = current?.modelExport ? 'MODEL_EXPORT_PREFLIGHT' : current?.artifactStage ?? current?.conversionStatus ?? (refreshing ? 'RUNNING' : 'UNAVAILABLE')
   const responsibleRole = lifecycle === 'PUBLISHED' ? 'Approved Task Participant' : 'Task Publisher'
   const next = current?.modelExport ? `${current.modelExport.message} Missing: ${current.modelExport.missingFiles.join(', ') || 'See diagnostic'}. ${current.modelExport.requiredAction}` : ['APPROVED','OWNER_REVIEW_APPROVED','REGISTRY_READY'].includes(lifecycle)
-    ? 'Task publisher: Publish ArtifactSet resumes Registry Upload/Verify. Confirm Publish only after Ready; require PUBLISHED readback.'
+    ? 'Task publisher: Publish ArtifactSet resumes Registry upload, verification and published readback.'
     : lifecycle === 'PUBLISHED'
     ? 'Approved Task Participant: prepare the published Artifact through same-account Task access. Installation and runtime evidence must still be verified.'
     : !current ? 'Loading current Main authority through read-only checks; use Check ArtifactSet to retry a failed refresh.'
-    : current.conversionStatus === 'VERIFIED_LOCAL' ? 'Task publisher: Publish ArtifactSet → Registry technical verification → Confirm Publish. Existing Run/Snapshot is reused; no second personnel approval.'
+    : current.conversionStatus === 'VERIFIED_LOCAL' ? 'Task publisher: Select Publish ArtifactSet. The existing Run and Snapshot are reused for Registry verification and publication.'
     : 'Task publisher: Verify Release runs eligibility checks and converts or reuses this Published Source. Inspect Run Output for the exact failing stage.'
 
   const selected = data.runs.find(run => run.id === data.selected)
@@ -152,7 +195,7 @@ export default function ReleaseReadinessCard({ scope, releaseId, onRead, childre
     const publishedReadOnly = operation === 'Verify Release' && publishedReceiptShown(current)
     try {
       if (operation !== 'Check Device') {
-        let selectedRunId = operation === 'Check ArtifactSet' ? undefined : current?.conversionRunId ?? undefined
+        let selectedRunId = operation === 'Check ArtifactSet' && current?.artifact?.status === 'published' ? undefined : current?.conversionRunId ?? undefined
         let verifyPublishedReceipt = false
         let publishedConversionConfirmation: string | undefined
         let reuseVerifiedRun = canViewVerifiedRun
@@ -217,8 +260,8 @@ export default function ReleaseReadinessCard({ scope, releaseId, onRead, childre
             stage = 'Durable Registry publication job'
             let job=(await readArtifactPublicationJob(scope.localProjectId,selectedRunId,abort.signal)).job
             if(abort.signal.aborted || epoch.current.generation!==chosen)return
+            setPublicationJob(job)
             if(!job || ['failed','cancelled'].includes(job.status)){
-              if(!window.confirm(`Publish the exact verified ArtifactSet for R${receipt.target.revision}? Upload/verification continues as a durable server job. Existing files are reused. Unknown final Publish outcomes are read back without automatic retry. This does not authorize devices.`))throw Error('ARTIFACT_PUBLICATION_CANCELLED')
               job=(await startArtifactPublicationJob(scope.localProjectId,selectedRunId,receipt.snapshotDigest,Boolean(job))).job
             }
             if(abort.signal.aborted || epoch.current.generation!==chosen)return
@@ -305,7 +348,7 @@ export default function ReleaseReadinessCard({ scope, releaseId, onRead, childre
     if(operation==='Publish ArtifactSet' && (!verified || current?.reviewPolicy!=='TASK_AUTHORIZED'))return 'A verified Snapshot and current Task publisher permission are required.'
     return ''
   }
-  const errorCategory=selected && selected.status!=='SUCCEEDED' ? /NO_PUBLISHED_RELEASE/.test(selected.code??'')?'Release not published':/UNSUPPORTED/.test(selected.code??'')?'Conversion unsupported':/PARAMETER.*MISMATCH/.test(selected.code??'')?'Parameter Contract mismatch':/APPROVAL|REVIEW_REQUIRED/.test(selected.code??'')?'Snapshot approval required':/TRUST|TRUSTED_APPROVAL/.test(selected.code??'')?'Artifact trust unavailable':selected.operation==='Check Device'?(selected.http===403?'Device not authorized':'Device API unavailable'):selected.operation==='Publish ArtifactSet'?(selected.stage==='delivery-read'?'Delivery read failed; inspect Registry status':'Registry publication failed'):selected.operation==='Verify Release'?'Conversion failed':'Operation unavailable' : ''
+  const errorCategory=selected && ['FAILED','BLOCKED','UNAVAILABLE'].includes(selected.status) ? /NO_PUBLISHED_RELEASE/.test(selected.code??'')?'Release not published':/UNSUPPORTED/.test(selected.code??'')?'Conversion unsupported':/PARAMETER.*MISMATCH/.test(selected.code??'')?'Parameter Contract mismatch':/APPROVAL|REVIEW_REQUIRED/.test(selected.code??'')?'Snapshot approval required':/TRUST|TRUSTED_APPROVAL/.test(selected.code??'')?'Artifact trust unavailable':selected.operation==='Check Device'?(selected.http===403?'Device not authorized':'Device API unavailable'):selected.operation==='Publish ArtifactSet'?(selected.stage==='delivery-read'?'Delivery read failed; inspect Registry status':'Registry publication failed'):selected.operation==='Verify Release'?'Conversion failed':'Operation unavailable' : ''
   const snapshot = current?.snapshotDigest
     ? `${fresh ? 'Verified binding' : 'Last known binding; current check unavailable'} · Release ${current.target.releaseId} · Source ${current.sourceIdentityDigest ?? 'unavailable'} · Run ${current.conversionRunId ?? 'unavailable'} · Snapshot ${current.snapshotDigest}`
     : 'Snapshot binding unavailable'
@@ -341,26 +384,10 @@ export default function ReleaseReadinessCard({ scope, releaseId, onRead, childre
         return <Button key={operation} variant={operation==='Verify Release'?'primary':'ghost'} disabled={Boolean(reason)} disabledReason={reason} onClick={()=>void operate(operation)}>{operation==='Publish ArtifactSet' ? publishedButtonLabel(current,fresh) : operation}</Button>
       })}</div>
       <p className="android-muted">Task authorization: {currentAuthorization}</p>
-      <p className="android-muted" data-verify-path="R2">Verify route R2: {publishedReceiptShown(current) ? 'Published receipt (read-only)' : 'Source preparation / verification'}</p>
+      <p className="android-muted" data-verify-path="R2">Verify route: {publishedReceiptShown(current) ? 'Published receipt (read-only)' : 'Source preparation / verification'}</p>
       <p className="android-muted">Verify checks conversion and Source integrity. Registry publication and device runtime verification remain separate technical operations. Backend Task authorization remains authoritative.</p>
     </WorkspaceSection>
-    {publicationReadError && <p role="status" className="android-notice">{publicationReadError}</p>}
-    {publicationJob && <WorkspaceSection title="Registry Publication Job">
-      <div role="status"><strong>{publicationJob.status} · {publicationJob.runId}</strong>
-        <p>{publicationJob.result?.publicationProgress ? `${publicationJob.result.publicationProgress.completed}/${publicationJob.result.publicationProgress.total} verified · uploaded ${publicationJob.result.publicationProgress.uploadedVerified} · reused ${publicationJob.result.publicationProgress.verifiedExisting} · remaining ${publicationJob.result.publicationProgress.remaining}` : 'Accepted; waiting for persisted progress'}</p>
-        {publicationJob.result?.error && <p role="alert">{publicationJob.result.error.code} · {publicationJob.result.error.stage}{publicationJob.result.error.outcomeUnknown?' · Read server result; no automatic Publish retry.':''}</p>}
-        <details><summary>Job identity / file progress</summary><pre>{JSON.stringify(redactDetails(publicationJob.result),null,2)}</pre></details>
-      </div>
-    </WorkspaceSection>}
-    <WorkspaceSection title="Current Result / Next Action">
-      <div className="android-notice" role={selected && ['FAILED','BLOCKED','UNAVAILABLE'].includes(selected.status)?'alert':'status'} data-state={selected?.status??overall}>
-        <strong>{selected?`${selected.operation} · ${selected.status}`:'IDLE · No local operation selected'}</strong>
-        {selected && <p>{selected.summary}</p>}
-        <p><strong>Next Action:</strong> {next}</p>
-      </div>
-      {children}
-    </WorkspaceSection>
-    <TechnicalDetailsLogs logs={extraLogs} details={{source:current,diagnostics:technicalDetails}} />
+    {children}
     <details className="android-device-details"><summary>Device Details · {deviceFresh?'Current server response':'Stale / Unavailable'}</summary>
       {deviceError && <p role="alert">{deviceError}</p>}
       {!data.devices?.items.length && <p>{data.devices?'No registered devices in the last response.':'Device state unavailable. Check Device to retry.'}</p>}
@@ -380,6 +407,16 @@ export default function ReleaseReadinessCard({ scope, releaseId, onRead, childre
           <div className="android-notice" data-state={selected.status}><strong>{selected.status==='SUCCEEDED'?'Result':errorCategory}</strong><p>{selected.summary}</p>{selected.code && <code>{selected.code}</code>}</div>
           <RunLog output={[selected.output,...selected.events.map(e=>`${e.time} ${e.level} [${e.stage}] ${e.code} ${e.message}`)].filter(Boolean).join('\n') || 'No detailed output was provided.'} />
         </>:<p className="android-muted">Actual logs appear here after a run starts.</p>}
+        <p><strong>Next Action:</strong> {next}</p>
+        {publicationReadError && <p role="status" className="android-notice">{publicationReadError}</p>}
+        {publicationJob && <WorkspaceSection title="Registry Publication Job">
+          <div role="status"><strong>{publicationJob.status} · {publicationJob.runId}</strong>
+            <p>{publicationJob.result?.publicationProgress ? `${publicationJob.result.publicationProgress.completed}/${publicationJob.result.publicationProgress.total} verified · uploaded ${publicationJob.result.publicationProgress.uploadedVerified} · reused ${publicationJob.result.publicationProgress.verifiedExisting} · remaining ${publicationJob.result.publicationProgress.remaining}` : 'Accepted; waiting for persisted progress'}</p>
+            {publicationJob.result?.error && <p role="alert">{publicationJob.result.error.code} · {publicationJob.result.error.stage}{publicationJob.result.error.outcomeUnknown?' · Read server result; no automatic Publish retry.':''}</p>}
+            <details><summary>Job identity / file progress</summary><pre>{JSON.stringify(redactDetails(publicationJob.result),null,2)}</pre></details>
+          </div>
+        </WorkspaceSection>}
+        <TechnicalDetailsLogs logs={extraLogs} details={{source:current,diagnostics:technicalDetails}} />
       </div></WorkspaceSection>
     </div>
   </section>

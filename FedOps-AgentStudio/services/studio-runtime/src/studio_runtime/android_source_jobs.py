@@ -1,10 +1,11 @@
 """File/process boundary for isolated release-source conversion jobs."""
+import hashlib
 import json
 import os
 from pathlib import Path
 import signal
 import subprocess
-from .android_source import atomic_json, freeze_sources, verify_inputs, checked_source_bundle
+from .android_source import atomic_json, freeze_sources, verify_inputs, checked_source_bundle, open_source_archive
 from .converter_python import select_converter_python
 
 
@@ -17,6 +18,12 @@ def prepare_source_job(root, run_id, project, source, inventory, runtime_invento
     atomic_json(directory / 'source-catalog.json', catalog)
     freeze_sources(project, directory / 'input', inventory)
     freeze_sources(project, directory / 'input', runtime_inventory)
+    published_manifest = project / 'release-manifest.json'
+    if published_manifest.is_file() and source.get('sourceReleaseManifestSha256'):
+        raw = published_manifest.read_bytes()
+        if hashlib.sha256(raw).hexdigest() != source['sourceReleaseManifestSha256']:
+            raise ValueError('SOURCE_MANIFEST_HASH_MISMATCH')
+        (directory / 'published-release-manifest.json').write_bytes(raw)
     return directory
 
 
@@ -38,6 +45,15 @@ def execute_source_job(directory, project, progress=lambda: None):
     authority_dir = os.environ.get('FEDOPS_SOURCE_DECLARATION_AUTHORITY_DIR')
     if authority_dir:
         environment['FEDOPS_SOURCE_DECLARATION_AUTHORITY_DIR'] = authority_dir
+    trust_anchor = os.environ.get('FEDOPS_SOURCE_DECLARATION_TRUST_ANCHOR')
+    if trust_anchor:
+        environment['FEDOPS_SOURCE_DECLARATION_TRUST_ANCHOR'] = trust_anchor
+    evidence_dir = os.environ.get('FEDOPS_SEMANTIC_DATA_EVIDENCE_DIR')
+    if evidence_dir:
+        environment['FEDOPS_SEMANTIC_DATA_EVIDENCE_DIR'] = evidence_dir
+    for key in ('FEDOPS_SEMANTIC_DATA_AUTHORITY_DIR', 'FEDOPS_SEMANTIC_DATA_AUTHORITY_UID'):
+        if key in os.environ:
+            environment[key] = os.environ[key]
     process = subprocess.Popen([str(select_converter_python(project)), '-m',
         'studio_runtime.android_source_worker', str(directory)], cwd=directory / 'input',
         env=environment, stdout=subprocess.PIPE, stderr=subprocess.PIPE, text=True, start_new_session=True)
@@ -51,7 +67,7 @@ def execute_source_job(directory, project, progress=lambda: None):
         try: code = json.loads(stderr.strip().splitlines()[-1])['code']
         except (ValueError,IndexError,KeyError,TypeError): code = 'SOURCE_CONVERSION_WORKER_FAILED'
         from .android_conversion_contract import ERRORS
-        if code not in ERRORS and (not isinstance(code,str) or not re.fullmatch(r'(?:ORT_TRAINING|TRAINING|SOURCE_ARTIFACT|SOURCE_CONVERSION|EXTERNAL_DECLARATION)_[A-Z_]{1,100}',code)):
+        if code not in ERRORS and (not isinstance(code,str) or not re.fullmatch(r'(?:ORT_TRAINING|TRAINING|SOURCE_ARTIFACT|SOURCE_CONVERSION|EXTERNAL_DECLARATION|DATA_EVIDENCE|PREPARED_SOURCE|FORMAL_PREPARED)_[A-Z_]{1,100}',code)):
             code = 'SOURCE_CONVERSION_WORKER_FAILED'
         raise RuntimeError(code)
     result = json.loads(stdout.strip().splitlines()[-1])
@@ -80,14 +96,13 @@ def verified_conversion_artifact(root, run):
     The verificationBundleId is not a Platform ArtifactSet ID. Registry creation
     continues to require its independent approval, using the existing adapter.
     """
-    import zipfile
     if run.get('status') != 'succeeded':
         raise ValueError('VERIFIED_RELEASE_BUNDLE_REQUIRED')
     result = run.get('result') or {}
     if result.get('runId') != run.get('runId'):
         raise ValueError('SOURCE_RUN_ID_MISMATCH')
     archive = checked_release_bundle(root, result)
-    with zipfile.ZipFile(archive) as bundle:
+    with open_source_archive(archive) as bundle:
         manifest = json.loads(bundle.read('verification-manifest.json'))
         requirements = json.loads(bundle.read('contracts/runtime_requirements.json'))
     return dict(verificationBundleId=result['verificationBundleId'], status='verified-local',

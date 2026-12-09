@@ -1,0 +1,10 @@
+apiVersion: v1
+kind: Service
+metadata:
+  name: fedops-unified-gateway-candidate
+spec:
+  type: ClusterIP
+  selector:
+    app: fedops-unified-gateway-candidate
+  ports:
+    - {name: tls, port: 443, targetPort: tls}

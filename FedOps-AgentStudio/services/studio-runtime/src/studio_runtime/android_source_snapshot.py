@@ -3,8 +3,7 @@ import json
 import copy
 import hashlib
 from pathlib import Path
-import zipfile
-from .android_source import verify_inputs, verify_runtime_protocol, digest
+from .android_source import verify_inputs, verify_runtime_protocol, digest, open_source_archive
 from .android_source_jobs import checked_release_bundle
 from .device_contract_snapshot import build_snapshot
 from .device_conversion_orchestrator import trusted_registry
@@ -40,7 +39,7 @@ def snapshot_contracts(contracts):
     return projected
 
 
-def build_source_snapshot(root: Path, run: dict) -> dict:
+def build_source_snapshot(root: Path, run: dict, *, publication_time=None) -> dict:
     if (run.get('kind') != 'generic-device-artifact-verify' or run.get('status') != 'succeeded'):
         raise ValueError('VERIFIED_RELEASE_BUNDLE_REQUIRED')
     result = run.get('result') or {}
@@ -71,7 +70,10 @@ def build_source_snapshot(root: Path, run: dict) -> dict:
     contracts = provider.declare_contracts(inputs,release)
     provider.validate_contracts(inputs,release,contracts)
     training_proof = None
-    with zipfile.ZipFile(archive) as bundle:
+    with open_source_archive(archive) as bundle:
+        if result.get('preparedSourceEvidenceDigest') is not None:
+            from .prepared_runtime_contract import verify_prepared_runtime_bundle
+            verify_prepared_runtime_bundle(inputs, source, contracts, result, bundle, publication_time=publication_time)
         if result.get('builderProfile') == 'ort-training-v1':
             from .server_training import verify_training_proof, runtime_requirements, training_semantics
             training_proof = json.loads(bundle.read('contracts/server_verification.json'))

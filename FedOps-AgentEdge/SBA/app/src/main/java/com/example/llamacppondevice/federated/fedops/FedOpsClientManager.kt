@@ -1,6 +1,7 @@
 package com.example.llamacppondevice.federated.fedops
 
 import android.util.Log
+import com.example.llamacppondevice.federated.runtime.FlowerTrainingInstruction
 
 import com.example.llamacppondevice.federated.flower.FlowerGrpcClient
 import com.example.llamacppondevice.federated.flower.FlowerParameterCodec
@@ -23,11 +24,16 @@ import kotlinx.coroutines.CompletableDeferred
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.Job
+import kotlinx.coroutines.NonCancellable
 import kotlinx.coroutines.SupervisorJob
 import kotlinx.coroutines.cancel
+import kotlinx.coroutines.cancelAndJoin
+import kotlinx.coroutines.currentCoroutineContext
 import kotlinx.coroutines.delay
+import kotlinx.coroutines.ensureActive
 import kotlinx.coroutines.isActive
 import kotlinx.coroutines.launch
+import kotlinx.coroutines.withContext
 
 
 /**
@@ -143,6 +149,8 @@ class FedOpsClientManager(
      *
      * A callback failure must never break the FL session.
      */
+    private val flowerTlsSockets: ((String) -> javax.net.ssl.SSLSocketFactory?)? = null,
+
     private val requestJoinCredential: (suspend (String) -> String)? = null,
 
     private val onRuntimeStatusChanged:
@@ -801,6 +809,14 @@ class FedOpsClientManager(
                 Throwable
             ) {
 
+                if (t is com.example.llamacppondevice.federated.device.FlowerJoinWindowClosed) {
+                    isRunning = false
+                    clientOnline = false
+                    updateRuntimeStatus(phase = FederatedRuntimePhase.ERROR,
+                        message = "Server ready · Join window closed", error = "FLOWER_JOIN_DISABLED")
+                    return
+                }
+
                 Log.e(
                     TAG,
                     "Manager loop error",
@@ -808,6 +824,12 @@ class FedOpsClientManager(
                 )
 
 
+                // A reconnect starts a new Flower stream without metrics from the failed one.
+                observedFitRound = 0
+                runtimeTotalRounds = null
+                runtimeLoss = null
+                runtimeAccuracy = null
+                runtimeNumExamples = null
                 updateRuntimeStatus(
                     phase =
                         FederatedRuntimePhase.ERROR,
@@ -861,12 +883,19 @@ class FedOpsClientManager(
                     endpoint.port,
                 tls =
                     endpoint.tls,
-                joinCredential = credential
+                joinCredential = credential,
+                tlsSocketFactory = if (endpoint.tls) flowerTlsSockets?.invoke(endpoint.host) else null
             )
 
 
+        val diagnosticSession = java.util.UUID.randomUUID().toString()
+        Log.w(TAG, "FLOWER_FIT_TRACE session=$diagnosticSession stage=JOIN_OPEN elapsedMs=${android.os.SystemClock.elapsedRealtime()}")
+
         val sessionDone =
             CompletableDeferred<Unit>()
+        val sessionContext = currentCoroutineContext()
+        val sessionWork = SupervisorJob(sessionContext[Job])
+        val messageScope = CoroutineScope(sessionContext + sessionWork)
 
         // Flower server messages share the same training state and must be processed
         // one at a time (a FIT cannot race a subsequent EVALUATE_INS).
@@ -947,20 +976,22 @@ class FedOpsClientManager(
                 onServerMessage = {
                         message ->
 
-                    scope.launch {
+                    messageScope.launch {
                         messageMutex.lock()
                         try {
 
-                            handleServerMessage(
-                                client =
-                                    client,
-
-                                message =
-                                    message,
-
-                                sessionDone =
-                                    sessionDone
-                            )
+                            val dispatch: suspend () -> Unit = {
+                                handleServerMessage(client, message, sessionDone, diagnosticSession)
+                            }
+                            if (message.msgCase == ServerMessage.MsgCase.FIT_INS ||
+                                message.msgCase == ServerMessage.MsgCase.EVALUATE_INS) {
+                                val work = FlowerTrainingInstruction(trainingRuntime::authorizeExecution)
+                                try {
+                                    work.run(dispatch)
+                                } finally {
+                                    Log.i(TAG, "FLOWER_WORK session=$diagnosticSession type=${message.msgCase} ${work.summary()}")
+                                }
+                            } else dispatch()
 
                         } catch (
                             t:
@@ -999,6 +1030,7 @@ class FedOpsClientManager(
 
                 onError = {
                         throwable ->
+                    sessionWork.cancel()
 
                     Log.e(
                         TAG,
@@ -1020,6 +1052,7 @@ class FedOpsClientManager(
 
 
                 onCompleted = {
+                    sessionWork.cancel()
 
                     Log.i(
                         TAG,
@@ -1070,6 +1103,7 @@ class FedOpsClientManager(
 
                 client.close()
             }
+            withContext(NonCancellable) { sessionWork.cancelAndJoin() }
 
 
             isTraining =
@@ -1098,7 +1132,8 @@ class FedOpsClientManager(
     private suspend fun handleServerMessage(
         client: FlowerGrpcClient,
         message: ServerMessage,
-        sessionDone: CompletableDeferred<Unit>
+        sessionDone: CompletableDeferred<Unit>,
+        diagnosticSession: String
     ) {
 
         when (
@@ -1111,9 +1146,17 @@ class FedOpsClientManager(
 
             ServerMessage.MsgCase.FIT_INS -> {
                 val fitProtocol = httpClient.currentProtocol()
+                val attempt = java.util.UUID.randomUUID().toString()
+                var stage = "AUTHORIZATION"
+                fun trace(value: String) {
+                    stage = value
+                    Log.w(TAG, "FLOWER_FIT_TRACE session=$diagnosticSession attempt=$attempt stage=$stage elapsedMs=${android.os.SystemClock.elapsedRealtime()}")
+                }
+                trace(stage)
                 try {
 
-                trainingRuntime.authorizeExecution()
+                val work = checkNotNull(currentCoroutineContext()[FlowerTrainingInstruction])
+                work.checkActive()
                 val fitIns =
                     message.fitIns
 
@@ -1151,6 +1194,7 @@ class FedOpsClientManager(
                 // Decode using task runtime's Parameter Contract
                 // ------------------------------------------------
 
+                trace("PARAMETER_DECODE")
                 val globalParameters =
                     FlowerParameterCodec.fromProto(
                         parameters =
@@ -1165,6 +1209,7 @@ class FedOpsClientManager(
                 // Runtime-specific parameter validation
                 // ------------------------------------------------
 
+                trace("PARAMETER_CONTRACT")
                 fitProtocol?.validate(fitIns.configMap,globalParameters,trainingRuntime.parameterLayout,true)
                 trainingRuntime.validate(
                     globalParameters
@@ -1222,6 +1267,7 @@ class FedOpsClientManager(
                 // Generic local runtime
                 // ------------------------------------------------
 
+                trace("NATIVE_FIT")
                 val result =
                     trainingRuntime.fit(
                         parameters =
@@ -1236,14 +1282,13 @@ class FedOpsClientManager(
                 // Validate parameters returned by local runtime
                 // ------------------------------------------------
 
+                trace("RESULT_CONTRACT")
+                currentCoroutineContext().ensureActive()
                 trainingRuntime.validate(
                     result.parameters
                 )
 
 
-                trainingRuntime.authorizeExecution()
-                latestParameters =
-                    result.parameters
 
 
                 updateRuntimeStatus(
@@ -1274,15 +1319,17 @@ class FedOpsClientManager(
                 // Build FIT_RES
                 // ------------------------------------------------
 
+                trace("RESULT_ENCODE")
                 val response =
                     buildFitResponse(
                         result, fitProtocol
                     )
 
 
-                client.send(
-                    response
-                )
+                trace("RESULT_SEND")
+                work.submit { client.send(response) }
+                latestParameters = result.parameters
+                trace("RESULT_SUBMITTED")
                 // Only advance the local Run round after FIT_RES was submitted.
                 // A send exception leaves the round failed, never falsely completed.
                 fitProtocol?.completedFit()
@@ -1321,6 +1368,7 @@ class FedOpsClientManager(
                         "FIT_RES sent; waiting for next server instruction"
                 )
                 } catch (error: Throwable) {
+                    Log.w(TAG, "FLOWER_FIT_FAILURE session=$diagnosticSession attempt=$attempt stage=$stage type=${error.javaClass.simpleName} grpc=${io.grpc.Status.fromThrowable(error).code} elapsedMs=${android.os.SystemClock.elapsedRealtime()}")
                     fitProtocol?.failedFit()
                     throw error
                 }
@@ -1333,7 +1381,8 @@ class FedOpsClientManager(
 
             ServerMessage.MsgCase.EVALUATE_INS -> {
                 val evaluateProtocol = httpClient.currentProtocol()
-                trainingRuntime.authorizeExecution()
+                val work = checkNotNull(currentCoroutineContext()[FlowerTrainingInstruction])
+                work.checkActive()
                 val evaluateIns =
                     message.evaluateIns
 
@@ -1392,12 +1441,8 @@ class FedOpsClientManager(
                 // Build EVALUATE_RES
                 // ------------------------------------------------
 
-                trainingRuntime.authorizeExecution()
-                client.send(
-                    buildEvaluateResponse(
-                        result, evaluateProtocol
-                    )
-                )
+                val response = buildEvaluateResponse(result, evaluateProtocol)
+                work.submit { client.send(response) }
 
 
                 Log.i(
@@ -1994,7 +2039,8 @@ class FedOpsClientManager(
             if (uri.scheme != "grpcs" || uri.port != 443 || uri.rawUserInfo != null ||
                 uri.rawQuery != null || uri.rawFragment != null ||
                 uri.rawPath.orEmpty().isNotEmpty() ||
-                !host.matches(Regex("rt-[a-f0-9]{12}-[a-f0-9]{12}\\..+"))) {
+                !(host.matches(Regex("rt-[a-f0-9]{12}-[a-f0-9]{12}\\..+")) ||
+                    httpClient.permitsFixedFlowerEndpoint(host))) {
                 Log.e(TAG, "FLOWER_TLS_ENDPOINT_INVALID")
                 return null
             }
@@ -2098,7 +2144,8 @@ class FedOpsClientManager(
                 port =
                     endpoint.port,
                 tls =
-                    endpoint.tls
+                    endpoint.tls,
+                tlsSocketFactory = if (endpoint.tls) flowerTlsSockets?.invoke(endpoint.host) else null
             )
 
 

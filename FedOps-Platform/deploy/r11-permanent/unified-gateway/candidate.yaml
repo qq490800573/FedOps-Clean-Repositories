@@ -1,0 +1,49 @@
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: fedops-unified-gateway-candidate
+spec:
+  replicas: 1
+  strategy:
+    type: Recreate
+  selector:
+    matchLabels:
+      app: fedops-unified-gateway-candidate
+  template:
+    metadata:
+      labels:
+        app: fedops-unified-gateway-candidate
+    spec:
+      automountServiceAccountToken: false
+      securityContext:
+        fsGroup: 1000
+        seccompProfile:
+          type: RuntimeDefault
+      containers:
+        - name: envoy
+          image: envoyproxy/envoy:v1.36.4
+          args: ["-c", "/config/envoy.json", "--log-level", "warning"]
+          ports:
+            - name: tls
+              containerPort: 10443
+          readinessProbe:
+            tcpSocket:
+              port: tls
+          securityContext:
+            runAsNonRoot: true
+            runAsUser: 1000
+            allowPrivilegeEscalation: false
+            readOnlyRootFilesystem: true
+            capabilities:
+              drop: ["ALL"]
+          volumeMounts:
+            - {name: config, mountPath: /config, readOnly: true}
+            - {name: tls, mountPath: /run/flower-tls, readOnly: true}
+      volumes:
+        - name: config
+          configMap:
+            name: fedops-unified-gateway-candidate
+        - name: tls
+          secret:
+            secretName: fedops-unified-gateway-tls
+            defaultMode: 0440

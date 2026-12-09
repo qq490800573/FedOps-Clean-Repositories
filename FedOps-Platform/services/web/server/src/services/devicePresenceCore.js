@@ -28,7 +28,7 @@ export function makeDevicePresence({tasks,devices,permissions,delivery,
     let manifest,downloadLive=true;
     try {manifest=await delivery.manifest(taskId,user,report.deliveryReleaseId,deviceId);}
     catch(error) {
-      if(!delivery.installedManifest)throw error;
+      if(!delivery.installedManifest||error.status!==403||error.message!=='DELIVERY_DEVICE_GRANT_REQUIRED')throw error;
       const proof=await delivery.installedManifest(taskId,user,report.deliveryReleaseId,deviceId,report.manifestSha256);
       if(proof.installationVerified!==true)throw error;
       manifest=proof.manifest;downloadLive=false;

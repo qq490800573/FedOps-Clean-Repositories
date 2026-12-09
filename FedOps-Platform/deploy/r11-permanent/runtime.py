@@ -1,6 +1,7 @@
 #!/usr/bin/env python3
 """Persistent FedOps R11 host launcher and Demo checks; no Campaign writes."""
 import argparse, json, os, subprocess, sys, time, urllib.request, re, hashlib, ipaddress
+import http.client, http.cookies, socket, ssl
 from pathlib import Path
 
 HOME=Path.home()
@@ -148,8 +149,95 @@ def wait(fn,timeout=75):
         except Exception:time.sleep(2)
     raise RuntimeError('RECOVERY_HEALTH_TIMEOUT')
 
+def wait_backend_ready(owner_credentials=None, *, timeout=150):
+    """Poll the existing process and TLS path within one cold-start budget."""
+    started = time.monotonic()
+    phases = {}
+    def elapsed():
+        return round(time.monotonic() - started, 3)
+
+    def attempt(name, probe):
+        if name in phases:
+            return
+        delay = None
+        while time.monotonic() - started < timeout:
+            if config()['systemdManaged']:
+                state = call(['systemctl', '--user', 'show', 'fedops-r11-backend.service',
+                              '-p', 'ActiveState', '--value'], timeout=5).stdout.strip()
+                check(state not in ('failed', 'inactive'), 'BACKEND_PROCESS_' + state.upper())
+            try:
+                probe()
+                phases[name] = elapsed()
+                return
+            except (OSError, RuntimeError, ValueError, subprocess.TimeoutExpired) as error:
+                delay = error
+            time.sleep(.5)
+        raise RuntimeError('BACKEND_READINESS_TIMEOUT:' + name) from delay
+
+    if config()['systemdManaged']:
+        def process():
+            result = call(['systemctl', '--user', 'show', 'fedops-r11-backend.service',
+                           '-p', 'MainPID', '--value'], timeout=5)
+            check(result.returncode == 0 and int(result.stdout or '0') > 0, 'BACKEND_PROCESS_PENDING')
+        attempt('process', process)
+    attempt('listen4000', lambda: same_process('backend', 4000))
+    attempt('httpHealth', lambda: check(
+        get('http://127.0.0.1:4000/fedops/api/health') ==
+        {'status': 'ok', 'service': 'fedops-web-backend'}, 'BACKEND_HEALTH'))
+    attempt('tlsHealth', gateway_health)
+    if owner_credentials is not None:
+        attempt('ownerLoginAndTaskQuery', lambda: authenticated_gateway_check(owner_credentials))
+    return phases
+
+
+class BackendAuthenticationRejected(Exception):
+    pass
+
+
+def authenticated_gateway_check(credential_path):
+    gateway = read('gateway.json')
+    host, ip = gateway['env']['R11_API_HOST'], gateway_ip(gateway)
+    context = ssl.create_default_context(cafile=str(CONF / 'tls/ca.crt'))
+    credentials = json.loads(Path(credential_path).read_text())
+    payload = json.dumps({field: credentials[field] for field in ('username', 'password')})
+
+    class GatewayConnection(http.client.HTTPSConnection):
+        def connect(self):
+            with socket.create_connection((ip, 18445), timeout=5) as upstream:
+                self.sock = context.wrap_socket(upstream, server_hostname=host)
+
+    connection = GatewayConnection(host, 8445, timeout=8, context=context)
+    try:
+        connection.request('POST', '/fedops/api/auth/login', payload,
+                           {'Content-Type': 'application/json'})
+        response = connection.getresponse()
+        response.read()
+        if 400 <= response.status < 500:
+            raise BackendAuthenticationRejected('BACKEND_OWNER_LOGIN_' + str(response.status))
+        check(response.status == 200, 'BACKEND_OWNER_LOGIN_' + str(response.status))
+        cookies = http.cookies.SimpleCookie()
+        for key, value in response.getheaders():
+            if key.lower() == 'set-cookie':
+                cookies.load(value)
+        check(bool(cookies), 'BACKEND_OWNER_SESSION_MISSING')
+        connection.request('GET', '/fedops/api/tasks/me', headers={
+            'Cookie': '; '.join(f'{key}={morsel.value}' for key, morsel in cookies.items())})
+        response = connection.getresponse()
+        response.read()
+        if 400 <= response.status < 500:
+            raise BackendAuthenticationRejected('BACKEND_TASK_QUERY_' + str(response.status))
+        check(response.status == 200, 'BACKEND_TASK_QUERY_' + str(response.status))
+    finally:
+        connection.close()
+
+
 def recover(repair_network=False):
     c=config();check(sha(CONF/'studio.compose.json')==c['studioConfigSha256'],'STUDIO_CONFIG_DRIFT')
+    signer = c.get('studioSignerService')
+    if signer:
+        for name in c['studioSignerVolumes']:
+            check(call(['docker','volume','inspect',name]).returncode==0,'SIGNER_VOLUME_MISSING')
+        check(call(compose(c)+['up','-d','--no-deps','--no-build','--pull','never','--no-recreate',signer],90).returncode==0,'STUDIO_SIGNER_RECOVER_FAILED')
     # No pull, build, remove, campaign command or scaling. Refuse foreign container.
     r=call(['docker','inspect',c['studioContainer']])
     if r.returncode==0:
@@ -168,7 +256,8 @@ def recover(repair_network=False):
         else:
             with (CONF/(kind+'.log')).open('ab') as log:
                 subprocess.Popen([sys.executable,'-B',__file__,'--launch',kind],stdin=subprocess.DEVNULL,stdout=log,stderr=subprocess.STDOUT,start_new_session=True,close_fds=True)
-        wait(lambda:same_process(kind,port))
+        wait(lambda:same_process(kind,port), timeout=150 if kind=='backend' else 75)
+    wait_backend_ready()
     if repair_network:repair_proxy(c,gateway_ip(read('gateway.json')))
     return demo()
 
@@ -194,10 +283,24 @@ def demo():
     print(json.dumps(result,indent=2));return 0 if all(v=='PASS' for k,v in result.items() if k not in ('windows_boot_recovery','real_fl')) else 2
 
 def main():
-    p=argparse.ArgumentParser();g=p.add_mutually_exclusive_group(required=True);g.add_argument('--launch',choices=['backend','gateway']);g.add_argument('--demo',action='store_true');g.add_argument('--recover',action='store_true');p.add_argument('--repair-network',action='store_true',help='Explicitly update only existing 8445 and 443 Windows PortProxy connect addresses');a=p.parse_args();os.umask(0o077)
+    p = argparse.ArgumentParser()
+    actions = p.add_mutually_exclusive_group(required=True)
+    actions.add_argument('--launch', choices=['backend','gateway'])
+    actions.add_argument('--demo', action='store_true')
+    actions.add_argument('--recover', action='store_true')
+    actions.add_argument('--backend-ready', action='store_true')
+    p.add_argument('--owner-credentials', type=Path, help='Existing operator credential file for the TLS readiness check')
+    p.add_argument('--repair-network', action='store_true',
+                   help='Explicitly update only existing 8445 and 443 Windows PortProxy connect addresses')
+    a = p.parse_args()
+    os.umask(0o077)
     try:
+        check(a.owner_credentials is None or a.backend_ready, 'OWNER_CREDENTIALS_REQUIRE_BACKEND_READY')
         check(not a.repair_network or a.recover,'REPAIR_NETWORK_REQUIRES_RECOVER')
+        if a.backend_ready:
+            print(json.dumps(wait_backend_ready(a.owner_credentials), indent=2))
+            return 0
         if a.launch:launch(a.launch)
         return recover(a.repair_network) if a.recover else demo()
-    except Exception as e:print('BLOCKED='+ (str(e) if isinstance(e,RuntimeError) else type(e).__name__),file=sys.stderr);return 1
+    except Exception as e:print('BLOCKED='+ (str(e) if isinstance(e,(RuntimeError, BackendAuthenticationRejected)) else type(e).__name__),file=sys.stderr);return 1
 if __name__=='__main__':sys.exit(main())

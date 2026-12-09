@@ -23,7 +23,8 @@ def read_authorized_declaration(path, inputs, source, verify):
     statement = envelope['statement']
     fields = {'schemaVersion', 'identity', 'sourceFiles', 'declaration', 'declarationDigest',
               'evaluationDigest', 'reviewer', 'evidenceDigest'}
-    if not isinstance(statement, dict) or set(statement) != fields or statement['schemaVersion'] != '1.0.0':
+    if (not isinstance(statement, dict) or set(statement) not in (fields, fields | {'expiresAt'})
+            or statement['schemaVersion'] != '1.0.0'):
         raise ValueError('EXTERNAL_DECLARATION_INVALID')
     if not verify(statement['reviewer'], canonical_bytes(statement), envelope['signature']):
         raise ValueError('EXTERNAL_DECLARATION_UNAUTHORIZED')
@@ -48,7 +49,8 @@ def validate_authorized_statement(statement, inputs, source):
 
 def apply_authorized_declaration(derived, contracts, envelope):
     statement = envelope['statement']
-    if 'rawSourceDeclaration' in derived['data']:
+    existing = derived['data'].get('rawSourceDeclaration')
+    if existing is not None and existing.get('declarationDigest') != statement['declarationDigest']:
         raise ValueError('EXTERNAL_DECLARATION_CONFLICT')
     evaluation = derived['training'].get('sourceEvaluation')
     if evaluation is None or digest(evaluation) != statement['evaluationDigest']:
@@ -56,15 +58,18 @@ def apply_authorized_declaration(derived, contracts, envelope):
     value = validate_raw_mapping(statement['declaration'], contracts['data']['descriptor'])
     if digest(value) != statement['declarationDigest']:
         raise ValueError('EXTERNAL_DECLARATION_DIGEST_MISMATCH')
-    derived['data']['rawSourceDeclaration'] = {
+    authorized = {
         'sourceDataContractSha256': derived['data']['sourceDataContractSha256'],
         'declaration': value,
         'declarationDigest': statement['declarationDigest'],
         'status': 'PARITY_UNVERIFIED',
     }
+    if existing is not None and existing != authorized:
+        raise ValueError('EXTERNAL_DECLARATION_CONFLICT')
+    derived['data']['rawSourceDeclaration'] = authorized
 
 
-def _configured_authorization(source):
+def _configured_authorization(source, *, publication_time=None):
     """Read the operator-maintained authorization record. No request controls this path."""
     import os
     import stat
@@ -97,7 +102,12 @@ def _configured_authorization(source):
     record = json.loads(raw)
     if set(record) != {'schemaVersion', 'expiresAt', 'envelope', 'publicKey'} or record['schemaVersion'] != '1.0.0':
         raise ValueError('EXTERNAL_DECLARATION_AUTHORITY_INVALID')
-    if datetime.fromisoformat(record['expiresAt']) <= datetime.now(timezone.utc):
+    now = datetime.now(timezone.utc)
+    if publication_time is not None and (publication_time.tzinfo is None or publication_time > now):
+        raise ValueError('REGISTRY_PUBLICATION_TIME_INVALID')
+    checked_at = publication_time if publication_time is not None else now
+    if (record['envelope']['statement'].get('expiresAt') != record['expiresAt']
+            or datetime.fromisoformat(record['expiresAt']) <= checked_at):
         raise ValueError('EXTERNAL_DECLARATION_UNAUTHORIZED')
     return record
 
@@ -107,7 +117,7 @@ def configured_external_declaration(source):
     return None if record is None else record['envelope']
 
 
-def configured_declaration_verifier(source):
+def configured_declaration_verifier(source, *, publication_time=None):
     def verify(reviewer, statement, signature):
         import hmac
         import re
@@ -115,7 +125,7 @@ def configured_declaration_verifier(source):
         import tempfile
         from pathlib import Path
 
-        record = _configured_authorization(source)
+        record = _configured_authorization(source, publication_time=publication_time)
         if record is None:
             return False
         envelope = record['envelope']
@@ -124,8 +134,9 @@ def configured_declaration_verifier(source):
                 or not hmac.compare_digest(signature, envelope['signature'])
                 or not hmac.compare_digest(statement, canonical_bytes(envelope['statement']))):
             return False
-        key = record['publicKey']
-        if not isinstance(key, str) or not key.startswith('-----BEGIN PUBLIC KEY-----\n') or len(key) > 1024:
+        from .source_declaration_signing import trusted_public_key
+        key = trusted_public_key()
+        if key is None or not hmac.compare_digest(key, record['publicKey']):
             return False
         with tempfile.TemporaryDirectory(prefix='fedops-declaration-') as directory:
             root = Path(directory)

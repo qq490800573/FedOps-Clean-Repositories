@@ -14,7 +14,7 @@ from studio_runtime.android_conversion_jobs import RUN_MANAGER
 from studio_runtime.android_source import describe_source
 from studio_runtime.android_source_snapshot import build_source_snapshot
 from studio_runtime.device_contract_snapshot import digest
-from .source_conversion import output_root, conversion_runs
+from .source_conversion import output_root, conversion_run, conversion_runs
 from .source_registry import projection_for_source, verify_readback, registry_prefix
 from .release_context import validate_release_id
 from studio_runtime.android_source_jobs import verified_conversion_artifact
@@ -236,9 +236,22 @@ def published_registry_fallback(session, prefix, task, permissions, remote, sour
                   historical.get('localProjectId') == result['localProjectId'])
     local_run = None
     if same_scope:
-        projected, _ = projection_for_source(historical, provenance['conversionRunId'], provenance['snapshotDigest'])
-        require(projected == manifest, 'READINESS_PUBLISHED_LOCAL_PROJECTION_MISMATCH')
-        local_run = provenance['conversionRunId']
+        try:
+            projected, _ = projection_for_source(historical, provenance['conversionRunId'], provenance['snapshotDigest'])
+        except ValueError as error:
+            if str(error) != 'DATA_EVIDENCE_EXPIRED':
+                raise
+            history = conversion_run(result['localProjectId'], result['accountKey'], provenance['conversionRunId'])
+            historical_result = history.get('result') or {}
+            if (history.get('status') != 'succeeded'
+                    or historical_result.get('sourceProvenance') != historical
+                    or not historical_result.get('semanticCertificateId')):
+                raise
+            # Return the already verified Registry receipt. It supplies no
+            # local draft, new publication capability, or execution grant.
+        else:
+            require(projected == manifest, 'READINESS_PUBLISHED_LOCAL_PROJECTION_MISMATCH')
+            local_run = provenance['conversionRunId']
     after = readiness_request(session, prefix + '/context')
     latest = readiness_request(session, prefix + '/releases/' + quote_segment(release_id))
     latest = latest.get('release', latest)
@@ -258,6 +271,18 @@ def published_registry_fallback(session, prefix, task, permissions, remote, sour
         reasonCodes=[], canPrepare=False, canCreateDraft=False, deliveryAuthorized=False,
         executionAuthorized=False, delivery=dict(status='NOT_EVALUATED', capability='UNKNOWN',
             reasonCode='DELIVERY_NOT_EVALUATED_BY_PUBLISHED_CHECK'))
+
+
+def pending_authorized_conversion(published_runs, unpublished_runs, authorization_digest):
+    """Select only an unpublished conversion for the current signed declaration."""
+    def matches(row):
+        return (row[0].get('result') or {}).get('externalDeclarationAuthorizationDigest') == authorization_digest
+    if authorization_digest is None or any(matches(row) for row in published_runs):
+        return None
+    pending = [row for row in unpublished_runs if matches(row)]
+    if len(pending) > 1:
+        raise ValueError('READINESS_AUTHORIZED_CONVERSION_AMBIGUOUS')
+    return pending[0] if pending else None
 
 
 def release_readiness(project, account, session, project_id, release_id=None, run_id=None):
@@ -331,14 +356,22 @@ def release_readiness(project, account, session, project_id, release_id=None, ru
         r = run.get('result') or {}; frozen = r.get('sourceProvenance') or {}
         if (run.get('kind') != 'generic-device-artifact-verify'
                 or not reconciled_run_matches(run,source,session_authority(session))): continue
-        matched_run = True
         if run.get('status') != 'succeeded':
+            matched_run = True
             if result['conversionStatus'] == 'NOT_GENERATED':
                 result.update(conversionStatus='IN_PROGRESS' if run.get('status') in ('queued','running') else 'FAILED', conversionRunId=run['runId'])
             continue
         if frozen.get('serverId')==source.get('serverId') and any(frozen.get(k) != source.get(k) for k in source if k not in ('verifiedAt', 'releaseStatusAtVerification')):
             raise ValueError('READINESS_RUN_IDENTITY_MISMATCH')
-        snapshot = build_source_snapshot(output_root(), run)
+        try:
+            snapshot = build_source_snapshot(output_root(), run)
+        except ValueError as error:
+            if run_id is not None or not r.get('semanticCertificateId') or str(error) != 'DATA_EVIDENCE_EXPIRED':
+                raise
+            # An expired attempt remains immutable and addressable. The current
+            # release may use the ordinary Verify flow for a renewed attempt.
+            continue
+        matched_run = True
         if r.get('builderProfile') != 'ort-training-v1' or not has_approved_snapshot(frozen, snapshot):
             local_verified.append((run, snapshot, verified_conversion_artifact(output_root(), run)))
             continue
@@ -360,6 +393,24 @@ def release_readiness(project, account, session, project_id, release_id=None, ru
         registry_result = published_registry_fallback(session, prefix, task, permissions, remote, source, result)
         if registry_result is not None:
             return registry_result
+    if run_id is None and published and can_publish and candidates:
+        from studio_runtime.authorized_source_declaration import configured_external_declaration
+        authorized = configured_external_declaration(source)
+        if authorized is not None:
+            approval_digest = digest(authorized)
+            completed = [row for row in approved_local if not row[-1] or row[-1]['status'] != 'published']
+            pending = pending_authorized_conversion(candidates, completed + local_verified, approval_digest)
+            if pending is not None:
+                candidates = []
+                if len(pending) == 5:
+                    approved_local = [pending]
+                else:
+                    approved_local = []
+                    local_verified = [pending]
+    if len(candidates) > 1 and run_id is None and published and can_publish:
+        authoritative = published_registry_fallback(session, prefix, task, permissions, remote, source, result)
+        if authoritative is not None:
+            return authoritative
     if len(candidates) != 1:
         if not candidates and approved_local:
             run, snapshot, local, manifest, registered = approved_local[0]

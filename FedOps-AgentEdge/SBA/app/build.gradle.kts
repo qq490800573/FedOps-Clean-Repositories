@@ -1,3 +1,4 @@
+import java.net.URI
 import java.security.cert.CertificateFactory
 import java.security.cert.X509Certificate
 
@@ -15,9 +16,31 @@ val fedopsLabDomain = providers.gradleProperty("fedopsLabDomain").orNull
 require((fedopsLabCaPath == null) == (fedopsLabDomain == null)) {
     "fedopsLabCaFile and fedopsLabDomain must be supplied together"
 }
+val fedopsFlowerLabSuffix = providers.gradleProperty("fedopsFlowerLabSuffix").orNull
+require(fedopsFlowerLabSuffix == null || (
+    fedopsLabCaPath != null &&
+    fedopsFlowerLabSuffix.matches(Regex("[a-z0-9-]+(\\.[a-z0-9-]+)+"))
+)) { "Flower lab trust requires a valid suffix and the existing debug CA" }
+val fedopsFlowerLabFixedHost = providers.gradleProperty("fedopsFlowerLabFixedHost").orNull
+require(fedopsFlowerLabFixedHost == null || (
+    fedopsFlowerLabSuffix != null &&
+    fedopsFlowerLabFixedHost.matches(Regex("[a-z0-9-]+(\\.[a-z0-9-]+)+")) &&
+    fedopsFlowerLabFixedHost.endsWith(".$fedopsFlowerLabSuffix")
+)) { "Fixed Flower lab host must be explicitly configured within the existing debug trust suffix" }
+val fedopsFlowerLabApiOrigin = providers.gradleProperty("fedopsFlowerLabApiOrigin").orNull
+require(fedopsFlowerLabApiOrigin == null || (
+    fedopsFlowerLabFixedHost != null &&
+    URI(fedopsFlowerLabApiOrigin).let { origin ->
+        origin.scheme == "https" && origin.host == fedopsLabDomain &&
+            origin.port in -1..65535 && origin.port != 0 &&
+            origin.rawAuthority == origin.host + (if (origin.port == -1) "" else ":${origin.port}") &&
+            origin.rawPath.isEmpty() && origin.rawQuery == null && origin.rawFragment == null
+    }
+)) { "Separate Flower debug ingress requires the exact configured HTTPS API origin" }
 val fedopsTlsRes = layout.buildDirectory.dir("generated/fedopsDebugTls/res")
 val generateFedOpsDebugTls = tasks.register("generateFedOpsDebugTls") {
     inputs.property("labDomain", fedopsLabDomain ?: "")
+    inputs.property("flowerLabFixedHost", fedopsFlowerLabFixedHost ?: "")
     if (fedopsLabCaPath != null) inputs.file(file(fedopsLabCaPath))
     outputs.dir(fedopsTlsRes)
     doLast {
@@ -35,7 +58,13 @@ val generateFedOpsDebugTls = tasks.register("generateFedOpsDebugTls") {
             cert.checkValidity()
             val rawDir = dest.resolve("raw").apply { mkdirs() }
             ca.copyTo(rawDir.resolve("fedops_lab_ca.crt"), overwrite = true)
-            """<domain-config cleartextTrafficPermitted="false"><domain includeSubdomains="true">$domain</domain><trust-anchors><certificates src="system"/><certificates src="@raw/fedops_lab_ca"/></trust-anchors></domain-config>"""
+            val apiTrust = """<domain-config cleartextTrafficPermitted="false"><domain includeSubdomains="true">$domain</domain><trust-anchors><certificates src="system"/><certificates src="@raw/fedops_lab_ca"/></trust-anchors></domain-config>"""
+            val fixedTrust = fedopsFlowerLabFixedHost
+                ?.takeUnless { it.equals(domain, ignoreCase = true) || it.endsWith(".$domain", ignoreCase = true) }
+                ?.let { fixed ->
+                    """<domain-config cleartextTrafficPermitted="false"><domain includeSubdomains="false">$fixed</domain><trust-anchors><certificates src="system"/><certificates src="@raw/fedops_lab_ca"/></trust-anchors></domain-config>"""
+                }.orEmpty()
+            apiTrust + fixedTrust
         } else ""
         xmlDir.resolve("fedops_r11_strict_network_security_config.xml").writeText(
             """<network-security-config><base-config cleartextTrafficPermitted="false"><trust-anchors><certificates src="system"/></trust-anchors></base-config>$domainConfig</network-security-config>"""
@@ -70,9 +99,19 @@ android {
 
     buildTypes {
         debug {
+            // Opt-in only for real-device ABI commissioning. Release stays on the verified baseline.
+            if (providers.gradleProperty("fedopsRegressionRuntimeProbe").orNull == "true") {
+                buildConfigField("String", "FEDOPS_ANDROID_RUNTIME_ABI", "\"3.0.0\"")
+            }
+            buildConfigField("String", "FEDOPS_FLOWER_LAB_SUFFIX", "\"${fedopsFlowerLabSuffix.orEmpty()}\"")
+            buildConfigField("String", "FEDOPS_FLOWER_LAB_FIXED_HOST", "\"${fedopsFlowerLabFixedHost.orEmpty()}\"")
+            buildConfigField("String", "FEDOPS_FLOWER_LAB_API_ORIGIN", "\"${fedopsFlowerLabApiOrigin.orEmpty()}\"")
             buildConfigField("boolean", "FEDOPS_DEBUG_USB", (providers.gradleProperty("fedopsDebugUsb").orNull == "true").toString())
         }
         release {
+            buildConfigField("String", "FEDOPS_FLOWER_LAB_SUFFIX", "\"\"")
+            buildConfigField("String", "FEDOPS_FLOWER_LAB_FIXED_HOST", "\"\"")
+            buildConfigField("String", "FEDOPS_FLOWER_LAB_API_ORIGIN", "\"\"")
             buildConfigField("boolean", "FEDOPS_DEBUG_USB", "false")
             isMinifyEnabled = false
             proguardFiles(

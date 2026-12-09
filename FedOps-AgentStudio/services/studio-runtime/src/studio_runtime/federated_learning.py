@@ -466,12 +466,22 @@ def _confirmed_completion(
     target = campaign_run.get("targetGlobalModelVersion")
     if not isinstance(rounds, int) or rounds < 1 or not isinstance(target, int):
         return None
+    actual = campaign_run.get("actualOutputGlobalModelVersion")
+    if type(actual) is not int or not 0 < actual <= 9007199254740991:
+        actual = None
     evidence = next((event for event in reversed(events)
         if event.get("stage") == "global_model_updated"
         and event.get("round") == rounds
         and event.get("taskId") == state.get("taskId")
         and event.get("releaseId") == state.get("releaseId")
-        and event.get("targetGlobalModelVersion") == target), None)
+        and (
+            event.get("targetGlobalModelVersion") == target
+            or (actual is not None and actual != target
+                and event.get("globalModelVersion") == actual
+                and event.get("targetGlobalModelVersion") == actual
+                and event.get("clientInstanceId") == state.get("clientInstanceId")
+                and bool(state.get("clientInstanceId")))
+        )), None)
     if not evidence:
         return None
     for event in events:
@@ -482,9 +492,6 @@ def _confirmed_completion(
                 or "Stream removed (Socket closed)" not in message
                 or str(event.get("timestamp") or "") < str(evidence.get("timestamp") or "")):
                 return None
-    actual = campaign_run.get("actualOutputGlobalModelVersion")
-    if type(actual) is not int or not 0 < actual <= 9007199254740991:
-        actual = None
     return {
         "schemaVersion": 1, "timestamp": _now(), "stage": "completed",
         "taskId": state.get("taskId"), "releaseId": state.get("releaseId"),
@@ -1243,8 +1250,9 @@ class ParticipationManager:
                 release_id=release.get("releaseId"),
                 client_instance_id=state.get("clientInstanceId"),
             )
+        transport_events = _read_events(event_path, HISTORY_EVENT_LIMIT)
         recorded_events = [
-            *_read_events(event_path),
+            *transport_events,
             *_read_events(event_path.with_name("local-metrics.jsonl"), HISTORY_EVENT_LIMIT),
         ]
         events = _merge_live_run_events(
@@ -1254,18 +1262,16 @@ class ParticipationManager:
             release_id=release.get("releaseId"),
             client_instance_id=state.get("clientInstanceId"),
         )
-        events = _normalize_model_lifecycle_events(
-            events,
-            model=model,
-            campaign=(
-                campaign_run.get("campaign")
-                if isinstance(campaign_run.get("campaign"), dict)
-                else manifest.get("campaign")
-                if isinstance(manifest.get("campaign"), dict)
-                else None
-            ),
+        campaign = campaign_run.get("campaign")
+        if not isinstance(campaign, dict):
+            campaign = manifest.get("campaign") if isinstance(manifest.get("campaign"), dict) else None
+        events = _normalize_model_lifecycle_events(events, model=model, campaign=campaign)
+        # Display history is bounded. Preserve terminal transport evidence even
+        # when later local batch metrics fill that window.
+        terminal_events = _normalize_model_lifecycle_events(
+            transport_events, model=model, campaign=campaign,
         )
-        confirmation = _confirmed_completion(state, campaign_run, events)
+        confirmation = _confirmed_completion(state, campaign_run, [*terminal_events, *events])
         if confirmation and not state.get("completionConfirmed"):
             # Never delete the transport failure: append separate authoritative
             # completion evidence, then stop only this session's supervisor.

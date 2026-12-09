@@ -73,6 +73,8 @@ def validate_owner_export(root, manifest, declaration=None, *, checkpoint=None, 
     """
     evidence = manifest.get('androidDefinition') or {}
     if evidence.get('kind') != 'source-fx-graph':
+        if declaration is not None and declaration.get('training', {}).get('sourceEvaluation') is not None:
+            blocked('SOURCE_IDENTITY_MISMATCH', 'Classification evaluation requires frozen Owner graph evidence')
         return
     hashes = evidence.get('originalSourceHashes')
     if not isinstance(hashes, dict) or not hashes:
@@ -86,6 +88,17 @@ def validate_owner_export(root, manifest, declaration=None, *, checkpoint=None, 
     expected = evidence.get('conversionContractSha256')
     if expected is not None and digest(declaration) != expected:
         blocked('SOURCE_IDENTITY_MISMATCH', 'Owner conversion contract changed after graph export')
+    recipe = declaration['training'].get('sourceEvaluation')
+    if recipe is not None:
+        from .formal_training_profile import resolve_source_evaluation
+        evaluation_path = 'federated_task/local_training/training.py'
+        training_source = safe_file(root, evaluation_path).read_bytes()
+        if (declaration['schemaVersion'] != '1.1.0'
+                or hashes.get(evaluation_path) != hashlib.sha256(training_source).hexdigest()
+                or recipe != resolve_source_evaluation(
+                    training_source, declaration['model']['output']['shape'],
+                    declaration['training']['loss'])):
+            blocked('SOURCE_IDENTITY_MISMATCH', 'Classification evaluation differs from frozen Source')
     if verify_checkpoint:
         checkpoint = Path(checkpoint) if checkpoint is not None else safe_file(root, 'model_release/model.safetensors')
         if hashlib.sha256(checkpoint.read_bytes()).hexdigest() != manifest.get('sha256'):
@@ -142,6 +155,12 @@ def validate(c):
         if budget>MAX_ELEMENTS:blocked('RUNTIME_CAPABILITY_MISMATCH','Model allocation limit')
         # No serialized objects, callable/class paths, expressions or imports.
         if any(not isinstance(v,(int,float,bool,str,list,type(None))) for v in node['attributes'].values()): blocked('MISSING_MODEL_EXPORT')
+    recipe = t.get('sourceEvaluation')
+    if recipe is not None and (not newer or not isinstance(recipe, dict)
+            or recipe.get('recipe') != 'classification-weighted-f1-v1'
+            or t.get('fitEvaluationPolicy') != 'main-python-v1'
+            or t.get('federatedEvaluationPartition') != 'test'):
+        blocked('MISSING_DATA_CONTRACT', 'Unsupported formal classification evaluation')
     if d.get('decoder')!='tensor-npz-v1': blocked('MISSING_DATA_CONTRACT','Only explicit numeric tensor archives supported')
     tensor_schema(d.get('input'),'MISSING_DATA_CONTRACT');tensor_schema(d.get('target'),'MISSING_DATA_CONTRACT')
     if d['target'].get('semantic')!='class-index' or d['target']['dtype']!='int64' or d['target']['shape']!=[1]:
@@ -150,6 +169,8 @@ def validate(c):
     if not isinstance(classes,list) or any(type(x) not in (str,int) for x in classes) or len(classes)<2 or len(set(map(str,classes)))!=len(classes): blocked('MISSING_DATA_CONTRACT','Explicit distinct classes required')
     if d['input']['name']!=m['input']['name']: blocked('MISSING_DATA_CONTRACT','Input binding name mismatch')
     if m['output']['shape']!=[len(classes)]: blocked('MISSING_DATA_CONTRACT','Input/output semantics differ')
+    if recipe is not None and (classes != list(range(len(classes))) or recipe.get('classes') != len(classes)):
+        blocked('MISSING_DATA_CONTRACT', 'Classification evaluation requires exact ordered class indices')
     sequential=d.get('batching')=={'order':'sequential','dropLast':False} and d.get('split',{}).get('policy')=='explicit-provider-indices'
     source_sampling=newer and d.get('batching',{}).get('order')=='torch-dataloader-v1' and type(d['batching'].get('seed')) is int and d.get('split',{}).get('policy')=='torch-random-split-v1'
     if not sequential and not source_sampling:blocked('MISSING_DATA_CONTRACT','Explicit supported source batching/split required')
@@ -229,6 +250,9 @@ def load_samples(root,c,split="train"):
     d=c['data']
     if str(x.dtype)!=('float32' if desc.get('stage')=='model-input' else d['input']['dtype']) or str(y.dtype)!=('float32' if c['schemaVersion']=='1.2.0' else 'int64') or (list(y.shape[1:])!=d['target']['shape'] if c['schemaVersion']=='1.2.0' else y.ndim!=1) or len(x)!=len(y) or not 1<=len(y)<=1024:
         blocked('MISSING_DATA_CONTRACT','Tensor dtype/sample count')
+    sample_shape = c['model']['input']['shape'] if desc.get('stage') == 'model-input' else d['input']['shape']
+    if list(x.shape[1:]) != sample_shape:
+        blocked('MISSING_DATA_CONTRACT', 'Verification sample shape differs from declared input axes')
     for step in ([] if desc.get('stage')=='model-input' else d['preprocessing']):
         op=step['op']
         if op=='cast-float32':x=x.astype(np.float32)
@@ -315,7 +339,7 @@ def validate_contracts(project,release,contracts):
 
 
 def backend_configuration():
-    names=['android_conversion_contract.py','device_conversion_generic.py','server_training.py','android_conversion_sandbox.py','android_source_worker.py','authorized_source_declaration.py','device_conversion_orchestrator.py','device_onnx_utils.py','main_python_device_provider.py','tensor_regression_source.py','evaluation_contract.py','formal_training_profile.py','android_source.py','device_conversion_bundle.py']
+    names=['android_conversion_contract.py','device_conversion_generic.py','server_training.py','android_conversion_sandbox.py','android_source_worker.py','android_source_jobs.py','android_source_snapshot.py','authorized_source_declaration.py','verified_prepared_source.py','source_semantic_binding.py','semantic_job_authorization.py','semantic_container_job.py','prepared_source_mapping.py','prepared_runtime_contract.py','trusted_data_evidence.py','semantic_signing_role.py','source_declaration_signing.py','source_declaration_signing_service.py','device_conversion_orchestrator.py','device_onnx_utils.py','main_python_device_provider.py','tensor_regression_source.py','evaluation_contract.py','formal_training_profile.py','android_source.py','device_conversion_bundle.py']
     return {'converter':PROVIDER,'version':VERSION,'bindingPolicy':'exact-converter-source-v1','sourceHashes':{n:hashlib.sha256((Path(__file__).parent/n).read_bytes()).hexdigest() for n in names}}
 
 

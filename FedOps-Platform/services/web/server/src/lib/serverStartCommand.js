@@ -1,3 +1,5 @@
+import { setTimeout as delay } from 'node:timers/promises';
+
 const V3_START_COMMAND = [
   'cd /app/code',
   'mkdir -p /app/data/logs',
@@ -23,6 +25,26 @@ const V3_STOP_COMMAND = [
 
 const shellQuote = (value) => `'${String(value).replace(/'/g, `'"'"'`)}'`;
 
+export async function recoverCampaignStart(error, observe, {
+  now = () => performance.now(),
+  wait = delay,
+} = {}) {
+  const ambiguous = !error.response
+    && ['ECONNRESET', 'ECONNABORTED', 'ETIMEDOUT', 'EPIPE'].includes(error.code);
+  const deadline = now() + (ambiguous ? 15000 : 8000);
+  do {
+    const remaining = Math.floor(deadline - now());
+    if (remaining <= 0) return false;
+    const result = await observe(Math.min(remaining, ambiguous ? 2500 : 8000));
+    if (result !== 'pending') return result === 'verified';
+    if (!ambiguous) return false;
+    const pause = Math.floor(deadline - now());
+    if (pause <= 0) return false;
+    await wait(Math.min(pause, 1000));
+  } while (now() < deadline);
+  return false;
+}
+
 export const campaignEnvironmentCommand = (campaign, campaignRun = null) => {
   if (!campaign) return '';
   const strategy = typeof campaign.strategy === 'string'
@@ -43,6 +65,26 @@ export const campaignEnvironmentCommand = (campaign, campaignRun = null) => {
     .map(([name, value]) => `export ${name}=${shellQuote(value)}`)
     .join(' && ');
 };
+
+const workerReleaseReady = 'FEDOPS_WORKER_RELEASE_READY';
+
+export const workerReleaseCheckCommand = (release) => {
+  const { release_id: id, archive_sha256: digest } = release;
+  if (!/^[A-Za-z0-9_-]{1,128}$/.test(id) || !/^[a-f0-9]{64}$/.test(digest)) {
+    throw new Error('Invalid Worker Release identity.');
+  }
+  return [
+    `test "$FEDOPS_RELEASE_ID" = ${shellQuote(id)}`,
+    `test "$FEDOPS_RELEASE_ARCHIVE_SHA256" = ${shellQuote(digest)}`,
+    `test "$(cat /app/data/release.identity)" = ${shellQuote(`${digest}  ${id}`)}`,
+    'test -x /app/code/.venv/bin/python',
+    `printf '%s\\n' ${workerReleaseReady}`,
+  ].join(' && ');
+};
+
+export const workerReleaseCheckPassed = (result) => (
+  String(result?.output || '').split('\n').some((line) => line.trim() === workerReleaseReady)
+);
 
 export const validationCheckCommand = (campaign) => [
   campaignEnvironmentCommand(campaign),

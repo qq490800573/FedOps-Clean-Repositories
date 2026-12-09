@@ -9,7 +9,7 @@ import { validatePlatformArtifactContract } from '../lib/platformArtifactContrac
 import { ARTIFACT_NAMESPACE, immutableArtifactFileName, sha256File, uploadVerifiedArtifact } from '../lib/platformArtifactRegistry.js';
 import { downloadRegistryFile } from '../integrations/registryApi.js';
 import TaskRelease from '../models/task_release.js';
-import { verifySourceApproval } from '../integrations/sourceApproval.js';
+import { verifySourceApproval, publishedApprovalOptions } from '../integrations/sourceApproval.js';
 import Task from '../models/task.js';
 import ModelVersion from '../models/model_version.js';
 import PlatformArtifactSet from '../models/platform_artifact_set.js';
@@ -53,7 +53,7 @@ export function makePlatformArtifactSetsService({
     return { task, model };
   }
 
-  async function assertSource(manifest, stage) {
+  async function assertSource(manifest, stage, publishedProof) {
     if (manifest.schemaVersion !== '1.2.0') return;
     const source = manifest.provenance.source;
     if (!sourceServerMatches(manifest,serverId(),manifestDigest(manifest)) && !await currentPublishedSourceAuthority(manifest,serverId())) bad('ARTIFACT_SOURCE_SERVER_MISMATCH');
@@ -74,7 +74,7 @@ export function makePlatformArtifactSetsService({
       return task;
     }
     await currentPublished();
-    const evidence = await approval(manifest, stage, manifestDigest(manifest));
+    const evidence = await approval(manifest, stage, manifestDigest(manifest), publishedProof);
     const task = await currentPublished();
     if (evidence?.reviewPolicy === 'TASK_AUTHORIZED') {
       if (evidence.sourceAccountKey !== source.accountKey || evidence.taskId !== String(task._id)) bad('ARTIFACT_SOURCE_ACCOUNT_MISMATCH');
@@ -187,7 +187,7 @@ export function makePlatformArtifactSetsService({
       const current = await ArtifactSetModel.findOne({ artifactSetId });
       if (['ready', 'published'].includes(current?.status)) {
         await assertIdentity(String(current.taskId), String(current.modelVersionId), current.manifest);
-        await assertSource(current.manifest, 'verify');
+        await assertSource(current.manifest, 'verify', current.status === 'published' ? publishedApprovalOptions(current) : undefined);
         return current;
       }
       bad(current?.status === 'uploading' && current.activeUploads > 0
@@ -265,12 +265,13 @@ export function makePlatformArtifactSetsService({
     if (manifestDigest(manifest) !== manifestSha256 || manifest.artifactSetId !== artifactSetId)
       bad('READINESS_ARTIFACT_IDENTITY_MISMATCH');
 
+    const publishedProof = publishedApprovalOptions(set);
     await assertIdentity(taskId, String(set.modelVersionId), manifest);
-    await assertSource(manifest, 'verify');
+    await assertSource(manifest, 'verify', publishedProof);
     await verifyStoredFiles(set);
-    await assertSource(manifest, 'verify');
+    await assertSource(manifest, 'verify', publishedProof);
     const current = await ArtifactSetModel.findOne({ ...filter, manifestSha256 });
-    if (!current || manifestDigest(current.manifest) !== manifestSha256 ||
+    if (!current || current.withdrawnAt || manifestDigest(current.manifest) !== manifestSha256 ||
         String(current.publishedAt) !== String(set.publishedAt))
       bad('READINESS_AUTHORITY_CHANGED');
 
@@ -291,7 +292,7 @@ export function makePlatformArtifactSetsService({
     if (!['uploading', 'verifying', 'failed', 'ready', 'published'].includes(set.status)) bad('ARTIFACT_STATE_CONFLICT');
     if (manifestDigest(set.manifest) !== set.manifestSha256) bad('ARTIFACT_MANIFEST_CHANGED');
     await assertIdentity(String(set.taskId), String(set.modelVersionId), set.manifest);
-    await assertSource(set.manifest, 'verify');
+    await assertSource(set.manifest, 'verify', set.status === 'published' ? publishedApprovalOptions(set) : undefined);
     const file = set.files.find(f => f.path === relativePath);
     const declared = set.manifest.files.find(f => f.path === relativePath);
     if (!file || !declared || declared.sha256 !== file.sha256 || declared.size !== file.size ||
@@ -324,7 +325,7 @@ export function makePlatformArtifactSetsService({
     // Versioned Server publication rechecks revocation/authority on Owner download.
     if (set.manifest.publicationPolicy) {
       await assertIdentity(String(set.taskId), String(set.modelVersionId), set.manifest);
-      await assertSource(set.manifest, 'verify');
+      await assertSource(set.manifest, 'verify', set.status === 'published' ? publishedApprovalOptions(set) : undefined);
     }
     // Owner read-back is independent of Main Published Release. Device authorization remains separate.
     await download({ namespace: ARTIFACT_NAMESPACE, taskId: String(set.taskId), fileName: file.registryFileName, destination });

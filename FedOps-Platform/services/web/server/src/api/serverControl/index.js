@@ -1,3 +1,4 @@
+import {publishCampaignFlowerRoute} from '../../services/campaignFlowerPublication.mjs';
 import { performanceDatabase } from '../../lib/performanceDatabase.mjs';
 import Router from 'koa-router';
 import axios from 'axios';
@@ -19,6 +20,7 @@ import {
   resolveTaskRuntimeContract,
   taskRuntimeManagerPayload,
 } from '../../lib/taskRuntimeContract.js';
+import { boundedJson, verifyManagerRoute } from '../../services/standardRouteVerification.mjs';
 import { createRuntimeArtifactToken } from '../../lib/runtimeArtifactToken.js';
 import {
   normalizeCampaignConfig,
@@ -29,6 +31,9 @@ import {
   aggregationServerStopCommand,
   validationCheckCommand,
   assertAggregationStarted,
+  recoverCampaignStart,
+  workerReleaseCheckCommand,
+  workerReleaseCheckPassed,
 } from '../../lib/serverStartCommand.js';
 
 const serverControl = new Router();
@@ -86,7 +91,7 @@ const latestCompletedGlobalModelVersion = async (task) => {
   return candidates.length ? Math.max(...candidates) : 0;
 };
 
-const beginCampaignRun = async (task, releaseId, campaign) => {
+const beginCampaignRun = async (task, releaseId, campaign, trace) => {
   const baseGlobalModelVersion = await latestCompletedGlobalModelVersion(task);
   const targetGlobalModelVersion = baseGlobalModelVersion + 1;
   const runId = randomUUID();
@@ -102,7 +107,9 @@ const beginCampaignRun = async (task, releaseId, campaign) => {
     targetGlobalModelVersion,
     startedAt,
   });
+  trace('registryRunCreated', { runId });
   try {
+    trace('managerBeginRequested', { runId });
     await axios.post(
       `${FL_SERVER_MANAGER_URL}/FLSe/BeginCampaign/${encodeURIComponent(task.runtimeKey || task.title)}`,
       {
@@ -114,10 +121,12 @@ const beginCampaignRun = async (task, releaseId, campaign) => {
       },
       { timeout: 5000 },
     );
+    trace('managerBeginAcknowledged', { runId });
     await Promise.all([
       CampaignRun.updateOne({ _id: run._id }, { $set: { status: 'running' } }),
       Task.updateOne({ _id: task._id }, { $set: { currentCampaignRunId: runId } }),
     ]);
+    trace('registryCurrentRunUpdated', { runId });
     return {
       runId,
       releaseId,
@@ -890,9 +899,19 @@ serverControl.post('/pause/:taskId', async (ctx) => {
 });
 
 // 서버 재개
-serverControl.post('/resume/:taskId', async (ctx) => {
+serverControl.post('/resume/:taskId', serializeWorkerLifecycle, async (ctx) => {
   try {
     const { taskId } = ctx.params;
+
+    if (resolveTaskRuntimeContract(ctx.state.task).name === 'federated-task-v3') {
+      const desired = await runtimeManagerPayload(ctx.state.task);
+      const state = await reconcileWorkerRelease(ctx.state.task, desired.runtime_release, true);
+      if (!['unchanged', 'prepared-scaled-zero'].includes(state)) {
+        ctx.status = 409;
+        ctx.body = { success: false, code: 'WORKER_RELEASE_NOT_PREPARED', workerReleaseState: state };
+        return;
+      }
+    }
 
     const response = await axios.post(
       `${FL_SERVER_MANAGER_URL}/web-control/resume/${taskId}`
@@ -1242,8 +1261,85 @@ serverControl.post('/fl-api/:taskId', async (ctx) => {
 
 // ============= 사전 정의된 명령어들 =============
 
+const reconcileWorkerRelease = async (task, release, prepareScaledZero = false) => {
+  const secret = process.env.FEDOPS_CONTROL_SECRET;
+  if (!secret) throw new Error('Worker Release reconciliation control is unavailable.');
+  return (await axios.post(
+    `${FL_SERVER_MANAGER_URL}/internal/latest-worker-release/${encodeURIComponent(task.runtimeKey || task.title)}`,
+    release,
+    { headers: { 'X-FedOps-Control': secret }, params: { prepareScaledZero }, timeout: 15000 },
+  )).data.state;
+};
+
+const changingWorkerTasks = new Set();
+async function serializeWorkerLifecycle(ctx, next) {
+  const key = String(ctx.state.task._id);
+  if (changingWorkerTasks.has(key)) {
+    ctx.status = 409;
+    ctx.body = { success: false, code: 'WORKER_LIFECYCLE_BUSY' };
+    return;
+  }
+  changingWorkerTasks.add(key);
+  try {
+    await next();
+  } finally {
+    changingWorkerTasks.delete(key);
+  }
+}
+
+const proveStartedCampaign = async (task, run, release, timeout) => {
+  const secret = process.env.FEDOPS_CONTROL_SECRET;
+  if (!secret) return 'rejected';
+  const runtimeKey = task.runtimeKey || task.title;
+  const route = new URL(`/internal/standard-runtime-route/${encodeURIComponent(runtimeKey)}`, FL_SERVER_MANAGER_URL);
+  route.searchParams.set('runId', run.runId);
+  route.searchParams.set('releaseId', release.release_id);
+  let row;
+  try {
+    row = await boundedJson(route, {
+      headers: { 'X-FedOps-Control': secret },
+      timeout,
+      maxBytes: 65536,
+    });
+  } catch (error) {
+    return ['FLOWER_JOIN_PROVIDER_UNAVAILABLE', 'fetch failed'].includes(error.message)
+      || error.name === 'TimeoutError' ? 'pending' : 'rejected';
+  }
+  try {
+    verifyManagerRoute(row, {
+      runtimeKey,
+      runId: run.runId,
+      releaseId: release.release_id,
+      bundleSha256: release.archive_sha256,
+    });
+    const current = await Task.findById(task._id).lean();
+    if (current?.currentCampaignRunId !== run.runId) return 'rejected';
+    const exists = await CampaignRun.exists({
+      taskId: task._id, runId: run.runId, releaseId: release.release_id, status: 'running',
+    });
+    return exists ? 'verified' : 'rejected';
+  } catch {
+    return 'rejected';
+  }
+};
+
 // FL 서버 시작
-serverControl.post('/start-fl-server/:taskId', async (ctx) => {
+serverControl.post('/start-fl-server/:taskId', serializeWorkerLifecycle, async (ctx) => {
+  const requestId = randomUUID();
+  const started = performance.now();
+  let phase = 'handlerEntry';
+  const trace = (event, fields = {}) => {
+    phase = event;
+    console.info('CAMPAIGN_START_TRACE', JSON.stringify({
+      requestId, event, elapsedMs: Math.round(performance.now() - started), ...fields,
+    }));
+  };
+  const detached = () => {
+    if (!ctx.res.writableFinished) console.info('CAMPAIGN_START_CALLER_DISCONNECTED', JSON.stringify({ requestId, phase }));
+  };
+  ctx.set('X-FedOps-Request-ID', requestId);
+  ctx.res.once('close', detached);
+  trace('handlerEntry');
   try {
     const { taskId } = ctx.params;
     const task = ctx.state.task;
@@ -1252,40 +1348,100 @@ serverControl.post('/start-fl-server/:taskId', async (ctx) => {
       ? await runtimeManagerPayload(task)
       : null;
     const campaign = runtimePayload?.campaign_config || null;
+    if (runtimePayload && task.currentCampaignRunId) {
+      const active = await CampaignRun.findOne({taskId:task._id,runId:task.currentCampaignRunId,
+        releaseId:runtimePayload.runtime_release.release_id,status:'running'}).lean();
+      if (active) {
+        if (await proveStartedCampaign(task,active,runtimePayload.runtime_release,5000) !== 'verified') {
+          ctx.status=409;
+          ctx.body={success:false,code:'CURRENT_CAMPAIGN_UNCONFIRMED',error:'Refresh Campaign status before retrying.'};
+          return;
+        }
+        const flowerRoute=await publishCampaignFlowerRoute(task,active);
+        ctx.body={success:true,message:flowerRoute?.status==='BLOCKED'
+          ? `Campaign is running. Route publication blocked (${flowerRoute.code}).`
+          : flowerRoute?.status === 'PUBLISHING' ? 'Campaign is running. Preparing its gateway route; refresh FL server status.' : 'Current Campaign is running.',campaignRun:active,flowerRoute,existingRun:true};
+        return;
+      }
+    }
+    if (runtimePayload) {
+      trace('workerReleaseCheckRequested');
+      const probe = await executeInTaskPod(taskId, workerReleaseCheckCommand(runtimePayload.runtime_release));
+      trace('workerReleaseCheckReturned');
+      if (!workerReleaseCheckPassed(probe)) {
+        const state = await reconcileWorkerRelease(task, runtimePayload.runtime_release);
+        ctx.status = 409;
+        ctx.body = {
+          success: false,
+          code: 'WORKER_RELEASE_NOT_PREPARED',
+          workerReleaseState: state,
+          error: 'The Worker has not loaded the current Published Release.',
+        };
+        return;
+      }
+    }
     // Recheck on every start, before creating a CampaignRun. A prior UI result
     // is not an authorization or a guarantee that files have not changed.
-    if (campaign?.serverEvaluation) await checkCampaignValidation(taskId, campaign);
+    if (campaign?.serverEvaluation) {
+      trace('campaignValidationRequested');
+      await checkCampaignValidation(taskId, campaign);
+      trace('campaignValidationVerified');
+    }
+    if (ctx.res.destroyed) {
+      trace('callerDisconnectedBeforeStart');
+      return;
+    }
     const campaignRun = runtimeContract.name === 'federated-task-v3'
-      ? await beginCampaignRun(task, runtimePayload.runtime_release.release_id, campaign)
+      ? await beginCampaignRun(task, runtimePayload.runtime_release.release_id, campaign, trace)
       : null;
     const startCommand = aggregationServerStartCommand(runtimeContract, campaign, campaignRun);
     let response;
+    let startVerifiedByReadback = false;
     try {
+      trace('workerLaunchRequested', { runId: campaignRun?.runId });
       response = await axios.post(
         `${FL_SERVER_MANAGER_URL}/web-control/execute-command/${taskId}`,
         { command: startCommand }
       );
       assertAggregationStarted(runtimeContract, response.data);
+      trace('workerLaunchAcknowledged', { runId: campaignRun?.runId });
     } catch (error) {
-      if (campaignRun) {
-        await CampaignRun.updateOne(
-          { runId: campaignRun.runId },
-          { $set: { status: 'failed', endedAt: new Date(), failure: upstreamErrorMessage(error) } },
-        );
+      if (campaignRun && await recoverCampaignStart(error, timeout =>
+        proveStartedCampaign(task, campaignRun, runtimePayload.runtime_release, timeout))) {
+        startVerifiedByReadback = true;
+        trace('workerLaunchVerifiedByReadback', { runId: campaignRun.runId });
+      } else {
+        if (campaignRun) {
+          await CampaignRun.updateOne(
+            { taskId: task._id, runId: campaignRun.runId, status: 'running' },
+            { $set: { status: 'failed', endedAt: new Date(), failure: upstreamErrorMessage(error) } },
+          );
+        }
+        throw error;
       }
-      throw error;
     }
 
+    const flowerRoute = await publishCampaignFlowerRoute(task,campaignRun);
     ctx.body = {
       success: true,
-      message: 'FL Server start command executed',
-      data: response.data,
+      message: flowerRoute?.status === 'BLOCKED'
+        ? `Campaign started. Android route publication blocked (${flowerRoute.code}). ` +
+          (['FLOWER_ROUTE_BUDGET_EXHAUSTED', 'FLOWER_ROUTE_ENROLLMENT_EXPIRED'].includes(flowerRoute.code)
+            ? 'Ask the route administrator to renew the Campaign authorization and publish the route for this running Campaign.'
+            : 'Ask the route administrator to check publication for this running Campaign.')
+        : flowerRoute?.status === 'PUBLISHING' ? 'Campaign started. Preparing its gateway route; refresh FL server status.' : 'FL Server start command executed',
+      ...(flowerRoute && {flowerRoute}),
+      data: response?.data ?? null,
+      ...(startVerifiedByReadback && { startVerifiedByReadback }),
       taskId,
       campaign,
       campaignRun,
     };
   } catch (error) {
-    console.error('Error starting FL server:', error.response?.data || error.message);
+    console.error('CAMPAIGN_START_FAILED', JSON.stringify({
+      requestId, phase, status: error.response?.status, code: error.code,
+      elapsedMs: Math.round(performance.now() - started),
+    }));
     ctx.status = error.response?.status || 500;
     ctx.body = {
       success: false,
@@ -1295,22 +1451,24 @@ serverControl.post('/start-fl-server/:taskId', async (ctx) => {
 });
 
 // FL 서버 중지
-serverControl.post('/stop-fl-server/:taskId', async (ctx) => {
+serverControl.post('/stop-fl-server/:taskId', serializeWorkerLifecycle, async (ctx) => {
   try {
     const { taskId } = ctx.params;
     const runtimeContract = resolveTaskRuntimeContract(ctx.state.task);
     const runId = runtimeContract.name === 'federated-task-v3'
       ? ctx.state.task.currentCampaignRunId : null;
     let stopState = null;
+    let workerScaledZero = false;
     if (runId) {
       // Record intent before killing the process: its finally callback must not
       // turn an interrupted Campaign into a successful one.
       const intent = await axios.post(`${FL_SERVER_MANAGER_URL}/FLSe/EndCampaign/${encodeURIComponent(taskId)}`,
-        { runId, phase: 'request' }, { timeout: 5000 });
+        { runId, phase: 'request', checkScaledZero: true }, { timeout: 5000 });
       stopState = intent.data?.Server_Status;
+      workerScaledZero = intent.data?.worker_scaled_zero === true;
     }
     const stopCommand = aggregationServerStopCommand(runtimeContract);
-    const response = await axios.post(
+    const response = workerScaledZero ? { data: null } : await axios.post(
       `${FL_SERVER_MANAGER_URL}/web-control/execute-command/${taskId}`,
       { command: stopCommand }
     );
@@ -1331,9 +1489,24 @@ serverControl.post('/stop-fl-server/:taskId', async (ctx) => {
       );
     }
 
+    let workerReleaseState;
+    if (runId) {
+      try {
+        const currentTask = await Task.findById(ctx.state.task._id);
+        if (currentTask?.currentCampaignRunId === runId) {
+          const desired = await runtimeManagerPayload(currentTask);
+          workerReleaseState = await reconcileWorkerRelease(currentTask, desired.runtime_release, workerScaledZero);
+        }
+      } catch {
+        // Keep the completed Stop result even if Worker reconciliation fails.
+        workerReleaseState = 'update-failed';
+      }
+    }
+
     ctx.body = {
       success: true,
       message: 'FL Server stop command executed',
+      ...(workerReleaseState && { workerReleaseState }),
       data: response.data,
       taskId
     };

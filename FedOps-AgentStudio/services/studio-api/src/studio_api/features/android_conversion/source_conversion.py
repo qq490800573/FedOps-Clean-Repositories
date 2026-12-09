@@ -129,6 +129,58 @@ def conversion_run(project_id, account_key, run_id):
     raise KeyError(run_id)
 
 
+def owner_declaration_proposal(project, source, catalog, reviewer, builder_profile):
+    if not os.environ.get('FEDOPS_SOURCE_DECLARATION_CANDIDATE_DIR'):
+        return None
+    from studio_runtime.device_conversion_orchestrator import trusted_registry
+    from studio_runtime.main_python_device_provider import device_declaration
+    from studio_runtime.source_declaration_signing import proposed_statement
+
+    frozen = project / '.fedops-studio/android-published' / source['sourceReleaseBundleSha256'] / 'source'
+    model = json.loads((frozen / 'model_release/manifest.json').read_bytes())
+    if model.get('architecture') != 'federated_task.local_training.model:build_model':
+        return None
+    provider = trusted_registry().select(framework=model['framework'], architecture_id=model['architecture'],
+        model_manifest=model, required_capabilities={'local-inference', 'explicit-parameter-inputs'})
+    release = dict(modelManifest=model, catalog=catalog,
+                   binding=dict(taskId=source['taskId'], modelVersionId=source['modelVersionId']))
+    contracts = provider.declare_contracts(frozen, release)
+    provider.validate_contracts(frozen, release, contracts)
+    derived = device_declaration(frozen, contracts, require_evaluation=builder_profile == 'ort-training-v1')
+    candidate = proposed_statement(source, frozen, reviewer, derived, contracts)
+    if candidate is not None:
+        return candidate, None
+    if os.environ.get('FEDOPS_SOURCE_ASSERTION_REGISTRATION') != '1':
+        return None
+    from copy import deepcopy
+    from studio_runtime.authorized_source_declaration import configured_declaration_verifier
+    from studio_runtime.public_source_declaration_candidate import derive_public_candidate
+    for run in conversion_runs(source['localProjectId'], source['accountKey']):
+        result = run.get('result') or {}
+        prior = result.get('sourceProvenance') or {}
+        identity = prior.get('sourceIdentityDigest', '')
+        run_id = run.get('runId', '')
+        if (run.get('status') != 'succeeded' or prior.get('taskId') != source['taskId']
+                or identity == source['sourceIdentityDigest']
+                or not re.fullmatch('[a-f0-9]{64}', identity)
+                or not re.fullmatch('[a-f0-9-]{36}', run_id)):
+            continue
+        job = output_root() / identity / run_id
+        parent = job / 'authorized-declaration.json'
+        if not parent.is_file():
+            continue
+        try:
+            candidate = derive_public_candidate(
+                current_source=source, current_inputs=frozen, owner=reviewer,
+                previous_source=prior, previous_inputs=job/'input', previous_envelope_path=parent,
+                verify_previous=configured_declaration_verifier(prior), derived=deepcopy(derived),
+                contracts=contracts)
+        except (KeyError, ValueError, OSError, PermissionError):
+            continue
+        return candidate, json.loads(parent.read_bytes())
+    return None
+
+
 def published_conversion_confirmation(project, account, session, project_id, receipt, builder_profile):
     """Return the current authorized conversion identity without writing a claim."""
     from studio_runtime.android_source import canonical_bytes, digest
@@ -146,31 +198,36 @@ def published_conversion_confirmation(project, account, session, project_id, rec
         return None
     authorized = configured_external_declaration(source)
     if authorized is None:
-        return None
-    from studio_runtime.authorized_source_declaration import validate_authorized_statement
-    statement = authorized['statement']
-    frozen = project / '.fedops-studio/android-published' / source['sourceReleaseBundleSha256'] / 'source'
-    verify = configured_declaration_verifier(source)
-    if statement['reviewer'] != account.user_id or not verify(account.user_id, canonical_bytes(statement), authorized['signature']):
-        return None
-    validate_authorized_statement(statement, frozen, source)
-    authorization_digest = digest(authorized)
+        proposal = owner_declaration_proposal(project, source, catalog, account.user_id, builder_profile)
+        if proposal is None:
+            return None
+        statement, _ = proposal
+    else:
+        from studio_runtime.authorized_source_declaration import validate_authorized_statement
+        statement = authorized['statement']
+        frozen = project / '.fedops-studio/android-published' / source['sourceReleaseBundleSha256'] / 'source'
+        verify = configured_declaration_verifier(source)
+        if statement['reviewer'] != account.user_id or not verify(account.user_id, canonical_bytes(statement), authorized['signature']):
+            return None
+        validate_authorized_statement(statement, frozen, source)
+    authorization_digest = digest(authorized) if authorized is not None else None
     if receipt['sourceIdentityDigest'] == source['sourceIdentityDigest']:
         if not receipt.get('conversionRunId'):
             return None
         old = conversion_run(project_id, account.account_key, receipt['conversionRunId'])['result']
         if (old.get('builderProfile') == builder_profile
+                and authorization_digest is not None
                 and old.get('externalDeclarationAuthorizationDigest') == authorization_digest):
             return None
     identity = conversion_identity(project, source, catalog, builder_profile)
-    identity['externalDeclarationAuthorizationDigest'] = authorization_digest
+    identity['externalDeclarationStatementDigest'] = digest(statement)
     return digest({'conversion': identity, 'artifactSetId': artifact['artifactSetId'],
                    'manifestSha256': artifact['manifestSha256'], 'publishedSnapshotDigest': receipt['snapshotDigest']}), identity
 
 
 def start_release_conversion(project, account, session, project_id, release_id, idempotency_key, builder_profile="inference", *, expected_identity=None):
     from studio_runtime.android_source_jobs import ConversionClaim,persist_snapshot_draft,verified_conversion_artifact
-    from studio_runtime.device_contract_snapshot import digest
+    from studio_runtime.device_contract_snapshot import canonical_bytes, digest
     from studio_runtime.jobs import utc_now
     if builder_profile not in ('inference','ort-training-v1'):raise ValueError('BUILDER_PROFILE_UNSUPPORTED')
     root=output_root()
@@ -187,10 +244,35 @@ def start_release_conversion(project, account, session, project_id, release_id, 
                 and frozen.get('serverId')!=source['serverId'] and reconciled_run_matches(previous,source,session_authority(session))):
             return previous
     identity=conversion_identity(project,source,catalog,builder_profile)
+    if expected_identity is not None:
+        proposal = (authorized['statement'], None) if authorized is not None else owner_declaration_proposal(
+            project, source, catalog, account.user_id, builder_profile)
+        if proposal is None:
+            raise ValueError('CONVERSION_CONFIRMATION_STALE')
+        statement, parent = proposal
+        if {**identity, 'externalDeclarationStatementDigest': digest(statement)} != expected_identity:
+            raise ValueError('CONVERSION_CONFIRMATION_STALE')
+        from studio_runtime.source_declaration_signing import issue_declaration
+        assertion = None
+        if parent is not None:
+            endpoint = prefix + '/releases/' + quote_segment(release_id) + '/source-declaration-assertion'
+            assertion = source_request(session, endpoint, method='POST', payload=dict(
+                candidate=canonical_bytes(statement).decode('utf-8'), source=source,
+                converterDigest=source['configurationDigest'], confirmation=True))
+        authorized = issue_declaration(source, statement, assertion=assertion, parent=parent)
+        if parent is not None:
+            live, *_ = exact_source(project, account, session, project_id, release_id,
+                                    cached_only=True, owner_only=True)
+            if live['sourceIdentityDigest'] != source['sourceIdentityDigest']:
+                raise ValueError('CONVERSION_CONFIRMATION_STALE')
     if authorized is not None:
         identity['externalDeclarationAuthorizationDigest'] = digest(authorized)
-    if expected_identity is not None and identity != expected_identity:
-        raise ValueError('CONVERSION_CONFIRMATION_STALE')
+    semantic_evidence = None
+    if authorized is not None and builder_profile == 'ort-training-v1':
+        from studio_runtime.verified_prepared_source import request_configured_evidence
+        semantic_evidence = request_configured_evidence(source, authorized)
+        if semantic_evidence is not None:
+            identity['semanticCertificateId'] = semantic_evidence['certificate']['evidenceId']
     claim=ConversionClaim(root,identity)
 
     def validated(run):
@@ -269,6 +351,8 @@ def start_release_conversion(project, account, session, project_id, release_id, 
                     atomic_json(directory/'builder-request.json',{'builderProfile':builder_profile})
                     if authorized is not None:
                         atomic_json(directory/'authorized-declaration.json',authorized)
+                    if semantic_evidence is not None:
+                        atomic_json(directory/'semantic-evidence.json',semantic_evidence)
                     phase='checkpoint';progress('preparing',10,'Downloading bound ModelVersion and verifying SHA')
                     download_authenticated_fedops_artifact(session,prefix+'/models/'+quote_segment(model['modelVersionId'])+'/artifact',
                         directory/'input/model_release/model.safetensors.pending',expected_size=model['size'],expected_sha256=source['checkpointSha256'])

@@ -18,6 +18,8 @@ def begin(server, runtime, request, clients, task_id):
         or runtime.get("status") in {"Campaign Starting", "FL Server Running", "FL Server Stopping"}
     ):
         raise ValueError("Stop the active Federated Learning Campaign before starting another one.")
+    if request.releaseId and runtime.get("release_id") != request.releaseId:
+        raise ValueError("The Worker must be prepared for the requested Campaign Release before starting.")
     started = now()
     server.FLServer_start = started
     server.FLSeReady = False

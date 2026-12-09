@@ -1,0 +1,12 @@
+[Unit]
+Description=FedOps isolated verification for one authorized semantic job
+
+[Service]
+Type=exec
+EnvironmentFile=%h/.config/fedops/r11-permanent/semantic-operator/operator.env
+StandardInput=socket
+StandardOutput=socket
+StandardError=journal
+ExecStart=/usr/bin/env ${FEDOPS_OPERATOR_PYTHON} -B -m studio_runtime.semantic_job_delivery ${FEDOPS_VERIFIER_IMAGE} ${FEDOPS_VERIFIER_SHA256} ${FEDOPS_OPERATOR_POLICY} ${FEDOPS_PROTECTED_JOB_VOLUME} ${PYTHONPATH}
+RuntimeMaxSec=90
+UMask=0077

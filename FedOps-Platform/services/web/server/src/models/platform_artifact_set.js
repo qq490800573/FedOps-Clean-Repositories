@@ -39,9 +39,10 @@ PlatformArtifactSetSchema.index({ artifactSetId: 1 }, { unique: true });
 PlatformArtifactSetSchema.index({ taskId: 1, modelVersionId: 1, targetPlatform: 1, manifestSha256: 1 }, { unique: true });
 PlatformArtifactSetSchema.index({ taskId: 1, modelVersionId: 1, status: 1, createdAt: -1 });
 
-// One immutable manifest per source/profile. Legacy 1.1 records are excluded.
+// Source identifies frozen input, not a unique conversion or published artifact.
 PlatformArtifactSetSchema.index({ taskId: 1, targetPlatform: 1, sourceFingerprint: 1,
-  'manifest.capabilityProfile': 1 }, { unique: true, partialFilterExpression: { schemaVersion: '1.2.0' } });
+  'manifest.capabilityProfile': 1, status: 1 },
+{ name: 'android_source_artifact_lookup_v2', partialFilterExpression: { schemaVersion: '1.2.0' } });
 
 // Protect immutable published metadata even through query updates.
 PlatformArtifactSetSchema.pre('save', function(next) {

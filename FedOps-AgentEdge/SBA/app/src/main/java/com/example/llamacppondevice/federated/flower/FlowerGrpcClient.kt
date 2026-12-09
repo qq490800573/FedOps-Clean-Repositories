@@ -4,10 +4,10 @@ import android.util.Log
 import com.example.llamacppondevice.flwr.ClientMessage
 import com.example.llamacppondevice.flwr.FlowerServiceGrpc
 import com.example.llamacppondevice.flwr.ServerMessage
-import com.example.llamacppondevice.flwr.Scalar
 import io.grpc.ConnectivityState
 import io.grpc.ManagedChannel
-import io.grpc.ManagedChannelBuilder
+import io.grpc.okhttp.OkHttpChannelBuilder
+import javax.net.ssl.SSLSocketFactory
 import io.grpc.Metadata
 import io.grpc.stub.MetadataUtils
 import java.util.concurrent.atomic.AtomicBoolean
@@ -26,7 +26,9 @@ class FlowerGrpcClient(
     /** True only for an authenticated, validated TLS Endpoint Discovery receipt. */
     private val tls: Boolean = false,
 
-    private val joinCredential: String? = null
+    private val joinCredential: String? = null,
+
+    private val tlsSocketFactory: SSLSocketFactory? = null
 
 ) {
 
@@ -109,10 +111,13 @@ class FlowerGrpcClient(
 
         // Never use plaintext for a production TLS endpoint. The platform's
         // default certificate chain and hostname verification remain active.
-        val builder = ManagedChannelBuilder
+        val builder = OkHttpChannelBuilder
             .forAddress(host, port)
             .maxInboundMessageSize(MAX_INBOUND_MESSAGE_SIZE)
-        if (tls) builder.useTransportSecurity() else builder.usePlaintext()
+        if (tls) {
+            builder.useTransportSecurity()
+            tlsSocketFactory?.let { builder.sslSocketFactory(it) }
+        } else builder.usePlaintext()
         channel = builder.build()
 
 
@@ -368,22 +373,7 @@ class FlowerGrpcClient(
                         value: ServerMessage
                     ) {
 
-                        Log.i(
-                            TAG,
-                            "ServerMessage received: " +
-                                    "msgCase=${value.msgCase}, " +
-                                    "serializedSize=${value.serializedSize}"
-                        )
-
-
-                        // Phase-3B:
-                        // Inspect the server instruction before any
-                        // training / response handling is enabled.
-                        logServerMessageDetails(
-                            value
-                        )
-
-
+                        Log.w(TAG, "FLOWER_WIRE_RECEIVED type=${value.msgCase} bytes=${value.serializedSize}")
                         onServerMessage(
                             value
                         )
@@ -394,11 +384,7 @@ class FlowerGrpcClient(
                         t: Throwable
                     ) {
 
-                        Log.e(
-                            TAG,
-                            "Join stream error",
-                            t
-                        )
+                        Log.w(TAG, "FLOWER_WIRE_TERMINAL grpc=${io.grpc.Status.fromThrowable(t).code}")
 
 
                         requestObserver =
@@ -573,244 +559,7 @@ class FlowerGrpcClient(
     // Phase-3B ServerMessage inspection
     // ============================================================
 
-    /**
-     * Inspect the first Flower instruction without performing
-     * local training or sending any response.
-     *
-     * Current goal:
-     *
-     * FIT_INS
-     *   -> tensor_type
-     *   -> tensor count
-     *   -> tensor byte sizes / file magic
-     *   -> config
-     *
-     * This lets us determine whether the FedOps ECG task uses the
-     * same trainable parameter space as the Android ECG runtime.
-     */
-    private fun logServerMessageDetails(
-        message: ServerMessage
-    ) {
-
-        when (message.msgCase) {
-
-            ServerMessage.MsgCase.FIT_INS -> {
-
-                val fitIns =
-                    message.fitIns
-
-                val parameters =
-                    fitIns.parameters
-
-
-                Log.i(
-                    TAG,
-                    "========== FIT_INS INSPECTION =========="
-                )
-
-
-                Log.i(
-                    TAG,
-                    "tensor_type=${parameters.tensorType}"
-                )
-
-
-                Log.i(
-                    TAG,
-                    "tensor_count=${parameters.tensorsCount}"
-                )
-
-
-                parameters.tensorsList
-                    .forEachIndexed { index, tensor ->
-
-                        val bytes =
-                            tensor.toByteArray()
-
-
-                        val preview =
-                            bytes
-                                .take(16)
-                                .joinToString(" ") { byte ->
-
-                                    "%02X".format(
-                                        byte.toInt() and 0xFF
-                                    )
-                                }
-
-
-                        Log.i(
-                            TAG,
-                            "tensor[$index]: " +
-                                    "bytes=${bytes.size}, " +
-                                    "magic=$preview"
-                        )
-                    }
-
-
-                Log.i(
-                    TAG,
-                    "config_count=${fitIns.configCount}"
-                )
-
-
-                fitIns.configMap
-                    .forEach { (key, scalar) ->
-
-                        Log.i(
-                            TAG,
-                            "config[$key]=" +
-                                    scalarToDebugString(
-                                        scalar
-                                    )
-                        )
-                    }
-
-
-                Log.i(
-                    TAG,
-                    "========================================"
-                )
-            }
-
-
-            ServerMessage.MsgCase.GET_PARAMETERS_INS -> {
-
-                Log.i(
-                    TAG,
-                    "GET_PARAMETERS_INS received"
-                )
-            }
-
-
-            ServerMessage.MsgCase.GET_PROPERTIES_INS -> {
-
-                Log.i(
-                    TAG,
-                    "GET_PROPERTIES_INS received"
-                )
-            }
-
-
-            ServerMessage.MsgCase.EVALUATE_INS -> {
-
-                Log.i(
-                    TAG,
-                    "EVALUATE_INS received"
-                )
-            }
-
-
-            ServerMessage.MsgCase.RECONNECT_INS -> {
-
-                Log.i(
-                    TAG,
-                    "RECONNECT_INS received: " +
-                            "seconds=${message.reconnectIns.seconds}"
-                )
-            }
-
-
-            ServerMessage.MsgCase.MSG_NOT_SET -> {
-
-                Log.w(
-                    TAG,
-                    "ServerMessage msgCase is MSG_NOT_SET"
-                )
-            }
-
-
-            else -> {
-
-                Log.i(
-                    TAG,
-                    "Unhandled ServerMessage type: " +
-                            message.msgCase
-                )
-            }
-        }
-    }
-
-
-    /**
-     * Render Flower Scalar values in a compact form suitable for Logcat.
-     *
-     * Large byte fields are not dumped; only their size is logged.
-     */
-    private fun scalarToDebugString(
-        scalar: Scalar
-    ): String {
-
-        return when (
-            scalar.scalarCase
-        ) {
-
-            Scalar.ScalarCase.DOUBLE -> {
-
-                "DOUBLE(${scalar.double})"
-            }
-
-
-            Scalar.ScalarCase.UINT64 -> {
-
-                "UINT64(${scalar.uint64})"
-            }
-
-
-            Scalar.ScalarCase.SINT64 -> {
-
-                "SINT64(${scalar.sint64})"
-            }
-
-
-            Scalar.ScalarCase.BOOL -> {
-
-                "BOOL(${scalar.bool})"
-            }
-
-
-            Scalar.ScalarCase.STRING -> {
-
-                "STRING(${scalar.string})"
-            }
-
-
-            Scalar.ScalarCase.BYTES -> {
-
-                val data =
-                    scalar.bytes
-                        .toByteArray()
-
-
-                "BYTES(size=${data.size})"
-            }
-
-
-            Scalar.ScalarCase.SCALAR_NOT_SET -> {
-
-                "NOT_SET"
-            }
-
-
-            else -> {
-
-                scalar.scalarCase.toString()
-            }
-        }
-    }
-
-
-    /**
-     * True while the client-side request stream is available for responses.
-     */
-    fun isJoinOpen(): Boolean =
-        requestObserver != null
-
-
-    // ============================================================
-    // Send Flower message
-    // ============================================================
-
+    /** Submit a message on the current Join stream. */
     fun send(
         message: ClientMessage
     ) {

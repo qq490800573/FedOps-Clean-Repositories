@@ -1,0 +1,33 @@
+{
+  "bindingPolicy": "exact-converter-source-v1",
+  "converter": "fedops.pytorch.declarative.v1",
+  "sourceHashes": {
+    "android_conversion_contract.py": "1683ac00812a9e632f137d88d2a180beed0f398137e278ee0b3a484c62758fc0",
+    "android_conversion_sandbox.py": "6491ef6a3993a3853d0f39ce454d756fda41fab6c900859dbbf79d23f475faab",
+    "android_source.py": "b5f5fef85c3446a9085b11f28fe3fdcbd3871e4f774c894e10ddde85b34945bc",
+    "android_source_jobs.py": "2a817457d8085e7550e856c223febe415fd00c61db2b52db6500e3c486b00a6b",
+    "android_source_snapshot.py": "c9e434c94c0b6c1df8a8a13b8e7f3f70b8f3b6286813d5ebd46318d75c0b3517",
+    "android_source_worker.py": "c2b89d5c1ef2a5ccd502a5fa44e9f81176d03facf4bb4d98c32561f03ddb68ad",
+    "authorized_source_declaration.py": "497a496bd34dba5607940809fd91025af4b46c153b21110984539f7442dac1fd",
+    "device_conversion_bundle.py": "0cf3876c9af7f64e2d1d43fe4ee0680c14d8edf7f61fe1f0447164bb8d25a087",
+    "device_conversion_generic.py": "dc7744dcbc18255f26f6815f35cd11e59c54bbaee76d6c6e3faac80c501d97ed",
+    "device_conversion_orchestrator.py": "60f21c77bb38b9f96dec38486db612879a9a0422b866b9b217660c8e024cdd33",
+    "device_onnx_utils.py": "f7d22f0f255baf820e599651aaa863475470b515982387ff777459807ef9d637",
+    "evaluation_contract.py": "08b87e69ab21fcfecb532c6b626848fa89b36b68f73c010b6584a1e7b690f357",
+    "formal_training_profile.py": "85e59d5ea4ec596c36168cf36f6f4edf20e6bb37c77f74c7015a72f67fb9a528",
+    "main_python_device_provider.py": "a615c107d24e221560b4e7115244d5e8953b484fad0fccf36ce1885dd078ab6b",
+    "prepared_runtime_contract.py": "b7414fe2106ba0df2d935536d672625f94f4c0cdf0a1a6e0c1c5910984a8dd80",
+    "prepared_source_mapping.py": "cdd813a66713118aea027fd104291f034c005a2c6960ce4229820001cdfa4c57",
+    "semantic_container_job.py": "41c108375213c1aa5399cbad8ed1cdc092e821ec85a136a9917e568e138613af",
+    "semantic_job_authorization.py": "2abff87cabed162eca3cf081b008ac1e13776b0e8429b01a01b1e8f140e3e113",
+    "semantic_signing_role.py": "2510336dd9bce8e4bd2a3dc8eade3bbfbcc141933d3c8b6e68cc17bbb5a2a148",
+    "server_training.py": "fd870fc459de4de551150fbd87f321238f52d267ad399912cd93224b2a5d04ac",
+    "source_declaration_signing.py": "b37b9189315e5f0cb2b3edb0b87c221b69ff83ff22d4b46ff902e09d4c4b7920",
+    "source_declaration_signing_service.py": "0526886b45cdacb3fe35d17dcf8ea3fd6b9dd67d0206f1a1ace5c72e5ee9565a",
+    "source_semantic_binding.py": "753f2fcf7db515d1a14df2db03a4b0ed9522d409321570758fdb3d7c0318fc3c",
+    "tensor_regression_source.py": "d44086afc111d5ba735af6c85d6787492249c0f88d78243ee5c3a2e13a1364db",
+    "trusted_data_evidence.py": "0eed32db0909e4bd242e4cd397c996a0c5fc58209850a8422376ff889af3d3f1",
+    "verified_prepared_source.py": "7c7b46cdd8f2d88dd786a27f3463ef26424e79cfc8ed40f920201638d7bf50b8"
+  },
+  "version": "1.1.0"
+}

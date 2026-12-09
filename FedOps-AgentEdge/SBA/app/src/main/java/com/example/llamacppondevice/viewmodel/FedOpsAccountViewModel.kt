@@ -456,8 +456,8 @@ class FedOpsAccountViewModel(
      * It does NOT start Flower / local training.
      */
     fun selectTask(
-        task:
-        FedOpsTaskSummary
+        task: FedOpsTaskSummary,
+        onResolved: ((FedOpsTaskBinding) -> Unit)? = null
     ) {
 
         if (
@@ -491,8 +491,15 @@ class FedOpsAccountViewModel(
                     selectedManifest =
                         null,
 
-                    taskBinding =
-                        null,
+                    // Keep a same-scope binding until the authoritative refresh
+                    // completes. The training screen blocks Start FL meanwhile.
+                    taskBinding = it.taskBinding?.takeIf { binding ->
+                        binding.participationApproved &&
+                            binding.accountUserId == user.userId &&
+                            binding.registryTaskId == task.registryTaskId &&
+                            binding.runtimeKey == task.runtimeKey &&
+                            binding.releaseId == task.currentPublishedReleaseId
+                    },
 
                     errorMessage =
                         null
@@ -568,6 +575,10 @@ class FedOpsAccountViewModel(
                         downloadStatus = compatibility.downloadStatus
                     )
 
+                val active = _uiState.value
+                if ((active.sessionState as? FedOpsSessionState.LoggedIn)?.user?.userId != user.userId ||
+                    active.selectedTask?.registryTaskId != task.registryTaskId) return@launch
+
                 sessionStore
                     .saveSelectedRegistryTaskId(
                         manifest.registryTaskId
@@ -594,6 +605,7 @@ class FedOpsAccountViewModel(
                             }
                     )
                 }
+                onResolved?.invoke(binding)
 
             } catch (
                 e:

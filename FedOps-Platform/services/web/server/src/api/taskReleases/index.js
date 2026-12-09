@@ -1,10 +1,11 @@
+import {JOIN_PATH} from '../../services/flowerJoinGrant.mjs';
 import Router from 'koa-router';
 import {devicePresenceController as devices} from './devicePresence.ctrl.js';
 import {deviceDownloadRequestsController as modelAccess} from './deviceDownloadRequests.ctrl.js';
 import {sourceDeviceDeliveryController as deliveryV2} from './sourceDeviceDelivery.ctrl.js';
 import {readAndroidFlAdmission} from './androidFlAdmission.ctrl.js';
 import {readFlowerEndpoint} from './flowerEndpoint.ctrl.js';
-import {issueFlowerJoin, authorizeFlowerJoin} from './flowerJoin.ctrl.js';
+import {issueFlowerJoin, authorizeFlowerJoin, authorizeFixedFlowerHttp, revalidateFixedFlowerHttp} from './flowerJoin.ctrl.js';
 import {nativeEvidence} from './nativeEvidence.ctrl.js';
 
 import checkLoggedIn from '../../lib/checkLoggedIn.js';
@@ -23,6 +24,7 @@ releases.post('/tasks/:taskId/releases/extended', checkLoggedIn, controller.crea
 releases.get('/tasks/:taskId/context', checkLoggedIn, controller.readTaskContext);
 releases.get('/tasks/:taskId/releases', checkLoggedIn, controller.listReleases);
 releases.get('/tasks/:taskId/releases/:releaseId', checkLoggedIn, controller.readRelease);
+releases.post('/tasks/:taskId/releases/:releaseId/source-declaration-assertion', checkLoggedIn, controller.issueDeclarationAssertion);
 releases.post('/tasks/:taskId/releases/:releaseId/publish', checkLoggedIn, controller.publishRelease);
 releases.post('/tasks/:taskId/releases/:releaseId/withdraw', checkLoggedIn, controller.withdrawRelease);
 releases.get('/tasks/:taskId/published', checkLoggedIn, controller.readPublishedRelease);
@@ -40,6 +42,8 @@ releases.post('/tasks/:taskId/native-training-evidence/challenge', checkLoggedIn
 releases.post('/tasks/:taskId/native-training-evidence/verify', checkLoggedIn, nativeEvidence.verify);
 releases.post('/tasks/:taskId/flower-join-token', checkLoggedIn, issueFlowerJoin);
 releases.post('/flower-gateway/authorize', authorizeFlowerJoin);
+releases.post('/flower-gateway/authorize-fixed'+JOIN_PATH, authorizeFixedFlowerHttp);
+releases.post('/flower-gateway/authorize-fixed/revalidate', revalidateFixedFlowerHttp);
 releases.get('/tasks/:taskId/published/archive', checkLoggedIn, controller.downloadPublishedArchive);
 releases.get(
   '/tasks/:taskId/published/files/:fileId/preview',

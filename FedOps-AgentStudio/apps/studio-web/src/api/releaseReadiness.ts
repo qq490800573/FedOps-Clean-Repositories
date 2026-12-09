@@ -16,6 +16,7 @@ export interface ReleaseReadiness {
   files: {path: string; size: number; sha256: string; status: string}[]
   conversionRunId: string | null; snapshotDigest?: string; publishedConversionConfirmation?: string
   readinessVerified: boolean; alreadyOwnerPublished: boolean; deliveryAuthorized: boolean
+  delivery?: {status?: string; reasonCode?: string; httpStatus?: number}
   deviceInstalled: boolean | null; deviceCertification: 'not-certified'; executionAuthorized: false
   canPrepare: boolean; canCreateDraft: boolean; registryReleaseUrl: string
 }

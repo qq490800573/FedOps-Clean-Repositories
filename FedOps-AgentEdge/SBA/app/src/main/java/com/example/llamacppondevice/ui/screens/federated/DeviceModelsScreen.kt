@@ -247,6 +247,9 @@ fun DeviceModelsScreen(state:FederatedLearningUiState,deviceStatus:DeviceStatusS
     }.getOrDefault(emptyList())
    } ?: emptyList()
    PublishedModelVersionSelector(task,selectedRelease,!busy,verifiedInstalledVersions){selectedRelease=it}
+   if (task != null && session != null && !state.managerRunning) {
+       androidx.compose.runtime.key(session.storageKey, task, state.taskId) { GlobalModelVersions(task, state.taskId, selectedRelease) }
+   }
    Text(state.taskName);Text("Selected Source: ${selectedRelease?:"Select a Task in My Tasks"}")
    Text("Participation: ${if(state.participationApproved)"Approved" else "Server authorization required"}")
    Text("Artifact: ${listing?.get("artifactStatus")?.asString?:"Unconfirmed"}")

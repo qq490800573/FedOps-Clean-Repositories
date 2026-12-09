@@ -19,8 +19,12 @@ class InstalledExplicitInference(root: File, manifest: JsonObject, sourceScope: 
         } else PublishedDeviceReleaseRepository.verifyInstalled(root, manifest)
         val files = manifest.getAsJsonArray("downloads").map { it.asJsonObject }
         val mappings = files.filter { it.get("role").asString in setOf("contract", "parameter-mapping") && it.get("path").asString.endsWith(".json") }
-            .map { JsonParser.parseString(File(root, it.get("path").asString).readText()).asJsonObject }
-            .filter { it.get("mode")?.asString == "explicit-parameter-inputs" }
+            .mapNotNull { file ->
+                val mapping = JsonParser.parseString(File(root, file.get("path").asString).readText()).asJsonObject
+                val sourceMapping = manifest.get("schemaVersion")?.asString == "2.0.0" &&
+                    file.get("role").asString == "parameter-mapping" && isSourceInferenceMapping(mapping)
+                mapping.takeIf { sourceMapping || it.get("mode")?.asString == "explicit-parameter-inputs" }
+            }
         require(mappings.size == 1) { "Exactly one explicit parameter mapping required" }
         mapping = mappings.single()
         val fingerprint = manifest.getAsJsonObject("deviceBundle").getAsJsonObject("modelContract").get("parameterSignatureFingerprint").asString

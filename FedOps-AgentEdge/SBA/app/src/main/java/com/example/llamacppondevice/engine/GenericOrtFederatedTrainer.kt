@@ -94,7 +94,7 @@ class GenericOrtFederatedTrainer(
                 val changed = incoming.tensors.zip(updated.tensors).count { (a, b) -> !a.values.contentEquals(b.values) }
                 check(changed > 0) { "Native ORT returned unchanged parameters" }
                 requireAuthorization() // A revoked/expired grant can never publish FIT_RES.
-                val metrics = evaluateEcgSession(active, contract, payload, config.batchSize)
+                val metrics = evaluateEcgSession(active, contract, payload, config.batchSize, requireAuthorization)
                 onStatus("NATIVE_ORT_ECG tensors=14 changed=$changed examples=${payload.sampleCount} batches=$batchCount")
                 return FitExecutionResult(updated, payload.sampleCount, (totalLoss / totalSeen).toFloat(), metrics.accuracy,
                     "Native ORT ECG: $changed/14 tensors updated; $batchCount optimizer steps")
@@ -109,7 +109,7 @@ class GenericOrtFederatedTrainer(
                 File(root, "model/training_model.onnx").path, File(root, "model/eval_model.onnx").path,
                 File(root, "model/optimizer_model.onnx").path).use { active ->
                 incoming.tensors.forEach { OrtNamedParameters.write(active, it.name, it.shape.map(Int::toLong).toLongArray(), it.values) }
-                val result = evaluateEcgSession(active, contract, payload, 32)
+                val result = evaluateEcgSession(active, contract, payload, 32, requireAuthorization)
                 requireAuthorization()
                 return result
             }
@@ -125,12 +125,15 @@ class GenericOrtFederatedTrainer(
             // Preserve the task's single preprocessing pass; no regression scaler or label normalization.
             require(payload.rows.all { it.features.size == 256 && it.features.all(Float::isFinite) && it.label in 0L..4L })
         }
-        private fun evaluateEcgSession(active: OrtTrainingSession, contract: EcgOrtContract,
-            payload: EcgTrainingPayload, batchSize: Int): EvaluateExecutionResult {
+        private suspend fun evaluateEcgSession(active: OrtTrainingSession, contract: EcgOrtContract,
+            payload: EcgTrainingPayload, batchSize: Int,
+            checkSession: suspend () -> Unit): EvaluateExecutionResult {
             val env = OrtEnvironment.getEnvironment()
             val labelName = active.evalInputNames.single { it != contract.featureName }
             var loss = 0.0; var correct = 0
             payload.rows.chunked(batchSize).forEach { rows ->
+                currentCoroutineContext().ensureActive()
+                checkSession()
                 val inputs = FloatArray(rows.size * 256) { rows[it / 256].features[it % 256] }
                 OnnxTensor.createTensor(env, FloatBuffer.wrap(inputs), longArrayOf(rows.size.toLong(), 1, 256)).use { x ->
                     OnnxTensor.createTensor(env, LongBuffer.wrap(LongArray(rows.size) { rows[it].label }), longArrayOf(rows.size.toLong())).use { y ->

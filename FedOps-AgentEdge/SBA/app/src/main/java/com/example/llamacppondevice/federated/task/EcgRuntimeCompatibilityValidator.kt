@@ -3,8 +3,6 @@ package com.example.llamacppondevice.federated.task
 import android.content.Context
 import com.example.llamacppondevice.engine.EcgOrtContract
 import com.example.llamacppondevice.federated.device.DeviceExecutionClient
-import org.json.JSONObject
-import java.io.File
 import kotlinx.coroutines.CancellationException
 
 /** Local Source integrity plus the live device/account-scoped execution grant. */
@@ -28,10 +26,8 @@ class EcgRuntimeCompatibilityValidator(context: Context) {
             downloadStatus=access?.getAsJsonObject("modelAccess")?.get("downloadStatus")?.asString
             val model=remote.getAsJsonObject("deviceBundle").getAsJsonObject("modelContract")
             if(model.get("architectureId")?.asString in setOf("fedops.declarative-torch-graph:v1", "federated_task.local_training.model:build_model")) {
-                val unavailable=object:com.example.llamacppondevice.engine.GenericTensorDataProvider {
-                    override fun samples(split:String):List<com.example.llamacppondevice.engine.GenericTensorSample> = error("Select device-local tensors before training")
-                }
-                com.example.llamacppondevice.engine.ManifestOrtTrainingRuntime(installed.directory,unavailable) { client.requireExecution(installed);Unit }
+                // Participation checks the installed runtime. Actual training binds verified local data.
+                client.runtimePreflight(installed)
             } else EcgOrtContract.load(installed.directory)
             client.requireExecution(installed)
             RuntimeCompatibilityResult(true, "Ready for Training", installedVerified, downloadStatus)

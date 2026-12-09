@@ -613,8 +613,15 @@ def read_owner_release_readiness(local_project_id: str, request: Request, releas
             try:
                 candidate = published_conversion_confirmation(project, account, session, local_project_id, result,
                                                               request.headers['X-FedOps-Conversion-Profile'])
-            except (ValueError, RuntimeError, OSError, KeyError, TypeError, PermissionError):
+            except (ValueError, RuntimeError, OSError, KeyError, TypeError, PermissionError) as error:
+                import re
+                raw = str(error).split(':', 1)[0]
+                code = raw if re.fullmatch(r'[A-Z][A-Z0-9_]{1,100}', raw) else 'UNCLASSIFIED_ERROR'
+                _diag_logging.getLogger(__name__).warning('ANDROID_CONVERSION_PREFLIGHT outcome=blocked code=%s', code)
                 candidate = None
+            else:
+                _diag_logging.getLogger(__name__).warning('ANDROID_CONVERSION_PREFLIGHT outcome=%s',
+                                                         'confirmation-required' if candidate else 'unchanged')
             if candidate:
                 result = {**result, 'publishedConversionConfirmation': candidate[0]}
         return JSONResponse(result, headers={'Cache-Control': 'no-store'})

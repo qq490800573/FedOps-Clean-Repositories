@@ -18,6 +18,7 @@ import java.nio.LongBuffer
 class ManifestOrtTrainingRuntime(
     private val root: File,
     private val data: GenericTensorDataProvider,
+    private val checkLocalSession: (() -> Unit)? = null,
     private val requireAuthorization: suspend () -> Unit
 ) : FederatedTrainingRuntime {
     private val declaration = JSONObject(File(root, "contracts/conversion.json").readText())
@@ -29,7 +30,7 @@ class ManifestOrtTrainingRuntime(
     private val shape = declaration.getJSONObject("model").getJSONObject("input").getJSONArray("shape")
         .let { a -> checkedTensorShape(a).map(Int::toLong).toLongArray() }
     private val train = declaration.getJSONObject("training")
-    // Only a manifest-hash-bound diagnostic recipe may enter the new reducers.
+    // Source recipes must match the declaration bytes covered by the installed manifest.
     private val sourceEvaluation = if (train.has("sourceEvaluation"))
         validateDerivedSourceEvaluation(root, declaration, bundle) else null
     override val defaultFitConfig: FitConfig get() = FitConfig(train.optInt("epochs",1),train.getInt("batchSize"),train.getDouble("learningRate").toFloat())
@@ -176,6 +177,16 @@ class ManifestOrtTrainingRuntime(
             .put("inputParametersSha256", verificationParameterDigest(parameters))
             .put("updatedParametersSha256", updatedDigest).put("checkpointRestoreVerified", true)
             .put("train", metrics(trainResult)).put("val", metrics(valResult)).put("test", metrics(testResult))
+    }
+
+    private suspend fun checkTrainingWork() {
+        val instruction = currentCoroutineContext()[FlowerTrainingInstruction]
+        if (instruction == null || checkLocalSession == null) {
+            requireAuthorization()
+        } else {
+            instruction.checkActive()
+            checkLocalSession.invoke()
+        }
     }
 
     override suspend fun authorizeExecution() {
@@ -391,6 +402,14 @@ class ManifestOrtTrainingRuntime(
         currentCoroutineContext().ensureActive()
         requireAuthorization()
 
+        progress("LOCAL_TRAIN_EVALUATING")
+        val evaluationRows = data.evaluationBatches()
+        val evaluation = evaluateRows(restored, evaluationRows, localVerification = true)
+        check(evaluation.numExamples == evaluationRows.size && evaluation.loss.isFinite() &&
+            (evaluation.accuracy?.isFinite() ?: true) && evaluation.additionalMetrics.values.all(Double::isFinite)) {
+            "LOCAL_TRAIN_EVALUATION_INVALID"
+        }
+
         progress("LOCAL_TRAIN_COMPLETED")
 
         return JSONObject()
@@ -404,6 +423,12 @@ class ManifestOrtTrainingRuntime(
             .put("inputParametersSha256", inputDigest)
             .put("updatedParametersSha256", outputDigest)
             .put("checkpointReloadVerified", true)
+            .put("evaluation", JSONObject()
+                .put("numExamples", evaluation.numExamples)
+                .put("loss", evaluation.loss.toDouble())
+                .put("accuracy", evaluation.accuracy ?: JSONObject.NULL)
+                .put("primaryMetric", evaluation.primaryMetric ?: JSONObject.NULL)
+                .put("additionalMetrics", JSONObject(evaluation.additionalMetrics)))
     }
 
     /**
@@ -431,14 +456,21 @@ class ManifestOrtTrainingRuntime(
         require(config.localEpochs in 1..100 && config.batchSize in 1..1024 && config.learningRate.isFinite() && config.learningRate > 0)
         if(declaration.getString("schemaVersion")=="1.1.0" || isGenericRegressionDeclaration(declaration)) require(config.localEpochs==train.getInt("epochs") && config.batchSize==train.getInt("batchSize")) { "TRAINING_CONTRACT_MISMATCH: Source epochs/batch" }
         require(kotlin.math.abs(config.learningRate-train.getDouble("learningRate"))<1e-7) { "TRAINING_CONTRACT_MISMATCH: learning rate" }
-        authorizeExecution(); validate(parameters)
+        if (currentCoroutineContext()[FlowerTrainingInstruction] == null) authorizeExecution() else checkTrainingWork()
+        validate(parameters)
+        val instruction = currentCoroutineContext()[FlowerTrainingInstruction]
         var metrics:GenericFitMetrics?=null
         val updated = session().use { active ->
             importParameters(active,parameters); active.setLearningRate(train.getDouble("learningRate").toFloat())
-            metrics=runGenericFitBatches(data,config,train.optString("metricReduction")=="mean-of-batch-means",requireAuthorization){batch->
+            metrics=runGenericFitBatches(data,config,train.optString("metricReduction")=="mean-of-batch-means",::checkTrainingWork){batch->
                 var batchLoss=Float.NaN
-                inputs(batch){tensors->active.trainStep(tensors).use { result -> batchLoss=runtimeLoss(result) }
-                    require(batchLoss.isFinite());active.optimizerStep();active.lazyResetGrad()}
+                inputs(batch){tensors->
+                    val step = {
+                        active.trainStep(tensors).use { result -> batchLoss=runtimeLoss(result) }
+                        require(batchLoss.isFinite()); active.optimizerStep(); active.lazyResetGrad()
+                    }
+                    if (instruction == null) step() else instruction.ortStep(step)
+                }
                 batchLoss
             }
             readParameters(active)
@@ -449,7 +481,7 @@ class ManifestOrtTrainingRuntime(
         // after fit, then validation. Preserve both the metrics and shared RNG use.
         val trainingEvaluation=if(train.optString("fitEvaluationPolicy")=="main-python-v1") evaluateRows(updated,data.trainingEpoch()) else null
         val evaluation = evaluate(updated)
-        requireAuthorization() // Revoked/expired grants cannot produce FIT_RES.
+        checkTrainingWork()
         return FitExecutionResult(updated,fit.numExamples,trainingEvaluation?.loss ?: fit.loss,evaluation.accuracy,"Manifest-driven ORT training",evaluation.primaryMetric,evaluation.additionalMetrics)
     }
     suspend fun infer(parameters: FlowerParameters, samples: List<FloatArray>): List<FloatArray> {
@@ -479,15 +511,17 @@ class ManifestOrtTrainingRuntime(
     private suspend fun evaluateRows(parameters: FlowerParameters, rows: List<GenericTensorSample>,
         localVerification: Boolean = false, evaluationBatchSize: Int = train.getInt("batchSize")): EvaluateExecutionResult {
         require(evaluationBatchSize in 1..1024 && (localVerification || evaluationBatchSize == train.getInt("batchSize"))) { "SOURCE_EVALUATION_BATCH_INVALID" }
-        // Only the private verifyInstallation diagnostic may opt into this mode.
-        // Ordinary FL evaluation still invokes authorizeExecution().
-        if (localVerification) requireAuthorization() else authorizeExecution()
+        // Standalone evaluation uses the same local authorization as its training run.
+        // Federated evaluation uses the formal execution gate.
+        val instruction = currentCoroutineContext()[FlowerTrainingInstruction]
+        if (localVerification) requireAuthorization() else if (instruction == null) authorizeExecution() else checkTrainingWork()
         validate(parameters)
         require(rows.isNotEmpty());var sum = 0.0;var correct = 0;var batches=0
         val regression = isGenericRegressionDeclaration(declaration)
         val regressionMetrics = if (regression) RegressionEvaluationAccumulator(validateGenericRegressionEvaluation(declaration)) else null
         val recipe = sourceEvaluation?.getString("recipe")
-        if (recipe != null) require(localVerification) { "SOURCE_EVALUATION_DIAGNOSTIC_ONLY" }
+        if (recipe != null && declaration.optString("scope") == "pre-fl-compatibility")
+            require(localVerification) { "SOURCE_EVALUATION_DIAGNOSTIC_ONLY" }
         if (declaration.optString("scope")=="pre-fl-compatibility" && train.getString("loss")=="MSELoss")
             require(recipe=="scalar-regression-tolerance-v1") { "SOURCE_EVALUATION_RECIPE_REQUIRED" }
         val sourceClassification = if (recipe=="classification-weighted-f1-v1")
@@ -497,8 +531,12 @@ class ManifestOrtTrainingRuntime(
         session().use { active ->
             importParameters(active,parameters)
             for (batch in rows.asSequence().chunked(evaluationBatchSize)) {
-                currentCoroutineContext().ensureActive(); requireAuthorization()
-                inputs(batch) { tensors -> active.evalStep(tensors).use { result ->
+                currentCoroutineContext().ensureActive()
+                checkTrainingWork()
+                inputs(batch) { tensors ->
+                    val outputBatch = if (instruction == null) active.evalStep(tensors)
+                        else instruction.ortStep { active.evalStep(tensors) }
+                    outputBatch.use { result ->
                     val loss = runtimeLoss(result);require(loss.isFinite());sum+=if(train.optString("metricReduction")=="mean-of-batch-means") loss else loss*batch.size;batches++
                     val output=result.get(1) as OnnxTensor
                     if(regression || sourceRegression != null) {
@@ -528,11 +566,14 @@ class ManifestOrtTrainingRuntime(
                 } }
             }
         }
-        currentCoroutineContext().ensureActive();requireAuthorization()
+        currentCoroutineContext().ensureActive();checkTrainingWork()
         val sourceResult=sourceClassification?.result() ?: sourceRegression?.result()
         if(sourceResult!=null) {
             require(sourceResult.loss.isFinite() && sourceResult.loss.toFloat().isFinite() && sourceResult.accuracy.isFinite() && sourceResult.additional.values.all(Double::isFinite))
-            return EvaluateExecutionResult(rows.size,sourceResult.loss.toFloat(),sourceResult.accuracy.toFloat(),"Source-bound diagnostic evaluation","accuracy",sourceResult.additional)
+            val description = if (declaration.optString("scope") == "pre-fl-compatibility")
+                "Source-bound diagnostic evaluation" else "Source-bound ORT classification evaluation"
+            return EvaluateExecutionResult(rows.size,sourceResult.loss.toFloat(),sourceResult.accuracy.toFloat(),
+                description,"accuracy",sourceResult.additional)
         }
         if (regressionMetrics != null) {
             val metrics=regressionMetrics.result();return EvaluateExecutionResult(rows.size,metrics.getValue("mse").toFloat(),
@@ -666,11 +707,20 @@ internal fun validateGenericRegressionArtifacts(root: File, declaration: JSONObj
 }
 
 
-/** Source-bound diagnostic policy. The installed manifest's file inventory must
- * bind the exact declaration bytes. This is not a grant or formal FL eligibility. */
+/** Validate Source evaluation semantics separately from execution authorization. */
 internal fun validateDerivedSourceEvaluation(root: File, declaration: JSONObject, bundle: JSONObject): JSONObject {
-    require(declaration.getString("schemaVersion")=="1.2.0" && declaration.getString("scope")=="pre-fl-compatibility" &&
-        declaration.getJSONObject("model").getString("format")=="fedops.main-python-derived:v1") { "SOURCE_EVALUATION_SCOPE_INVALID" }
+    val schema = declaration.getString("schemaVersion")
+    val modelFormat = declaration.getJSONObject("model").getString("format")
+    val diagnostic = schema == "1.2.0" && declaration.optString("scope") == "pre-fl-compatibility" &&
+        modelFormat == "fedops.main-python-derived:v1"
+    val train = declaration.getJSONObject("training")
+    val formalClassification = schema == "1.1.0" && !declaration.has("scope") &&
+        modelFormat == "fedops.declarative-torch-graph:v1" &&
+        train.optString("fitEvaluationPolicy") == "main-python-v1" &&
+        train.optString("federatedEvaluationPartition") == "test" &&
+        train.optString("loss") == "CrossEntropyLoss" &&
+        train.optJSONObject("sourceEvaluation")?.optString("recipe") == "classification-weighted-f1-v1"
+    require(diagnostic || formalClassification) { "SOURCE_EVALUATION_SCOPE_INVALID" }
     val files=bundle.getJSONArray("files")
     val entries=(0 until files.length()).map { files.getJSONObject(it) }.filter { it.getString("path")=="contracts/conversion.json" }
     require(entries.size==1) { "SOURCE_EVALUATION_DECLARATION_NOT_BOUND" }
@@ -678,7 +728,6 @@ internal fun validateDerivedSourceEvaluation(root: File, declaration: JSONObject
     val sha=java.security.MessageDigest.getInstance("SHA-256").digest(bytes).joinToString(""){"%02x".format(it)}
     require(entries.single().getLong("size")==bytes.size.toLong() && entries.single().getString("sha256")==sha &&
         tensorContractDigest(JSONObject(bytes.toString(Charsets.UTF_8)))==tensorContractDigest(declaration)) { "SOURCE_EVALUATION_DECLARATION_HASH_MISMATCH" }
-    val train=declaration.getJSONObject("training")
     val target=declaration.getJSONObject("data").getJSONObject("target")
     val e=train.getJSONObject("sourceEvaluation")
     val common=setOf("schemaVersion","sourcePath","sourceSha256","functionAstSha256","outputShape","loss","recipe","lossReduction","primaryMetric","additionalMetrics")
@@ -692,7 +741,8 @@ internal fun validateDerivedSourceEvaluation(root: File, declaration: JSONObject
             require(e.keys().asSequence().toSet()==common+"classes" && e.get("classes") is Int && classes in 2..65536 &&
                 e.getString("loss")=="CrossEntropyLoss" && e.getString("lossReduction")=="mean-of-batch-means" &&
                 e.getJSONArray("additionalMetrics").toString()=="[\"f1_score\"]" && e.getJSONArray("outputShape").toString()=="[$classes]" &&
-                target.getString("semantic")=="class-index" && target.getString("dtype")=="int64" && target.getJSONArray("shape").length()==0 &&
+                target.getString("semantic")=="class-index" && target.getString("dtype")=="int64" && (if (formalClassification) target.getJSONArray("shape").toString() == "[1]"
+                  else target.getJSONArray("shape").length() == 0) &&
                 target.getJSONArray("classes").length()==classes && (0 until classes).all { target.getJSONArray("classes").get(it)==it }) { "SOURCE_CLASSIFICATION_EVALUATION_INVALID" }
         }
         "scalar-regression-tolerance-v1" -> {

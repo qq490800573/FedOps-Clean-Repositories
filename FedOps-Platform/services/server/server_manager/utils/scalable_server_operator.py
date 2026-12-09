@@ -379,19 +379,8 @@ def create_scalable_fl_server(task_id: str, fl_server_status: dict, server_repo_
                                     "echo 'SBA-FL code setup complete' && "
                                     "ls -la /app/code; "
                                 "else "
-                                    "echo 'Unknown FL_MODEL_TYPE: '$FL_MODEL_TYPE && "
-                                    "echo 'Using default Pytorch setup...' && "
-                                    # 기본값으로 Pytorch 코드 사용
-                                    "git clone https://github.com/gachon-CCLab/FedOps.git FedOps && "
-                                    "cd FedOps && git checkout --detach \"$FEDOPS_SOURCE_REVISION\" && cd .. && "
-                                    "mv FedOps/silo/examples/torch/MNIST /tmp/MNIST && "
-                                    "rm -rf FedOps && "
-                                    "mkdir -p /app/code && "
-                                    "cp -r /tmp/MNIST/* /app/code/ 2>/dev/null || true && "
-                                    "(cp -r /tmp/MNIST/.[!.]* /app/code/ 2>/dev/null || true) && "
-                                    "rm -rf /tmp/MNIST && "
-                                    "echo 'Default Pytorch FL code setup complete' && "
-                                    "ls -la /app/code; "
+                                    "printf 'UNSUPPORTED_LEGACY_RUNTIME_TYPE: %s\\n' \"$FL_MODEL_TYPE\" >&2; "
+                                    "exit 64; "
                                 "fi; "
 
                                 # ====== YAML 설정 파일 생성 ======

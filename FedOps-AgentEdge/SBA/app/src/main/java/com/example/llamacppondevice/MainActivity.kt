@@ -140,12 +140,14 @@ fun MainScreen(
     val accountState by accountViewModel.uiState.collectAsState()
     // Keep Device Models bound after Participation checks, including while an
     // expired grant blocks training. Verification must remain reachable.
-    LaunchedEffect(accountState.taskBinding) {
+    LaunchedEffect(accountState.taskBinding, accountState.manifestLoading) {
         val binding = accountState.taskBinding
-        if (binding != null && binding.participationApproved && federatedViewModel.taskBinding.value != binding) {
-            federatedViewModel.bindTask(binding)
-        } else if (binding == null && federatedViewModel.taskBinding.value != null) {
-            federatedViewModel.clearTaskBinding()
+        when {
+            binding?.participationApproved != true -> {
+                if (federatedViewModel.taskBinding.value != null) federatedViewModel.clearTaskBinding()
+            }
+            accountState.manifestLoading -> federatedViewModel.stopFederatedTraining()
+            federatedViewModel.taskBinding.value != binding -> federatedViewModel.bindTask(binding)
         }
     }
     val availableDeviceAgents by viewModel.availableDeviceAgents.collectAsState()
@@ -419,11 +421,27 @@ fun MainScreen(
 
             FEDERATED_TASK_TRAINING_TAB -> FederatedTaskTrainingScreen(
                 state = federatedState,
+                participationRefreshing = accountState.manifestLoading,
                 onCheckServer = {
-                    federatedViewModel.checkFedOpsServer()
+                    val selected = accountViewModel.uiState.value.selectedTask
+                    if (federatedState.managerRunning || selected == null) {
+                        federatedViewModel.checkFedOpsServer()
+                    } else {
+                        accountViewModel.selectTask(selected) { binding ->
+                            if (binding.participationApproved) {
+                                if (federatedViewModel.taskBinding.value != binding) {
+                                    federatedViewModel.bindTask(binding)
+                                }
+                                federatedViewModel.checkFedOpsServer()
+                            }
+                        }
+                    }
                 },
                 onStartTraining = {
-                    federatedViewModel.startFederatedTraining()
+                    val current = accountViewModel.uiState.value
+                    if (!current.manifestLoading && current.taskBinding?.participationApproved == true &&
+                        current.taskBinding == federatedViewModel.taskBinding.value
+                    ) federatedViewModel.startFederatedTraining()
                 },
                 onStopTraining = {
                     federatedViewModel.stopFederatedTraining()

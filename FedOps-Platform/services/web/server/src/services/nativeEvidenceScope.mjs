@@ -1,3 +1,4 @@
+import {artifactReferenceAuthority} from './androidArtifactReferenceAuthority.js';
 import {resolveDeliverySnapshot,deliveryIdentityMatches} from '../lib/deliverySnapshot.js';
 import {campaignReleaseAllowed} from '../lib/campaignReleaseBinding.js';
 import {createHash} from 'node:crypto';
@@ -12,8 +13,38 @@ export function installationSelection(v){
  need(exact(v,names)&&typeof v.deviceId==='string'&&/^device-[a-f0-9]{64}$/.test(v.deviceId)&&typeof v.requestId==='string'&&/^download-[a-f0-9]{64}$/.test(v.requestId)&&[v.releaseId,v.artifactSetId].every(x=>typeof x==='string'&&/^[A-Za-z0-9_-]{1,128}$/.test(x))&&hex(v.manifestSha256),'NATIVE_SELECTION_INVALID');
  return Object.fromEntries(names.map(k=>[k,v[k]]));
 }
+// Extended releases already pin an immutable reference. Base releases use
+// the same scoped active-reference reader as model delivery.
+export async function resolveAuthoritativeInstallationArtifact({
+ task, release, binding, artifactSetId, allowHistorical, readRelease, readSets, manifestDigest,
+ readActiveReference = artifactReferenceAuthority(process.env.FEDOPS_ANDROID_ARTIFACT_REFERENCES_FILE),
+}) {
+ const taskId = String(task._id);
+ const modelVersionId = String(release.modelVersionId);
+ const scope = {taskId, releaseId:release.releaseId, revision:release.revision, modelVersionId};
+ const ref = release.extensionKey ? release.androidArtifactRefs?.find(entry => entry.artifactSetId === artifactSetId)
+  : await readActiveReference(scope);
+ need(ref && ref.artifactSetId === artifactSetId && hex(ref.manifestSha256) &&
+  ref.manifestSha256 === binding.artifactSetManifestSha256, 'NATIVE_ARTIFACT_SCOPE_MISMATCH');
+ if (!release.extensionKey) {
+  need(Object.entries(scope).every(([key,value]) => ref[key] === value), 'NATIVE_ARTIFACT_SCOPE_MISMATCH');
+ }
+
+ const sourceReleaseId = release.extensionKey ? ref.sourceReleaseId : release.releaseId;
+ const sets = await readSets(taskId,sourceReleaseId,ref.artifactSetId);
+ const matches = sets.filter(set => set.artifactSetId === ref.artifactSetId);
+ need(matches.length === 1, 'NATIVE_ARTIFACT_SCOPE_MISMATCH');
+ const [set] = matches;
+ need(set.manifestSha256 === ref.manifestSha256 && set.manifest?.artifactSetId === ref.artifactSetId &&
+  manifestDigest(set.manifest) === ref.manifestSha256, 'NATIVE_ARTIFACT_SCOPE_MISMATCH');
+ const origin = release.extensionKey ? await readRelease(taskId,sourceReleaseId) : release;
+ const identity = resolveDeliverySnapshot({task,included:release,origin,set,allowHistorical});
+ need(deliveryIdentityMatches(binding,identity), 'NATIVE_ARTIFACT_SCOPE_MISMATCH');
+ return {set,origin};
+}
+
 // Campaign selection is diagnostic scope only, not FL execution authority.
-export function makeNativeEvidenceScope({readiness,readAccount,readTask,readRelease,readSets,campaigns,manifestDigest,readFile,serverId}){
+export function makeNativeEvidenceScope({readiness,readAccount,readTask,readRelease,readSets,campaigns,manifestDigest,readFile,serverId,readActiveReference}){
  return async ({accountId,taskId,selection})=>{
   const p=installationSelection(selection);
   need([accountId,taskId].every(x=>typeof x==='string'&&/^[a-f0-9]{24}$/.test(x)),'NATIVE_SELECTION_INVALID');
@@ -24,12 +55,12 @@ export function makeNativeEvidenceScope({readiness,readAccount,readTask,readRele
    need(r.status==='INSTALLED'&&r.localExecutionAllowed===true&&r.modelAccess?.state==='INSTALLED_VERIFIED'&&r.compatibility?.status==='DOWNLOAD_COMPATIBLE'&&r.compatibility?.trainingApiAvailable===true&&r.installedVerification?.manifestSha256===p.manifestSha256&&same(r.accountId,accountId)&&same(r.taskId,taskId)&&r.deviceId===p.deviceId&&r.requestId===p.requestId&&b.serverId===serverId()&&b.taskId===taskId&&b.releaseId===p.releaseId&&b.artifactSetId===p.artifactSetId&&Number.isSafeInteger(r.revision),'NATIVE_INSTALLATION_SCOPE_MISMATCH');
    const t=await readTask(taskId);need(t&&same(t._id,taskId)&&await campaignReleaseAllowed(t,p.releaseId,campaigns));
    const rel=await readRelease(taskId,p.releaseId);need(rel&&same(rel.taskId,taskId)&&rel.releaseId===p.releaseId&&['published','deprecated'].includes(rel.status)&&!rel.withdrawnAt&&rel.revision===b.revision);
-   const sets=await readSets(taskId,rel.extensionKey?rel.androidArtifactRefs?.[0]?.sourceReleaseId:p.releaseId,rel.extensionKey?p.artifactSetId:undefined);need(Array.isArray(sets)&&sets.length===1);
-   const set=sets[0],m=set.manifest,s=m?.provenance?.source;
-   const origin=rel.extensionKey?await readRelease(taskId,s?.releaseId):rel;
-   const identity=resolveDeliverySnapshot({task:t,included:rel,origin,set,allowHistorical:t.currentPublishedReleaseId!==p.releaseId});
-   need(deliveryIdentityMatches(b,identity),'NATIVE_ARTIFACT_SCOPE_MISMATCH');
-   need(m&&s&&set.status==='published'&&set.schemaVersion==='1.2.0'&&m.schemaVersion==='1.2.0'&&m.status==='ready'&&m.targetPlatform==='android'&&set.targetPlatform==='android'&&same(set.taskId,taskId)&&m.taskId===taskId&&same(set.modelVersionId,rel.modelVersionId)&&m.modelVersionId===String(rel.modelVersionId)&&set.artifactSetId===p.artifactSetId&&m.artifactSetId===p.artifactSetId&&hex(set.manifestSha256)&&set.manifestSha256===b.artifactSetManifestSha256&&manifestDigest(m)===set.manifestSha256&&s.taskId===taskId&&s.modelVersionId===String(rel.modelVersionId)&&s.releaseId===origin.releaseId&&s.revision===origin.revision&&s.sourceReleaseBundleSha256===origin.bundleSha256&&s.sourceReleaseManifestSha256===origin.manifestSha256&&s.sourceIdentityDigest===b.sourceIdentityDigest&&m.provenance.snapshotDigest===b.snapshotDigest&&m.runtime?.id===b.runtimeProfile?.id&&m.runtime?.version===b.runtimeProfile?.version&&m.publicationPolicy?.deviceCertification==='not-certified'&&m.modelContract?.parameterSignatureFingerprint===s.parameterSignatureFingerprint,'NATIVE_ARTIFACT_SCOPE_MISMATCH');
+   const {set,origin}=await resolveAuthoritativeInstallationArtifact({
+    task:t,release:rel,binding:b,artifactSetId:p.artifactSetId,allowHistorical:t.currentPublishedReleaseId!==p.releaseId,
+    readRelease,readSets,manifestDigest,readActiveReference,
+   });
+   const m=set.manifest,s=m?.provenance?.source;
+   need(m&&s&&set.status==='published'&&set.schemaVersion==='1.2.0'&&m.schemaVersion==='1.2.0'&&m.status==='ready'&&m.targetPlatform==='android'&&set.targetPlatform==='android'&&same(set.taskId,taskId)&&m.taskId===taskId&&same(set.modelVersionId,rel.modelVersionId)&&m.modelVersionId===String(rel.modelVersionId)&&set.artifactSetId===p.artifactSetId&&m.artifactSetId===p.artifactSetId&&hex(set.manifestSha256)&&set.manifestSha256===b.artifactSetManifestSha256&&s.taskId===taskId&&s.modelVersionId===String(rel.modelVersionId)&&s.releaseId===origin.releaseId&&s.revision===origin.revision&&s.sourceReleaseBundleSha256===origin.bundleSha256&&s.sourceReleaseManifestSha256===origin.manifestSha256&&s.sourceIdentityDigest===b.sourceIdentityDigest&&m.provenance.snapshotDigest===b.snapshotDigest&&m.runtime?.id===b.runtimeProfile?.id&&m.runtime?.version===b.runtimeProfile?.version&&m.publicationPolicy?.deviceCertification==='not-certified'&&m.modelContract?.parameterSignatureFingerprint===s.parameterSignatureFingerprint,'NATIVE_ARTIFACT_SCOPE_MISMATCH');
    return {r,b,set,m,s,rel};
   }
   const a=await state(), {m,s,b,rel}=a;

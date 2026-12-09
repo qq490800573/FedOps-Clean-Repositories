@@ -249,7 +249,9 @@ class FedOpsWebApiClient(
         path: String, destination: File, maxBytes: Long = 512L * 1024L * 1024L,
         onProgress: (Long, Long?) -> Unit = { _, _ -> }, expectedSize: Long? = null, expectedSha256: String? = null, deliveryManifestSha256: String? = null, deviceId: String?
     ): Long {
-        require(path.startsWith("/fedops/api/task-releases/") && !path.contains('?')) { "Unexpected artifact path" }
+        val aggregate = Regex("/fedops/api/model/[A-Za-z0-9_-]+/versions/[a-fA-F0-9]{24}/download").matches(path)
+        require((path.startsWith("/fedops/api/task-releases/") && !path.contains('?')) ||
+            (aggregate && expectedSha256 != null && expectedSize != null && deliveryManifestSha256 == null && deviceId == null)) { "Unexpected artifact path" }
         require(maxBytes > 0 && (expectedSize == null) == (expectedSha256 == null))
         require(expectedSize == null || expectedSize in 0..maxBytes)
         require(expectedSha256 == null || expectedSha256.matches(Regex("[a-f0-9]{64}")))

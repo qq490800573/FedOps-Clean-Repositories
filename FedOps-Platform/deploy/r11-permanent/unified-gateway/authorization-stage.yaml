@@ -1,0 +1,32 @@
+spec:
+  template:
+    spec:
+      containers:
+        - name: envoy
+          command: ["/bin/sh", "-ec"]
+          args:
+            - |
+              umask 077
+              awk 'NR == FNR {
+                if (length($0) != 64 || $0 ~ /[^a-f0-9]/) exit 1
+                key = $0
+                next
+              }
+              { n += gsub(/__FEDOPS_HTTP_AUTH_IDENTITY__/, key); print }
+              END { if ((n != 1 && n != 2) || !length(key)) exit 1 }' /run/flower-http-auth/identity /config/envoy.json > /run/envoy-staged/envoy.json
+              exec envoy -c /run/envoy-staged/envoy.json --log-level warning
+          volumeMounts:
+            - name: flower-http-auth
+              mountPath: /run/flower-http-auth
+              readOnly: true
+            - name: envoy-staged
+              mountPath: /run/envoy-staged
+      volumes:
+        - name: flower-http-auth
+          secret:
+            secretName: fedops-unified-gateway-http-identity
+            defaultMode: 0440
+        - name: envoy-staged
+          emptyDir:
+            medium: Memory
+            sizeLimit: 1Mi

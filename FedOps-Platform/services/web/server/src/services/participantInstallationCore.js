@@ -31,19 +31,41 @@ export function makeParticipantInstallation({core,requests,delivery,serverId=()=
   if(!sameGrant(fresh.row,r)||!['AUTHORIZED','INSTALLED'].includes(core.effective(fresh.row))||!manifestMatches(m,fresh.row,fresh.task,user,id,deviceId)||!(core.releaseAllowed?await core.releaseAllowed(fresh.task,m.releaseId):fresh.task.currentPublishedReleaseId===m.releaseId))fail('DOWNLOAD_SCOPE_CHANGED');
   return {...fresh,m};
  }
- async function installationProof(taskId,user,id,deviceId){
+ async function installationProof(taskId,user,id,deviceId,trace){
   const s=await selected(taskId,user,id,deviceId),r=s.row,receipt=r.installedVerification;
+  trace?.('installation_record_loaded');
   if(core.effective(r)!=='INSTALLED'||!receipt||!hex(receipt.manifestSha256))fail('DOWNLOAD_INSTALLATION_REQUIRED',403);
-  const proof=await delivery.installedManifest(taskId,user,r.grantId,deviceId,receipt.manifestSha256);
+  const proof=await delivery.installedManifest(taskId,user,r.grantId,deviceId,receipt.manifestSha256,trace);
   if(proof?.installationVerified!==true||!manifestMatches(proof.manifest,r,s.task,user,id,deviceId)||proof.manifest.manifestSha256!==receipt.manifestSha256||proof.manifest.downloads.length!==receipt.fileCount)fail('DOWNLOAD_INSTALLATION_REQUIRED',403);
   const current=await selected(taskId,user,id,deviceId);
+  trace?.('installation_record_rechecked');
   if(core.effective(current.row)!=='INSTALLED'||!sameGrant(current.row,r)||!manifestMatches(proof.manifest,current.row,current.task,user,id,deviceId)||current.row.installedVerification?.manifestSha256!==receipt.manifestSha256||current.row.installedVerification?.fileCount!==receipt.fileCount)fail('DOWNLOAD_SCOPE_CHANGED');
   return current;
  }
- async function readiness(taskId,user,id,deviceId){
-  const {row,task}=await installationProof(taskId,user,id,deviceId);
+ async function readiness(taskId,user,id,deviceId,trace){
+  const {row,task}=await installationProof(taskId,user,id,deviceId,trace);
   // This endpoint is local-use evidence only; never issues an expired file credential.
   return projection(row,{installed:true,reasons:[...(task.currentPublishedReleaseId!==row.binding.releaseId?['DOWNLOAD_RELEASE_NOT_CURRENT']:[])]});
+ }
+ async function prepareReadiness(taskId,user,id,deviceId,trace){
+  const initial=await selected(taskId,user,id,deviceId);
+  const {row,task}=initial;
+  trace?.('installation_record_loaded');
+  if(core.effective(row)!=='INSTALLED'||!hex(row.installedVerification?.manifestSha256))
+   fail('DOWNLOAD_INSTALLATION_REQUIRED',403);
+  return {
+   // An internal baseline for read-only checks. No authorization is derived
+   // from it until the complete, live proof succeeds after Manager I/O.
+   baseline:projection(row,{installed:true}),
+   confirm:async(confirmTrace)=>{
+    const current=await installationProof(String(task._id),user,id,deviceId,confirmTrace);
+    if(!sameGrant(current.row,row)||
+      current.row.installedVerification.manifestSha256!==row.installedVerification.manifestSha256||
+      current.row.installedVerification.fileCount!==row.installedVerification.fileCount)
+     fail('DOWNLOAD_SCOPE_CHANGED');
+    return projection(current.row,{installed:true});
+   },
+  };
  }
  async function list(taskId,user,deviceId,releaseId){
   const task=await core.access(taskId,user);await core.registered(task,user,deviceId);
@@ -90,5 +112,5 @@ export function makeParticipantInstallation({core,requests,delivery,serverId=()=
   const result=await requests.findOneAndUpdate({...scope(task,user,deviceId,id),status:'AUTHORIZED',revision:row.revision,grantId:row.grantId},{$set:{status:'INSTALLED',installedVerification:{manifestSha256:m.manifestSha256,fileCount:body.fileCount,deviceId,at,evidence:'device-reported'}},$inc:{revision:1},$push:{audit:{action:'installed-device-reported',actorId:String(user._id),at,manifestSha256:m.manifestSha256}}},{new:true});
   if(!result)fail('DOWNLOAD_REQUEST_CONFLICT');return readiness(taskId,user,id,deviceId);
  }
- return {list,manifest:async(...a)=>(await liveManifest(...a)).m,progress,installed,readiness};
+ return {list,manifest:async(...a)=>(await liveManifest(...a)).m,progress,installed,readiness,prepareReadiness};
 }

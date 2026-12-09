@@ -1,6 +1,8 @@
 package com.example.llamacppondevice.federated.device
 
 import kotlinx.coroutines.ensureActive
+import com.example.llamacppondevice.federated.fedops.UNIFIED_FLOWER_AUDIENCE
+import com.example.llamacppondevice.federated.fedops.configuredFixedFlowerHost
 import android.content.Context
 import com.example.llamacppondevice.federated.device.status.DeviceInstallationIdentity
 import com.example.llamacppondevice.federated.device.status.DeviceSessionScope
@@ -113,12 +115,25 @@ class DeviceExecutionClient(private val context: Context,
     /** Live entitlement + immutable historical Release + exact installed inventory; no FL gate. */
     suspend fun installedForLocalData(taskId:String,releaseId:String,artifactSetId:String?=null):Installation {
         val local=localScope(taskId)
-        val candidates=localManifests(local).filter{(_,m)->m.get("releaseId").asString==releaseId &&
-            (artifactSetId==null || m.get("artifactSetId").asString==artifactSetId)}
-        check(candidates.isNotEmpty()){"INSTALLED_BUNDLE_NOT_FOUND_FOR_CURRENT_SCOPE"}
-        // Renewed download grants may have different receipts for identical immutable files.
-        val identities=candidates.map{(_,m)->listOf(m.get("artifactSetId"),m.get("artifactSetManifestSha256"),m.get("sourceIdentityDigest"),m.get("snapshotDigest")).joinToString(":")}.distinct()
-        check(identities.size==1){"INSTALLED_BUNDLE_AMBIGUOUS: select the exact ArtifactSet"}
+        var candidates=localManifests(local).filter { (_, manifest) ->
+            manifest.get("releaseId").asString == releaseId &&
+                (artifactSetId == null || manifest.get("artifactSetId").asString == artifactSetId)
+        }
+        fun identities() = candidates.map { (_, manifest) ->
+            listOf("artifactSetId", "artifactSetManifestSha256", "sourceIdentityDigest", "snapshotDigest")
+                .map { manifest.get(it) }
+        }.distinct()
+        if (artifactSetId == null && identities().size > 1) {
+            val scope = local.scope
+            val listing = DeviceDownloadRequestClient(api).list(taskId, scope.recipientAccountId,
+                checkNotNull(scope.deviceId), releaseId)
+            local.requireSession()
+            check(listing.get("serverId")?.asString == scope.serverId &&
+                listing.get("releaseId")?.asString == releaseId) { "LOCAL_ARTIFACT_SCOPE_MISMATCH" }
+            candidates = candidates.filter { (_, manifest) -> currentArtifactMatchesInstallation(listing, manifest) }
+        }
+        check(candidates.isNotEmpty()) { "INSTALLED_BUNDLE_NOT_FOUND_FOR_CURRENT_SCOPE" }
+        check(identities().size == 1) { "INSTALLED_BUNDLE_AMBIGUOUS: exact ArtifactSet identity required" }
         // Repair replaces the authenticated receipt for this request with its latest attempt.
         // Retain prior bundles, but do not let their digest order choose a stale receipt.
         val (directory,manifest)=candidates.sortedWith(
@@ -142,11 +157,16 @@ class DeviceExecutionClient(private val context: Context,
         return installed
     }
 
-    suspend fun modelAccess(installation: Installation): JsonObject? {
+    suspend fun modelAccess(installation: Installation, snapshotSha256: String? = null, datasetId: String? = null): JsonObject? {
         installation.requireSession()
         val m=installation.manifest
         if(!m.has("requestId"))return null // Historical exact-scoped execution still uses its original gate.
-        val response=api.get("/fedops/api/task-releases/tasks/${m.get("taskId").asString}/model-access/${m.get("requestId").asString}/readiness",mapOf("X-FedOps-Device-ID" to installation.deviceId))
+        require((snapshotSha256 == null) == (datasetId == null))
+        val query = if (snapshotSha256 == null) "" else {
+            require(snapshotSha256.matches(Regex("[a-f0-9]{64}")))
+            "?snapshotSha256=$snapshotSha256&datasetId=${android.net.Uri.encode(datasetId)}"
+        }
+        val response=api.get("/fedops/api/task-releases/tasks/${m.get("taskId").asString}/model-access/${m.get("requestId").asString}/readiness$query",mapOf("X-FedOps-Device-ID" to installation.deviceId))
         installation.requireSession()
         if(!response.isSuccessful)throw com.example.llamacppondevice.federated.device.status.presenceFailure(response,"Model Access readiness")
         return JsonParser.parseString(response.body).asJsonObject.also {row->
@@ -156,6 +176,28 @@ class DeviceExecutionClient(private val context: Context,
             for(key in listOf("serverId","taskId","releaseId","artifactSetId","artifactSetManifestSha256"))check(b.get(key)==m.get(key)) { "MODEL_ACCESS_SCOPE_MISMATCH" }
         }
     }
+    /** Read evidence for the saved bound snapshot; no payload or raw data leaves the device. */
+    suspend fun savedSnapshotEvidence(taskId: String, releaseId: String, selectedDatasetId: String?): JsonObject? {
+        val installed = installedForLocalData(taskId, releaseId)
+        val manifestDigest = installed.manifest.get("manifestSha256").asString
+        val partition = sha(manifestDigest.toByteArray(Charsets.UTF_8))
+        val root = File(context.filesDir, "fedops/local-data/$partition")
+        val dataset = selectedDatasetId ?: context.getSharedPreferences("fedops-local-datasets", 0)
+            .getString(partition, null) ?: return null
+        require(dataset.matches(Regex("(health|local)-[a-f0-9]{64}"))) { "SNAPSHOT_ID_INVALID" }
+        val descriptor = org.json.JSONObject(File(root, "dataset-$dataset.json").readText())
+        require(descriptor.getString("datasetId") == dataset)
+        val payload = com.example.llamacppondevice.federated.data.LocalSourceRegistry.payload(root, descriptor.getString("payloadFile"))
+        val snapshot = kotlinx.coroutines.withContext(kotlinx.coroutines.Dispatchers.IO) {
+            val declaration = org.json.JSONObject(File(installed.directory, "contracts/conversion.json").readText())
+            com.example.llamacppondevice.federated.data.LocalTensorSnapshot.openBound(
+                requireNotNull(root.parentFile), payload, declaration, manifestDigest
+            )
+        }
+        installed.requireSession()
+        return modelAccess(installed, snapshot.sha256, dataset)?.getAsJsonObject("dataEvidence")
+    }
+
     private fun reportMatches(report:JsonObject,installation:Installation):Boolean = genericVerificationMatches(report,installation.manifest,installation.deviceId,
         ai.onnxruntime.OrtEnvironment.getEnvironment().version,com.example.llamacppondevice.BuildConfig.FEDOPS_ANDROID_RUNTIME_ABI)
 
@@ -320,6 +362,32 @@ class DeviceExecutionClient(private val context: Context,
         challenge.requireLive(System.currentTimeMillis())
         return receipt
     }
+    suspend fun reloadGlobalForProbe(taskId: String, releaseId: String, aggregate: CachedModelArtifact): FloatArray {
+        val installation = installedForLocalData(taskId, releaseId)
+        installation.requireSession()
+        val result = kotlinx.coroutines.withContext(kotlinx.coroutines.Dispatchers.Default) {
+            require(aggregate.file.extension == "pth") { "Global model format unsupported" }
+            val hash = java.security.MessageDigest.getInstance("SHA-256")
+            aggregate.file.inputStream().buffered().use { input ->
+                val buffer = ByteArray(65536)
+                while (true) { val n = input.read(buffer); if (n < 0) break; hash.update(buffer, 0, n) }
+            }
+            require(hash.digest().joinToString("") { "%02x".format(it) } == aggregate.sha256)
+            val parameters = com.example.llamacppondevice.federated.inference.GlobalStateDictionary.load(aggregate.file)
+            val declaration = org.json.JSONObject(File(installation.directory, "contracts/conversion.json").readText())
+            val shape = com.example.llamacppondevice.engine.checkedTensorShape(declaration.getJSONObject("model").getJSONObject("input").getJSONArray("shape"))
+            val count = shape.fold(1) { a, b -> Math.multiplyExact(a, b) }
+            require(count in 1..16777216)
+            val probe = com.example.llamacppondevice.federated.inference.DeviceFloatInput(longArrayOf(1) + shape.map(Int::toLong).toLongArray(), FloatArray(count))
+            com.example.llamacppondevice.federated.inference.InstalledExplicitInference(installation.directory, installation.manifest, inferenceScope(installation)).use {
+                it.predict(probe, parameters)
+            }
+        }
+        installation.requireSession()
+        require(result.isNotEmpty() && result.all(Float::isFinite))
+        return result
+    }
+
     private fun inferenceScope(installation: Installation) = SourceDeliveryScope(
         installation.manifest.get("serverId").asString,
         installation.manifest.get("recipientAccountId").asString,
@@ -374,6 +442,23 @@ class DeviceExecutionClient(private val context: Context,
             addProperty("manifestSha256", installation.manifest.get("manifestSha256").asString)
             add("prediction", JsonArray().apply { prediction.forEach { add(it) } })
         }
+    }
+
+    suspend fun savedLocalTrainResult(taskId: String, releaseId: String, datasetUri: String): JsonObject? {
+        val installed = installedForLocalData(taskId, releaseId)
+        val manifest = installed.manifest
+        val declaration = org.json.JSONObject(File(installed.directory, "contracts/conversion.json").readText())
+        val snapshot = com.example.llamacppondevice.federated.data.LocalTensorSnapshot.open(
+            context, datasetUri, declaration, manifest.get("manifestSha256").asString)
+        val scope = listOf("serverId", "recipientAccountId", "taskId", "releaseId", "artifactSetId", "manifestSha256")
+        val result = File(context.filesDir, "fedops/local-train").listFiles().orEmpty().asSequence()
+            .map { File(it, "result.json") }.filter { it.isFile }
+            .mapNotNull { runCatching { JsonParser.parseString(it.readText()).asJsonObject }.getOrNull() }
+            .filter { it.get("status")?.asString == "SUCCEEDED" && scope.all { key -> it.get(key) == manifest.get(key) } &&
+                it.get("datasetSha256")?.asString == snapshot.sha256 && it.has("metrics") && it.has("checkpointSha256") }
+            .maxByOrNull { java.time.Instant.parse(it.get("completedAt").asString) }
+        installed.requireSession()
+        return result
     }
 
     /** Explicit standalone training test. No Campaign, Flower call, or execution grant. */
@@ -550,8 +635,10 @@ class DeviceExecutionClient(private val context: Context,
             "FLOWER_JOIN_SCOPE_MISMATCH"
         }
         val prefix = "rt-${sha(expectedRuntimeKey.toByteArray(Charsets.UTF_8)).take(12)}-${sha(expectedCampaignRunId.toByteArray(Charsets.UTF_8)).take(12)}."
-        check(expectedHost.startsWith(prefix) && expectedHost.length <= 253 &&
-            expectedHost.matches(Regex("[a-z0-9.-]+"))) { "FLOWER_JOIN_HOST_MISMATCH" }
+        val dynamic = expectedHost.startsWith(prefix) && expectedHost.length <= 253 &&
+            expectedHost.matches(Regex("[a-z0-9.-]+"))
+        val fixed = expectedHost == configuredFixedFlowerHost(api.selectedProfile.canonicalBaseUrl)
+        check(dynamic || fixed) { "FLOWER_JOIN_HOST_MISMATCH" }
         val taskId = checkNotNull(m.get("taskId")).asString
         check(taskId.matches(Regex("[a-fA-F0-9]{24}"))) { "FLOWER_JOIN_TASK_INVALID" }
         val selection = JsonObject().apply {
@@ -564,7 +651,11 @@ class DeviceExecutionClient(private val context: Context,
         val response = api.postJson("/fedops/api/task-releases/tasks/$taskId/flower-join-token",
             selection.toString(), mapOf("X-FedOps-Device-ID" to installation.deviceId))
         api.requireSession(marker); installation.requireSession()
-        check(response.code == 201) { "FLOWER_JOIN_GRANT_UNAVAILABLE: HTTP ${response.code}" }
+        if (response.code != 201) {
+            // Read only the known policy code; grant bodies may contain credentials.
+            if (isClosedFlowerJoinResponse(response.code, response.body)) throw FlowerJoinWindowClosed()
+            error("FLOWER_JOIN_GRANT_UNAVAILABLE: HTTP ${response.code}")
+        }
         // Suppress response-body/parser exception messages: they may contain credentials.
         val grant = try { JsonParser.parseString(response.body).asJsonObject }
             catch (_: Exception) { error("FLOWER_JOIN_GRANT_INVALID") }
@@ -572,6 +663,8 @@ class DeviceExecutionClient(private val context: Context,
             check(grant.get("schemaVersion").asString == "1.0.0" &&
                 grant.get("purpose").asString == "flower-join-once" &&
                 grant.get("host").asString == expectedHost && grant.get("port").asInt == 443)
+            val audience = grant.get("audience")?.takeIf { it.isJsonPrimitive && it.asJsonPrimitive.isString }?.asString
+            check(if (fixed && !dynamic) audience == UNIFIED_FLOWER_AUDIENCE else !grant.has("audience"))
             val now = java.time.Instant.now()
             val expires = java.time.Instant.parse(grant.get("expiresAt").asString)
             check(expires.isAfter(now.plusSeconds(5)) && !expires.isAfter(now.plusSeconds(60)))
@@ -752,3 +845,8 @@ internal fun hasAcceptedExecutionEvidence(result: JsonObject): Boolean =
             result.get("evidenceTrust")?.asString == "device-reported-technical-validation"
         else -> false
     }
+
+internal class FlowerJoinWindowClosed : IllegalStateException("FLOWER_JOIN_DISABLED")
+
+internal fun isClosedFlowerJoinResponse(status: Int, body: String): Boolean =
+    status == 503 && runCatching { JsonParser.parseString(body).asJsonObject.get("code")?.asString }.getOrNull() == "FLOWER_JOIN_DISABLED"

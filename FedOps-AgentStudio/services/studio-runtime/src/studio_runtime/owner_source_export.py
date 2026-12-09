@@ -199,6 +199,19 @@ def export_owner_source(project,*,write=True,allow_manual=True):
         if manual is None:raise
         training=manual['training']
     if manual is not None and training!=manual['training']:blocked('UNSUPPORTED_OPTIMIZER','Declared training differs from statically established Source semantics')
+    if (manual is None and split.get('policy') == 'torch-random-split-v1'
+            and training.get('fitEvaluationPolicy') == 'main-python-v1'
+            and training.get('federatedEvaluationPartition') == 'test'
+            and classes == list(range(len(classes)))):
+        from .formal_training_profile import resolve_source_evaluation
+        try:
+            recipe = resolve_source_evaluation(training_path.read_bytes(), [len(classes)], training['loss'])
+        except ValueError as error:
+            if not str(error).startswith('FORMAL_EVALUATION_'):
+                raise
+        else:
+            if recipe['recipe'] == 'classification-weighted-f1-v1':
+                training = {**training, 'sourceEvaluation': recipe}
     declaration={'schemaVersion':'1.1.0','model':{'format':ARCHITECTURE,'frameworkVersion':torch.__version__.split('+')[0],'nodes':graph_nodes(model),'input':{'name':name,'shape':shape,'axes':axes,'dtype':'float32','encoding':'numeric-tensor'},'output':{'name':'logits','shape':[len(classes)],'axes':['class'],'dtype':'float32','encoding':'numeric-tensor'},'bufferPolicy':'reject-for-training'},
       'data':{'decoder':'tensor-npz-v1','input':{'name':name,'shape':rawshape,'axes':axes[-len(rawshape):],'dtype':rawdtype,'encoding':'numeric-tensor'},'target':{'name':label['name'],'shape':[1],'axes':['target'],'dtype':'int64','encoding':'class-index','semantic':'class-index','classes':classes},'preprocessing':steps,'batching':batching,'split':split,'verificationSplit':{'trainIndices':list(range(len(x))),'evalIndices':list(range(len(x),len(x)+len(ex)))},'verificationData':{'path':'federated_task/conversion-probes.npz','sha256':'pending','stage':'model-input'}},
       'training':training,

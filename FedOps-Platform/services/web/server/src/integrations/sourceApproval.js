@@ -18,18 +18,34 @@ function trust() {
     throw new Error('ARTIFACT_APPROVAL_TRUST_UNCONFIGURED');
   return { url: url.href, keyId, key };
 }
-export async function verifySourceApproval(manifest, stage, manifestSha256, {publishedDelivery=false}={}) {
+export function publishedApprovalOptions(set) {
+  if (set.status !== 'published' || set.withdrawnAt)
+    throw new Error('DELIVERY_REGISTRY_NOT_PUBLISHED');
+  const publishedAt = new Date(set.publishedAt ?? NaN);
+  if (!Number.isFinite(publishedAt.getTime()))
+    throw new Error('DELIVERY_PUBLICATION_TIME_INVALID');
+  return {publishedDelivery:true, publishedAt:publishedAt.toISOString()};
+}
+export async function verifySourceApproval(manifest, stage, manifestSha256, {publishedDelivery=false,publishedAt,trace}={}) {
+  if (publishedDelivery && (stage !== 'verify' || typeof publishedAt !== 'string' || !Number.isFinite(Date.parse(publishedAt))))
+    throw new Error('ARTIFACT_PUBLICATION_TIME_INVALID');
   let config;
   try { config = trust(); } catch { throw new Error('ARTIFACT_APPROVAL_TRUST_UNCONFIGURED'); }
   const sourceAuthority=sourceServerMatches(manifest,process.env.FEDOPS_SOURCE_SERVER_ID,manifestSha256)?null:
     await currentPublishedSourceAuthority(manifest) || (publishedDelivery && stage==='verify' ? await publishedDeliverySourceAuthority(manifest) : null);
   if(!sourceServerMatches(manifest,process.env.FEDOPS_SOURCE_SERVER_ID,manifestSha256)&&!sourceAuthority)throw new Error('ARTIFACT_SOURCE_SERVER_MISMATCH');
+  trace?.('studio_authority_resolved');
   const nonce = crypto.randomBytes(24).toString('hex');
   let evidence;
   try {
-    evidence = await got.post(config.url, { json: { manifest, stage, manifestSha256, nonce, ...(sourceAuthority?{sourceAuthority}:{}) },
+    evidence = await got.post(config.url, { json: { manifest, stage, manifestSha256, nonce, ...(sourceAuthority?{sourceAuthority}:{}), ...(publishedDelivery?{publishedAt}:{}) },
       headers: { authorization: `Bearer ${config.key}`, 'x-fedops-key-id': config.keyId },
-      followRedirect: false, retry: { limit: 0 }, timeout: { request: 15000 } }).json();
+      followRedirect: false, retry: { limit: 0 }, timeout: { request: 15000 },
+      ...(trace && {hooks:{afterResponse:[response=>{
+        const {socket, dns, tcp, tls, request, firstByte, download, total}=response.timings?.phases ?? {};
+        trace('studio_http_completed',{socketReused:response.request?.reusedSocket ?? null,socket,dns,tcp,tls,request,firstByte,download,total});
+        return response;
+      }]}}) }).json();
   } catch (error) {
     const status = error?.response?.statusCode;
     if (status === 401 || status === 403) {
@@ -38,6 +54,8 @@ export async function verifySourceApproval(manifest, stage, manifestSha256, {pub
     if ([409,422].includes(status)) throw new Error('ARTIFACT_TRUSTED_APPROVAL_REJECTED');
     throw new Error('ARTIFACT_TRUSTED_APPROVAL_UNAVAILABLE');
   }
+  if (publishedDelivery && evidence?.publishedAt !== publishedAt)
+    throw new Error('ARTIFACT_PUBLICATION_TIME_MISMATCH');
   if (evidence?.approved !== true || evidence.registryEligible !== true || evidence.nonce !== nonce ||
       evidence.manifestSha256 !== manifestSha256 || evidence.stage !== stage ||
       evidence.snapshotDigest !== manifest.provenance.snapshotDigest ||

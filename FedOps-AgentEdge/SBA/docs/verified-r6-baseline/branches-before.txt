@@ -1,1 +1,0 @@
-* fedops-ondevice-unification 24ace8e [origin/fedops-ondevice-unification] Add ECG dynamic inference and cross-app agent integration

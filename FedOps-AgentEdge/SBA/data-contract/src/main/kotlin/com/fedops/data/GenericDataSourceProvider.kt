@@ -52,7 +52,36 @@ class FileTensorSource(private val file:File,private val sourceId:String,private
   return d
  }
  override fun validateContract(datasetId:String,contract:JSONObject):JSONObject {
-  val raw=JSONObject(openTensorBatch(datasetId,contract));val data=contract.getJSONObject("data");val input=data.getJSONObject("input")
+  val raw=JSONObject(openTensorBatch(datasetId,contract))
+  validateTensors(raw,contract)
+  return describeDataset(datasetId).put("contractStatus","COMPATIBLE").put("shape",raw.getJSONArray("shape")).put("dtype",raw.getString("dtype"))
+ }
+ /** Export model-ready CSV tensors without changing the consumer's declared partition policy. */
+ fun openPreparedCsv(datasetId:String,contract:JSONObject):String {
+  require(file.extension.equals("csv",ignoreCase=true)){"PREPARED_CSV_REQUIRED"}
+  require(!contract.has("scope")){"PREPARED_TENSORS_REQUIRE_FORMAL_CONTRACT"}
+  RawTensorContractCapabilities.requireAutomaticSplit(contract)
+  val data=contract.getJSONObject("data")
+  val mapping=data.getJSONObject("sourceMapping")
+  require(mapping.getString("datasetId")==datasetId){"DATA_CONTRACT_MISMATCH: dataset binding"}
+  val steps=data.getJSONArray("preprocessing")
+  val binding=if(isPreparedRegressionContract(contract)) preparedRegressionDataBinding(contract) else null
+  if(binding!=null) {
+   require(mapping.getJSONArray("featureColumns").toString()==binding.getJSONArray("featureOrder").toString()){
+    "DATA_CONTRACT_MISMATCH: prepared feature order"
+   }
+  } else {
+   require(steps.length()==0 || (steps.length()==1 && steps.getJSONObject(0).getString("op")=="identity")){
+    "PREPARED_TENSOR_REQUIRES_IDENTITY_CONSUMER"
+   }
+  }
+  val raw=JSONObject(openTensorBatch(datasetId,contract,strictCsvCategories=true))
+  if(binding!=null) raw.put("dataBinding",binding)
+  validateTensors(raw,contract)
+  return raw.toString().also { require(it.toByteArray(Charsets.UTF_8).size<=8*1024*1024){"PREPARED_TENSOR_EXPORT_TOO_LARGE"} }
+ }
+ private fun validateTensors(raw:JSONObject,contract:JSONObject) {
+  val data=contract.getJSONObject("data");val input=data.getJSONObject("input")
   require(raw.getJSONArray("shape").toString()==input.getJSONArray("shape").toString() && raw.getString("dtype")==input.getString("dtype")){"DATA_CONTRACT_MISMATCH: input"}
   val shape=input.getJSONArray("shape");val width=(0 until shape.length()).fold(1){n,i->Math.multiplyExact(n,shape.getInt(i).also{require(it>0)})};val rows=raw.getJSONArray("samples")
   require(rows.length()>1 && width.toLong()*rows.length()<=2000000){"MISSING_LOCAL_SAMPLES or data budget exceeded"}
@@ -69,9 +98,11 @@ class FileTensorSource(private val file:File,private val sourceId:String,private
     val classes=target.getJSONArray("classes");require(classes.length()>0 && y in 0 until classes.length().toLong()){"DATA_CONTRACT_MISMATCH: class index"}
    }
   }
-  return describeDataset(datasetId).put("contractStatus","COMPATIBLE").put("shape",raw.getJSONArray("shape")).put("dtype",raw.getString("dtype"))
  }
- override fun openTensorBatch(datasetId:String,contract:JSONObject):String {
+ override fun openTensorBatch(datasetId:String,contract:JSONObject):String =
+  openTensorBatch(datasetId,contract,strictCsvCategories=false)
+
+ private fun openTensorBatch(datasetId:String,contract:JSONObject,strictCsvCategories:Boolean):String {
   requireDataset(datasetId)
   val data=contract.getJSONObject("data");val input=data.getJSONObject("input");val shape=input.getJSONArray("shape");val dtype=input.getString("dtype")
   val samples:JSONArray
@@ -83,14 +114,30 @@ class FileTensorSource(private val file:File,private val sourceId:String,private
    require(dtype=="uint8" && JSONArray(pair.shape).toString()==shape.toString()){"DATA_CONTRACT_MISMATCH: IDX input shape/dtype"};samples=idxRows(pair)
   }else if(file.extension.lowercase()=="csv") {
    val rows=csv(file.readText());val header=rows.first();val mapping=data.optJSONObject("sourceMapping")?:error("DATA_CONTRACT_MISMATCH: explicit CSV sourceMapping required")
-   val columns=mapping.getJSONArray("featureColumns");val target=mapping.getString("targetColumn");val labelIndex=header.indexOf(target);require(labelIndex>=0){"DATA_CONTRACT_MISMATCH: missing target column"}
+   val columns=mapping.getJSONArray("featureColumns");val target=mapping.getString("targetColumn")
    val width=(0 until shape.length()).fold(1){n,i->Math.multiplyExact(n,shape.getInt(i))};require(columns.length()==width){"DATA_CONTRACT_MISMATCH: explicit feature order/shape"}
-   val indices=List(columns.length()){header.indexOf(columns.getString(it)).also { i->require(i>=0){"DATA_CONTRACT_MISMATCH: feature column missing"} }}
+   val featureNames=List(columns.length()){columns.getString(it)}
    val operators=if(mapping.has("numericOperators")) mapping.getJSONObject("numericOperators") else null
+   val columnRules=mapping.optJSONObject("columnRules")
+   require(!mapping.has("columnRules") || columnRules!=null){"PREPARED_COLUMN_RULES_INVALID"}
+   val preparedColumns=columnRules?.let { rules ->
+    require(strictCsvCategories && operators==null && !mapping.has("categoricalMaps") && dtype=="float32"){
+     "PREPARED_COLUMN_RULES_REQUIRE_PROVIDER"
+    }
+    require(rules.keys().asSequence().toSet()==(featureNames+target).toSet()){
+     "PREPARED_COLUMN_RULES_MISMATCH"
+    }
+    val minimum=mapping.getInt("minimumRows")
+    require(minimum in 3..100000 && rows.size-1>=minimum){"PREPARED_MINIMUM_ROWS"}
+    (featureNames+target).associateWith { PreparedCsvColumn.parse(it,header,rules.getJSONObject(it)) }
+   }
+   val indices=if(preparedColumns==null) (featureNames+target).associateWith { column ->
+    header.indexOf(column).also { require(it>=0){"DATA_CONTRACT_MISMATCH: CSV column missing"} }
+   } else emptyMap()
    if(operators!=null) {
     require(dtype=="float32") {"DATA_CONTRACT_CAPABILITY_UNAVAILABLE: numeric operators require float32"}
     val steps=data.getJSONArray("preprocessing")
-    require(steps.length()==1 && steps.getJSONObject(0).getString("op")=="identity") {"DATA_CONTRACT_CAPABILITY_UNAVAILABLE: avoid double preprocessing"}
+    require((steps.length()==0 && (strictCsvCategories || isPreparedRegressionContract(contract))) || (steps.length()==1 && steps.getJSONObject(0).getString("op")=="identity")) {"DATA_CONTRACT_CAPABILITY_UNAVAILABLE: avoid double preprocessing"}
     val features=(0 until columns.length()).map { columns.getString(it) }.toSet()
     require(operators.keys().asSequence().all { it in features || (it==target && data.getJSONObject("target").optString("semantic")=="continuous") }) {"DATA_CONTRACT_MISMATCH: operator column"}
    }
@@ -105,12 +152,16 @@ class FileTensorSource(private val file:File,private val sourceId:String,private
    for(row in rows.drop(1)) {
     require(row.size==header.size){"DATA_CONTRACT_MISMATCH: CSV row width"}
     fun numeric(column:String,value:String):Number {
-     val mapped=mapping.optJSONObject("categoricalMaps")?.optJSONObject(column)?.opt(value)
+     val categories=mapping.optJSONObject("categoricalMaps")?.optJSONObject(column)
+     val mapped=categories?.opt(value)
+     if(strictCsvCategories && categories!=null) require(mapped is Number){"UNKNOWN_CATEGORY"}
      val number=(mapped as? Number)?.toDouble()?:value.toDoubleOrNull()?:error("DATA_CONTRACT_MISMATCH: explicit encoding needed for $column")
      require(number.isFinite());return plans[column]?.let { DeclaredNumericOperators.transform(number,it).toDouble() } ?: number
     }
-    val values=JSONArray();indices.forEach { i->values.put(numeric(header[i],row[i])) }
-    val targetValue=numeric(target,row[labelIndex]).toDouble()
+    fun read(column:String):Double = preparedColumns?.getValue(column)?.read(row)?.toDouble()
+      ?: numeric(column,row[indices.getValue(column)]).toDouble()
+    val values=JSONArray();featureNames.forEach { values.put(read(it)) }
+    val targetValue=read(target)
     val targetSpec=data.getJSONObject("target")
     val y:Any=if(targetSpec.optString("semantic")=="continuous"){
      val ts=targetSpec.getJSONArray("shape");require(targetSpec.getString("dtype")=="float32" && ts.length()==1 && ts.getInt(0)==1){"DATA_CONTRACT_CAPABILITY_UNAVAILABLE: scalar CSV target mapping"}

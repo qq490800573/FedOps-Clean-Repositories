@@ -18,6 +18,7 @@ import com.example.llamacppondevice.federated.fedops.FedOpsConfig
 import com.example.llamacppondevice.federated.fedops.FedOpsEnvironment
 import com.example.llamacppondevice.federated.fedops.FedOpsHttpClient
 
+import com.example.llamacppondevice.federated.runtime.FederatedRuntimeStatus
 import com.example.llamacppondevice.federated.runtime.FederatedRuntimePhase
 import com.example.llamacppondevice.federated.task.FedOpsTaskBinding
 import com.example.llamacppondevice.federated.task.FedOpsParticipationManifest
@@ -30,6 +31,7 @@ import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.update
+import kotlinx.coroutines.flow.updateAndGet
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 import kotlinx.coroutines.withTimeout
@@ -74,6 +76,11 @@ data class FederatedLearningUiState(
 
     val publishedRevision: String? = null,
     val installedArtifact: String? = null,
+    val serverCheckError: String? = null,
+    val closedJoinRunId: String? = null,
+    val observedNoCampaign: Boolean = false,
+    val flowerEndpointStatus: String? = null,
+    val publicationReason: String? = null,
     val modelDescriptor: String? = null,
     val contractDetails: String? = null,
     val executionReadiness: String = "Not Available — refresh authorization",
@@ -198,6 +205,7 @@ data class FederatedLearningUiState(
      * It does not necessarily mean local SGD is executing at
      * this exact moment.
      */
+    val deviceSessionId: Long? = null,
     val managerRunning: Boolean =
         false,
 
@@ -261,9 +269,35 @@ data class FederatedLearningUiState(
     // Campaign and execution authorization are fetched live by the click handler.
     // A cached stopped Run must not prevent reaching that authoritative check.
     val canStartFl: Boolean get() = taskBoundFromAccount && participationApproved && runtimeCompatible &&
-        serverReady && campaignRunStatus == "running" && !campaignRunId.isNullOrBlank() && !managerRunning && localDataState!=com.example.llamacppondevice.federated.data.LocalDataState.IMPORTING && localDataState!=com.example.llamacppondevice.federated.data.LocalDataState.DATASET_SELECTED && !datasetUri.isNullOrBlank()
+        flowerEndpointStatus !in setOf("FLOWER_ENDPOINT_GATEWAY_NOT_VERIFIED", "FLOWER_INSTALLATION_PROOF_REQUIRED") &&
+        serverCheckError == null && serverReady && campaignRunStatus == "running" && !campaignRunId.isNullOrBlank() && !managerRunning && localDataState!=com.example.llamacppondevice.federated.data.LocalDataState.IMPORTING && localDataState!=com.example.llamacppondevice.federated.data.LocalDataState.DATASET_SELECTED && !datasetUri.isNullOrBlank()
 }
 
+
+internal fun FederatedLearningUiState.clearDeviceTraining() = copy(
+    deviceSessionId = null, managerRunning = false, runtimePhase = FederatedRuntimePhase.IDLE,
+    currentRound = null, totalRounds = null, trainingLoss = null, trainingAccuracy = null,
+    trainingSamples = null, localProgressMessage = "", runtimeMessage = "Idle", errorMessage = null
+)
+
+internal fun FederatedLearningUiState.acceptDeviceStatus(
+    runId: String, sessionId: Long, status: FederatedRuntimeStatus
+): FederatedLearningUiState {
+    if (campaignRunId != runId || deviceSessionId != sessionId) return this
+    if (status.phase == FederatedRuntimePhase.COMPLETED || status.phase == FederatedRuntimePhase.IDLE ||
+        status.error == "FLOWER_JOIN_DISABLED") {
+        return clearDeviceTraining().copy(
+            closedJoinRunId = if (status.error == "FLOWER_JOIN_DISABLED") runId else closedJoinRunId,
+            errorMessage = status.error, runtimeMessage = status.message
+        )
+    }
+    val failed = status.phase == FederatedRuntimePhase.ERROR
+    return copy(runtimePhase = if (failed) FederatedRuntimePhase.IDLE else status.phase,
+        currentRound = status.currentRound.takeUnless { failed }, totalRounds = status.totalRounds.takeUnless { failed },
+        trainingSamples = status.numExamples.takeUnless { failed }, trainingLoss = status.loss.takeUnless { failed },
+        trainingAccuracy = status.accuracy.takeUnless { failed }, runtimeMessage = status.message,
+        localProgressMessage = if (failed) "" else localProgressMessage, errorMessage = status.error)
+}
 
 private fun FederatedLearningUiState.withManifestLineage(
     binding: FedOpsTaskBinding,
@@ -413,7 +447,7 @@ class FederatedLearningViewModel(
                 runtimeName = "Not Available — loading installed contract",
                 parameterContract = "Not Available — loading parameter contract",
                 publishedRevision = binding.releaseVersion,
-                installedArtifact = null, modelDescriptor = null, contractDetails = null,
+                closedJoinRunId = null, serverCheckError = null, observedNoCampaign = false, flowerEndpointStatus = null, installedArtifact = null, modelDescriptor = null, contractDetails = null,
                 executionReadiness = "Not Available — checking authorization",
                 taskId =
                     binding.runtimeKey,
@@ -524,6 +558,7 @@ class FederatedLearningViewModel(
 
         _uiState.update {
             it.copy(
+                closedJoinRunId = null, serverCheckError = null, observedNoCampaign = false, flowerEndpointStatus = null, installedArtifact = null,
                 taskId =
                     "",
 
@@ -718,6 +753,11 @@ class FederatedLearningViewModel(
                 val installed=client.installedForLocalData(binding.registryTaskId,requireNotNull(binding.releaseId))
                 val m=installed.manifest
                 check(m.get("runtimeKey").asString==binding.runtimeKey) { "TRAINING_TASK_SCOPE_MISMATCH" }
+                val scope = installed.manifest.getAsJsonArray("downloads")
+                    .firstOrNull { it.asJsonObject.get("path")?.asString == "contracts/conversion.json" }
+                    ?.let { org.json.JSONObject(java.io.File(installed.directory, "contracts/conversion.json").readText()).optString("scope") }
+                if (_taskBinding.value != binding) return@launch
+                _uiState.update { it.copy(installedArtifact = m.get("artifactSetId").asString) }
                 val model=m.getAsJsonObject("deviceBundle").getAsJsonObject("modelContract")
                 if(model.get("architectureId")?.asString in setOf("fedops.declarative-torch-graph:v1", "federated_task.local_training.model:build_model")) client.runtimePreflight(installed)
                 else com.example.llamacppondevice.engine.EcgOrtContract.load(installed.directory)
@@ -729,6 +769,10 @@ class FederatedLearningViewModel(
                     parameterContract="${parameters.size()} tensors · verified ordered parameter contract",
                     installedArtifact=m.get("artifactSetId").asString,modelDescriptor=model.get("architectureId")?.asString,
                     contractDetails=details,executionReadiness="Checking current execution authorization")}
+                if (!binding.runtimeCompatible) {
+                    _uiState.update { it.copy(runtimeCompatible = false, executionReadiness = listOfNotNull(scope?.takeIf(String::isNotBlank), binding.compatibilityReason).joinToString(" · ")) }
+                    return@launch
+                }
                 val admission = client.requireExecution(installed)
                 val readiness = if (admission.get("authorizationMode")?.asString == "standard-account")
                     "Admission Ready - Join Grant Required" else "Execution Ready"
@@ -738,30 +782,43 @@ class FederatedLearningViewModel(
         }
     }
 
-    private suspend fun createTrainingRuntime(binding: FedOpsTaskBinding): com.example.llamacppondevice.federated.runtime.FederatedTrainingRuntime {
+    private suspend fun createTrainingRuntime(binding: FedOpsTaskBinding, runId: String, sessionId: Long): com.example.llamacppondevice.federated.runtime.FederatedTrainingRuntime {
         val context = getApplication<Application>().applicationContext
         val client = com.example.llamacppondevice.federated.device.DeviceExecutionClient(context)
         val installed = client.installedForLocalData(binding.registryTaskId, requireNotNull(binding.releaseId))
-        client.requireExecution(installed)
+        val selectedDataset = _uiState.value.datasetUri
+        val checkLocalSession = {
+            installed.requireSession()
+            check(_taskBinding.value == binding && _uiState.value.campaignRunId == runId &&
+                _uiState.value.datasetUri == selectedDataset) { "FLOWER_TRAINING_SCOPE_CHANGED" }
+        }
+        val authorize: suspend () -> Unit = {
+            checkLocalSession()
+            val admission = client.requireExecution(installed)
+            if (installed.manifest.has("requestId")) {
+                check(admission.get("campaignRunId")?.asString == runId) { "FLOWER_TRAINING_RUN_CHANGED" }
+            }
+            checkLocalSession()
+        }
+        authorize()
         val model = installed.manifest.getAsJsonObject("deviceBundle").getAsJsonObject("modelContract")
         if (model.get("architectureId")?.asString in setOf("fedops.declarative-torch-graph:v1", "federated_task.local_training.model:build_model")) {
             val declaration = org.json.JSONObject(java.io.File(installed.directory,"contracts/conversion.json").readText())
-            val uri = requireNotNull(_uiState.value.datasetUri) { "MISSING_DATA_CONTRACT: select local tensors" }
+            val uri = requireNotNull(selectedDataset) { "MISSING_DATA_CONTRACT: select local tensors" }
             val provider=com.example.llamacppondevice.federated.data.LocalTensorSnapshot.open(context,uri,declaration,installed.manifest.get("manifestSha256").asString).provider
-            return com.example.llamacppondevice.engine.ManifestOrtTrainingRuntime(installed.directory,provider) {
-                client.requireExecution(installed);Unit
-            }
+            return com.example.llamacppondevice.engine.ManifestOrtTrainingRuntime(
+                installed.directory, provider, checkLocalSession, authorize)
         }
         // Preserve only the explicitly validated legacy contract; never guess a Generic Task is ECG.
         com.example.llamacppondevice.engine.EcgOrtContract.load(installed.directory)
         return EcgTrainingRuntime(context = context, sourceDirectory = installed.directory,
-            requireSourceExecution = { client.requireExecution(installed); Unit },
+            requireSourceExecution = authorize, checkLocalSession = checkLocalSession,
             expectedRuntimeKey = binding.runtimeKey,
             expectedReleaseRevision = binding.releaseVersion?.removePrefix("r")?.toIntOrNull(),
             datasetUriProvider = { _uiState.value.datasetUri.orEmpty() },
             onProgress = { progress ->
                 Log.i(TAG, "ECG runtime: $progress")
-                _uiState.update { it.copy(localProgressMessage = progress) }
+                _uiState.update { if (it.deviceSessionId == sessionId && it.campaignRunId == runId) it.copy(localProgressMessage = progress) else it }
             })
     }
 
@@ -882,9 +939,9 @@ class FederatedLearningViewModel(
 
     fun prepareHealthContractDataset(datasetId:String) {
         if(_uiState.value.managerRunning || _uiState.value.localDataState==com.example.llamacppondevice.federated.data.LocalDataState.IMPORTING)return
+        val binding = _taskBinding.value ?: return
         viewModelScope.launch {
             try {
-                val binding=requireNotNull(_taskBinding.value)
                 val context=getApplication<Application>()
                 val installed=com.example.llamacppondevice.federated.device.DeviceExecutionClient(context).installedForLocalData(binding.registryTaskId,requireNotNull(binding.releaseId))
                 val declaration=org.json.JSONObject(java.io.File(installed.directory,"contracts/conversion.json").readText())
@@ -897,7 +954,11 @@ class FederatedLearningViewModel(
                 val uri=localDataProviderClient.prepareDataset(request.toString())
                 check(_taskBinding.value==binding && !_uiState.value.managerRunning) { "DATA_SCOPE_CHANGED" }
                 selectGenericTensorDataset(Uri.parse(uri),providerOrigin=true)
-            }catch(error:Exception){_uiState.update{it.copy(localDataState=com.example.llamacppondevice.federated.data.LocalDataState.IMPORT_FAILED,errorMessage=error.message)}}
+            } catch (error: kotlinx.coroutines.CancellationException) {
+                throw error
+            } catch (error: Exception) {
+                if (_taskBinding.value == binding) datasetSelectionFailed(error)
+            }
         }
     }
     fun refreshDataSources(includeHealth:Boolean=false) {
@@ -916,15 +977,53 @@ class FederatedLearningViewModel(
                 val root=java.io.File(context.filesDir,"fedops/local-data/"+com.example.llamacppondevice.federated.data.LocalSourceRegistry.partition(installed.manifest.get("manifestSha256").asString))
                 val local=kotlinx.coroutines.withContext(kotlinx.coroutines.Dispatchers.IO){com.example.llamacppondevice.federated.data.LocalSourceRegistry.discoverLocal(root,declaration)}
                 val health=if(!includeHealth) _uiState.value.dataSources.filter { it.sourceId=="healthcollector" } else capabilities.map {com.example.llamacppondevice.federated.data.LocalSourceRegistry.discoverHealth(it,declaration)}.getOrElse{listOf(com.example.llamacppondevice.federated.data.LocalDatasetOption("health:unavailable","healthcollector","Authorized provider",null,false,"DATA_PROVIDER_UNAVAILABLE: ${it.message}",sourceState=if(it is SecurityException || it.cause is SecurityException)com.example.llamacppondevice.federated.data.LocalDataState.PERMISSION_REQUIRED else com.example.llamacppondevice.federated.data.LocalDataState.SOURCE_NOT_FOUND))}
+                installed.requireSession()
                 check(_taskBinding.value==binding)
                 if(_uiState.value.managerRunning || _uiState.value.localDataState in setOf(com.example.llamacppondevice.federated.data.LocalDataState.IMPORTING,com.example.llamacppondevice.federated.data.LocalDataState.DATASET_SELECTED))return@launch
                 val saved=context.getSharedPreferences("fedops-local-datasets",0).getString(root.name,null)
-                _uiState.update{it.copy(dataSources=local+health+pending,providerStatus=if((local+health).any{r->r.compatible})"Compatible sources available" else "MISSING_LOCAL_SAMPLES: import or configure a compatible dataset",errorMessage=null)}
+                val sourceStatus = if ((local + health).any { it.compatible }) {
+                    "Compatible sources available"
+                } else {
+                    "MISSING_LOCAL_SAMPLES: import or configure a compatible dataset"
+                }
+                _uiState.update { state ->
+                    val selectionInvalid = state.selectedDatasetId?.let { id ->
+                        local.none { it.id == id && it.compatible }
+                    } == true
+                    if (selectionInvalid) state.copy(
+                        dataSources = local + health + pending,
+                        datasetUri = null,
+                        selectedDatasetId = null,
+                        localSampleCount = null,
+                        localDataState = com.example.llamacppondevice.federated.data.LocalDataState.CONTRACT_INCOMPATIBLE,
+                        providerStatus = sourceStatus,
+                        errorMessage = "DATA_CONTRACT_MISMATCH: selected dataset is unavailable or incompatible",
+                    ) else state.copy(
+                        dataSources = local + health + pending,
+                        providerStatus = if (state.localDataState == com.example.llamacppondevice.federated.data.LocalDataState.DATA_READY) {
+                            state.providerStatus
+                        } else {
+                            sourceStatus
+                        }
+                    )
+                }
                 val eligible=(local+health).filter{it.compatible}
                 val choice=eligible.firstOrNull{it.id==saved}
                 if(choice!=null && choice.sourceId=="sba.local" && _uiState.value.datasetUri==null && !_uiState.value.managerRunning)selectDataSource(choice.id)
-                else if(saved!=null && eligible.none{it.id==saved})_uiState.update{it.copy(datasetUri=null,selectedDatasetId=null,localSampleCount=null)}
-            }catch(e:Exception){if(_taskBinding.value==binding && !_uiState.value.managerRunning && _uiState.value.localDataState!=com.example.llamacppondevice.federated.data.LocalDataState.IMPORTING)_uiState.update{it.copy(dataSources=capabilities.map{c->com.example.llamacppondevice.federated.data.LocalSourceRegistry.healthWithoutContract(c)}.getOrDefault(emptyList())+pending,datasetUri=null,selectedDatasetId=null,localSampleCount=null,errorMessage=e.message,providerStatus="Installed contract lookup failed; source discovery is independent of download grant")}}
+            } catch (e: kotlinx.coroutines.CancellationException) {
+                throw e
+            } catch (e: Exception) {
+                if (_taskBinding.value == binding && !_uiState.value.managerRunning &&
+                    _uiState.value.localDataState !in setOf(
+                        com.example.llamacppondevice.federated.data.LocalDataState.IMPORTING,
+                        com.example.llamacppondevice.federated.data.LocalDataState.DATASET_SELECTED
+                    )) _uiState.update {
+                    it.copy(dataSources=capabilities.map{c->com.example.llamacppondevice.federated.data.LocalSourceRegistry.healthWithoutContract(c)}.getOrDefault(emptyList())+pending,
+                        datasetUri=null,selectedDatasetId=null,localSampleCount=null,
+                        localDataState=com.example.llamacppondevice.federated.data.LocalDataState.CONTRACT_PENDING,
+                        errorMessage=e.message,providerStatus="Installed contract lookup failed; source discovery is independent of download grant")
+                }
+            }
         }
     }
     fun selectDataSource(id:String) {
@@ -947,18 +1046,43 @@ class FederatedLearningViewModel(
                 val root=java.io.File(context.filesDir,"fedops/local-data/"+com.example.llamacppondevice.federated.data.LocalSourceRegistry.partition(installed.manifest.get("manifestSha256").asString))
                 val descriptor=org.json.JSONObject(java.io.File(root,"dataset-$id.json").readText());val file=com.example.llamacppondevice.federated.data.LocalSourceRegistry.payload(root,descriptor.getString("payloadFile"))
                 val declaration=org.json.JSONObject(java.io.File(installed.directory,"contracts/conversion.json").readText())
-                val n=kotlinx.coroutines.withContext(kotlinx.coroutines.Dispatchers.IO){com.example.llamacppondevice.federated.data.LocalSourceRegistry.validatePayload(file,descriptor.getString("payloadSha256"),declaration)}
+                val n = kotlinx.coroutines.withContext(kotlinx.coroutines.Dispatchers.IO) {
+                    com.example.llamacppondevice.federated.data.LocalTensorSnapshot.openBound(
+                        requireNotNull(root.parentFile), file, declaration, installed.manifest.get("manifestSha256").asString
+                    ).provider.samples("train").size
+                }
+                installed.requireSession()
                 check(_taskBinding.value==binding)
                 context.getSharedPreferences("fedops-local-datasets",0).edit().putString(root.name,id).apply()
                 _uiState.update{it.copy(localDataState=com.example.llamacppondevice.federated.data.LocalDataState.DATA_READY,selectedDatasetId=id,datasetUri=Uri.fromFile(file).toString(),localSampleCount=n,providerConnected=true,providerStatus="COMPATIBLE — ${option.label}",errorMessage=null)}
-            }catch(e:Exception){if(_taskBinding.value==binding)_uiState.update{it.copy(datasetUri=null,selectedDatasetId=null,localDataState=com.example.llamacppondevice.federated.data.LocalDataState.IMPORT_FAILED,errorMessage=e.message)}}
+            } catch (e: kotlinx.coroutines.CancellationException) {
+                throw e
+            } catch (e: Exception) {
+                if (_taskBinding.value == binding) datasetSelectionFailed(e)
+            }
+        }
+    }
+    private fun datasetSelectionFailed(error: Exception) {
+        val failure = if (error is SecurityException)
+            com.example.llamacppondevice.federated.data.LocalDataState.PERMISSION_REQUIRED
+        else com.example.llamacppondevice.federated.data.LocalDataState.IMPORT_FAILED
+        _uiState.update { state ->
+            val retainSelection = state.datasetUri != null && state.selectedDatasetId != null
+            state.copy(
+                localDataState = if (retainSelection)
+                    com.example.llamacppondevice.federated.data.LocalDataState.DATA_READY else failure,
+                errorMessage = error.message ?: "DATA_CONTRACT_MISMATCH",
+            )
         }
     }
     fun selectGenericTensorDataset(uri: Uri?,providerOrigin:Boolean=false,pendingId:String?=null) {
         if(_uiState.value.managerRunning || _uiState.value.localDataState==com.example.llamacppondevice.federated.data.LocalDataState.IMPORTING)return
         viewModelScope.launch {
             val binding=_taskBinding.value
-            _uiState.update{it.copy(localDataState=com.example.llamacppondevice.federated.data.LocalDataState.IMPORTING,datasetUri=null,selectedDatasetId=null,localSampleCount=null,providerConnected=false,errorMessage=null)}
+            _uiState.update { it.copy(
+                localDataState = com.example.llamacppondevice.federated.data.LocalDataState.IMPORTING,
+                errorMessage = null,
+            ) }
             try {
                 requireNotNull(binding)
                 val context=getApplication<Application>()
@@ -1017,7 +1141,11 @@ class FederatedLearningViewModel(
                 check(_taskBinding.value==binding){"Dataset Task scope changed"}
                 _uiState.update{it.copy(datasetUri=result.first,selectedDatasetId=java.io.File(requireNotNull(Uri.parse(result.first).path)).name.removeSuffix(".idx.zip").removeSuffix(".json"),localSampleCount=result.second,providerConnected=true,localDataState=com.example.llamacppondevice.federated.data.LocalDataState.DATA_READY,providerStatus=if(result.third.startsWith("DIAGNOSTIC_ONLY / PARITY_UNVERIFIED"))result.third else "COMPATIBLE — ${result.third}",runtimeMessage=if(result.third.startsWith("DIAGNOSTIC_ONLY / PARITY_UNVERIFIED"))"Local diagnostic tensors only; Source parity and formal FL are not verified" else "Source: imported local data; declared preprocessing/split applied on device",errorMessage=null)}
                 refreshDataSources()
-            }catch(error:kotlinx.coroutines.CancellationException){throw error}catch(error:Exception){if(_taskBinding.value==binding)_uiState.update{it.copy(localDataState=if(error is SecurityException)com.example.llamacppondevice.federated.data.LocalDataState.PERMISSION_REQUIRED else com.example.llamacppondevice.federated.data.LocalDataState.IMPORT_FAILED,errorMessage=error.message?:"DATA_CONTRACT_MISMATCH")}}
+            } catch (error: kotlinx.coroutines.CancellationException) {
+                throw error
+            } catch (error: Exception) {
+                if (_taskBinding.value == binding) datasetSelectionFailed(error)
+            }
         }
     }
 
@@ -1176,15 +1304,25 @@ class FederatedLearningViewModel(
     // Control Plane only
     // =========================================================
 
+    private var nextDeviceSessionId = 0L
+
+    private fun reconcileDeviceSession(runId: String?, status: String?) {
+        val current = _uiState.value
+        if (current.campaignRunId != runId ||
+            (status != "running" && current.deviceSessionId != null)) {
+            stopFederatedTraining()
+        }
+    }
+
     fun checkFedOpsServer() {
         val binding = _taskBinding.value
-        if (binding == null || !binding.participationApproved ||
-            !binding.runtimeCompatible || binding.runtimeKey.isBlank()) {
-            _uiState.update { it.copy(serverReady = false, errorMessage =
-                "Select an approved Task with a compatible installed Device Release first.") }
+        if (binding == null || binding.runtimeKey.isBlank()) {
+            _uiState.update { it.copy(serverReady = false, observedNoCampaign = false,
+                serverCheckError = "Select a Task to check FL Server.") }
             return
         }
 
+        val requestedRun = _uiState.value.campaignRunId
         viewModelScope.launch {
 
             _uiState.update {
@@ -1192,8 +1330,7 @@ class FederatedLearningViewModel(
                     runtimeMessage =
                         "FedOps Server 확인 중...",
 
-                    errorMessage =
-                        null
+                    serverCheckError = null, observedNoCampaign = false
                 )
             }
 
@@ -1208,24 +1345,31 @@ class FederatedLearningViewModel(
                         fedOpsHttpClient
                             .getRuntimeStatus(
                                 taskId =
-                                    currentRuntimeKey(),
+                                    binding.runtimeKey,
 
                                 deviceMac =
-                                    DEVICE_MAC
+                                    DEVICE_MAC,
+                                observeOnly = !binding.runtimeCompatible || !_uiState.value.runtimeCompatible
                             )
                     }
 
 
-                if (_taskBinding.value != binding) return@launch
+                if (_taskBinding.value != binding || _uiState.value.campaignRunId != requestedRun) return@launch
 
+                reconcileDeviceSession(status.campaignRunId, status.campaignRunStatus)
+                val observedServerReady = status.ready || status.flowerEndpointStatus in setOf(
+                    "FLOWER_ENDPOINT_GATEWAY_NOT_VERIFIED", "FLOWER_INSTALLATION_PROOF_REQUIRED", "FLOWER_GATEWAY_JOIN_AUTH_PENDING")
                 _uiState.update {
                     it.copy(
+                        flowerEndpointStatus = status.flowerEndpointStatus,
+                        publicationReason = status.publicationReason,
+                        observedNoCampaign = status.campaignRunStatus !in setOf("running", "starting") && !status.ready,
                         campaignRunId = status.campaignRunId,
                         campaignRunStatus = status.campaignRunStatus,
                         actualOutputGlobalModelVersion = if (it.campaignRunId == status.campaignRunId &&
                             status.campaignRunStatus == "completed") it.actualOutputGlobalModelVersion else null,
                         serverReady =
-                            status.ready,
+                            observedServerReady,
 
                         globalModelVersion =
                             status.globalModelVersion
@@ -1239,20 +1383,12 @@ class FederatedLearningViewModel(
                         flowerAddress =
                             status.flowerAddress,
 
-                        runtimeMessage =
-                            if (
-                                status.ready
-                            ) {
-
-                                "FedOps Server Ready"
-
-                            } else {
-
-                                if(status.campaignRunStatus !in setOf("running","starting")) "No Active Campaign — waiting for Owner to start a new Campaign" else if(status.flowerAddress==null) "Endpoint Unresolved — no reachable endpoint returned for this Run" else "Server Starting"
-                            },
-
-                        errorMessage =
-                            null
+                        runtimeMessage = when {
+                            status.campaignRunStatus !in setOf("running", "starting") -> "No Active Campaign"
+                            observedServerReady -> "FedOps Server Ready"
+                            else -> "Server Starting"
+                        },
+                        serverCheckError = null
                     )
                 }
 
@@ -1265,6 +1401,7 @@ class FederatedLearningViewModel(
                             "serverFlower=${status.flowerAddress}"
                 )
                 val gate = _uiState.value
+                Log.i(TAG, "Check FL Server: run=${status.campaignRunId}, endpointStatus=${status.flowerEndpointStatus}, endpointReturned=${status.flowerAddress != null}")
                 Log.i(TAG, "StartFL gate: enabled=${gate.canStartFl}, idle=${!gate.managerRunning}, serverReady=${gate.serverReady}, datasetReadableCandidate=${!gate.datasetUri.isNullOrBlank()}, approved=${gate.participationApproved}, compatible=${gate.runtimeCompatible}, taskBound=${gate.taskBoundFromAccount}, runId=${gate.campaignRunId}, campaign=${gate.campaignRunStatus}; executionGrant=checked-at-start")
                 refreshCampaignLifecycle()
 
@@ -1296,7 +1433,7 @@ class FederatedLearningViewModel(
                         runtimeMessage =
                             "FedOps Server check failed",
 
-                        errorMessage =
+                        serverCheckError =
                             com.example.llamacppondevice.federated.web.fedOpsConnectionMessage(t) + ": " +
                                 (t.message ?: t::class.java.simpleName)
                     )
@@ -1520,8 +1657,10 @@ class FederatedLearningViewModel(
             // ----------------------------------------------------
             // 6. Use the selected Server and the server-discovered Flower endpoint.
 
-            val trainingRuntime = createTrainingRuntime(activeBinding)
-            check(_taskBinding.value == activeBinding) { "Selected Task changed during execution authorization" }
+            val sessionId = ++nextDeviceSessionId
+            val trainingRuntime = createTrainingRuntime(activeBinding, requireNotNull(live.campaignRunId), sessionId)
+            check(_taskBinding.value == activeBinding && _uiState.value.campaignRunId == live.campaignRunId &&
+                _uiState.value.campaignRunStatus == "running") { "Task or Run changed during execution authorization" }
             // Force contract validation before starting the network session.
             trainingRuntime.parameterLayout
 
@@ -1567,52 +1706,23 @@ class FederatedLearningViewModel(
                         true,
 
                     requestJoinCredential = joinProvider,
+                    flowerTlsSockets = { host ->
+                        com.example.llamacppondevice.federated.flower.flowerLabTlsSockets(
+                            getApplication<Application>(), host
+                        )
+                    },
 
-                    onRuntimeStatusChanged = {
-                            status ->
-
-                        _uiState.update {
-                            it.copy(
-                                runtimePhase =
-                                    status.phase,
-
-                                currentRound =
-                                    status.currentRound,
-
-                                totalRounds =
-                                    status.totalRounds,
-
-                                trainingLoss =
-                                    status.loss,
-
-                                trainingAccuracy =
-                                    status.accuracy,
-
-                                trainingSamples =
-                                    status.numExamples,
-
-                                runtimeMessage =
-                                    status.message,
-
-                                errorMessage =
-                                    status.error
-                            )
-                        }
-
-                        /*
-                         * Flower local completion is not treated as the
-                         * final FedOps lifecycle result.
-                         *
-                         * Once the Android client reaches COMPLETED, start
-                         * synchronizing with the authenticated Web
-                         * Participation Manifest until the Campaign itself
-                         * is finalized by the server.
-                         */
-                        if (
-                            status.phase ==
-                            FederatedRuntimePhase.COMPLETED
-                        ) {
-                            startCampaignCompletionSync()
+                    onRuntimeStatusChanged = { status ->
+                        viewModelScope.launch {
+                            val current = _uiState.value
+                            if (_taskBinding.value != activeBinding || current.deviceSessionId != sessionId ||
+                                current.campaignRunId != joinRunId) return@launch
+                            val updated = _uiState.updateAndGet { it.acceptDeviceStatus(joinRunId, sessionId, status) }
+                            if (updated.deviceSessionId == null) {
+                                fedOpsClientManager?.close()
+                                fedOpsClientManager = null
+                                if (status.phase == FederatedRuntimePhase.COMPLETED) startCampaignCompletionSync(joinRunId)
+                            }
                         }
                     }
                 )
@@ -1628,6 +1738,7 @@ class FederatedLearningViewModel(
 
             _uiState.update {
                 it.copy(
+                    closedJoinRunId = null, deviceSessionId = sessionId,
                     managerRunning =
                         true,
 
@@ -1652,32 +1763,7 @@ class FederatedLearningViewModel(
                     localProgressMessage =
                         "",
 
-                    campaignSyncState =
-                        FedOpsCampaignSyncState.IDLE,
-
-                    campaignRunStatus =
-                        null,
-
-                    campaignRunEndedAt =
-                        null,
-
-                    serverCampaignStatus =
-                        null,
-
-                    serverCampaignEndedAt =
-                        null,
-
-                    baseGlobalModelVersion =
-                        null,
-
-                    targetGlobalModelVersion =
-                        null,
-
-                    actualOutputGlobalModelVersion = null,
-
-                    campaignSyncMessage =
-                        "Waiting for local FL completion",
-
+                    // Starting the device client does not change the last observed Registry campaign.
                     runtimeMessage =
                         "Waiting for FedOps FL server",
 
@@ -1704,6 +1790,7 @@ class FederatedLearningViewModel(
             Throwable
         ) {
 
+            if (t is kotlinx.coroutines.CancellationException) throw t
             Log.e(
                 TAG,
                 "Unable to start FedOps client",
@@ -1757,7 +1844,7 @@ class FederatedLearningViewModel(
      * Manifest until campaignRun.status becomes a terminal success
      * state.
      */
-    private fun startCampaignCompletionSync() {
+    private fun startCampaignCompletionSync(expectedCampaignRunId: String) {
 
         if (
             campaignSyncJob
@@ -1808,13 +1895,6 @@ class FederatedLearningViewModel(
 
             return
         }
-
-        val expectedCampaignRunId =
-            binding.campaignRunId
-                ?.trim()
-                ?.takeIf {
-                    it.isNotBlank()
-                }
 
         campaignSyncJob =
             viewModelScope.launch {
@@ -1885,7 +1965,7 @@ class FederatedLearningViewModel(
                     // Campaign that starts after this device session.
                     // ------------------------------------------------
 
-                    if (_taskBinding.value != binding) return@launch
+                    if (_taskBinding.value != binding || _uiState.value.campaignRunId != expectedCampaignRunId) return@launch
 
                     val actualCampaignRunId =
                         manifest
@@ -1896,10 +1976,6 @@ class FederatedLearningViewModel(
                             }
 
                     if (
-                        expectedCampaignRunId !=
-                        null &&
-                        actualCampaignRunId !=
-                        null &&
                         expectedCampaignRunId !=
                         actualCampaignRunId
                     ) {
@@ -2091,6 +2167,7 @@ class FederatedLearningViewModel(
                     return
                 }
 
+        val requestedRun = _uiState.value.campaignRunId
         viewModelScope.launch {
 
             try {
@@ -2106,13 +2183,17 @@ class FederatedLearningViewModel(
                             )
                     }
 
-                if (_taskBinding.value != binding) return@launch
+                if (_taskBinding.value != binding || _uiState.value.campaignRunId != requestedRun) return@launch
                 check(manifest.runtimeKey == binding.runtimeKey && manifest.releaseId == binding.releaseId) {
                     "Campaign scope changed; refresh Task participation."
                 }
+                reconcileDeviceSession(manifest.campaignRunId, manifest.campaignRunStatus)
                 _uiState.update {
                     it.copy(
                         serverReady = manifest.campaignRunStatus == "running" && manifest.serverReady == true,
+                        flowerEndpointStatus = it.flowerEndpointStatus.takeIf { _ ->
+                            it.campaignRunId == manifest.campaignRunId && manifest.campaignRunStatus == "running"
+                        },
                         flowerAddress = if(manifest.campaignRunStatus == "running" && it.campaignRunId == manifest.campaignRunId) it.flowerAddress else null,
                         campaignRunId =
                             manifest.campaignRunId,
@@ -2328,6 +2409,7 @@ class FederatedLearningViewModel(
     // =========================================================
 
     fun stopFederatedTraining() {
+        _uiState.update { it.clearDeviceTraining() }
         executionStartJob?.cancel()
 
         campaignSyncJob
@@ -2362,23 +2444,6 @@ class FederatedLearningViewModel(
 
         fedOpsClientManager =
             null
-
-
-        _uiState.update {
-            it.copy(
-                managerRunning =
-                    false,
-
-                runtimePhase =
-                    FederatedRuntimePhase.IDLE,
-
-                runtimeMessage =
-                    "Federated Training stopped",
-
-                errorMessage =
-                    null
-            )
-        }
 
 
         Log.i(

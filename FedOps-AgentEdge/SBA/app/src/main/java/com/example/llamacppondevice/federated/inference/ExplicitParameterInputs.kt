@@ -5,13 +5,20 @@ import com.google.gson.JsonObject
 import com.google.gson.JsonArray
 import com.example.llamacppondevice.federated.device.DeviceParameterContract
 
+internal fun isSourceInferenceMapping(mapping: JsonObject): Boolean =
+    mapping.get("schemaVersion")?.asString == "1.0.0" && !mapping.has("mode") &&
+        mapping.has("parameterSignatureFingerprint") && mapping.has("modelInput") && mapping.has("modelOutput") &&
+        mapping.getAsJsonArray("parameters")?.let { rows ->
+            rows.size() > 0 && rows.all { it.isJsonObject && it.asJsonObject.has("onnxInput") && it.asJsonObject.has("pytorchName") }
+        } == true
+
 /** Wire-order bridge for inference, not a local optimizer or training capability. */
 class ExplicitParameterInputs(mapping: JsonObject, private val expectedFingerprint: String) {
     private data class Spec(val name: String, val input: String, val shape: LongArray)
     private val specs: List<Spec>
     private val contract: DeviceParameterContract
     init {
-        require(mapping.get("schemaVersion").asInt == 3 && mapping.get("mode").asString == "explicit-parameter-inputs")
+        require(isSourceInferenceMapping(mapping) || (mapping.get("schemaVersion")?.asString == "3" && mapping.get("mode")?.asString == "explicit-parameter-inputs"))
         require(expectedFingerprint.matches(Regex("[a-f0-9]{64}")) && mapping.get("parameterSignatureFingerprint").asString == expectedFingerprint)
         specs = mapping.getAsJsonArray("parameters").mapIndexed { index, value ->
             val row = value.asJsonObject

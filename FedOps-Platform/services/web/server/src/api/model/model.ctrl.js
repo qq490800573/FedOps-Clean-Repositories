@@ -1,3 +1,4 @@
+import { createHash } from 'node:crypto';
 import { createObjectStorage } from '../../config/objectStorage.js';
 import mongoose from 'mongoose';
 import path from 'path';
@@ -419,7 +420,46 @@ const downloadModelVersion = async (ctx, task) => {
     ctx.body = { message: 'Model artifact storage is not configured.' };
     return;
   }
-  const url = await signedDownloadUrl(BUCKET_NAME, version.artifactKey);
+  // The same authenticated version endpoint can serve the bytes for clients
+  // that cannot reach the object store under their configured TLS policy.
+  const runtimeKey = task.runtimeKey || task.title;
+  const wantsBytes = ctx.get('Accept').trim().toLowerCase() === 'application/octet-stream';
+  const sameOrigin = ctx.query.transport === 'authenticated';
+  if (wantsBytes || sameOrigin) {
+    if (typeof version.artifactKey !== 'string' || !version.artifactKey.startsWith(`${runtimeKey}/`)) {
+      ctx.throw(404, 'Model artifact not found for this Task.');
+    }
+    ctx.set('Cache-Control', 'private, no-store');
+    ctx.vary('Accept');
+    if (wantsBytes) {
+      ctx.set('X-Content-Type-Options', 'nosniff');
+      ctx.attachment(path.basename(version.artifactKey));
+      ctx.type = 'application/octet-stream';
+      ctx.body = s3.getObject({ Bucket: BUCKET_NAME, Key: version.artifactKey }).createReadStream();
+      return;
+    }
+  }
+  let integrity;
+  if (sameOrigin && ctx.query.integrity === 'sha256') {
+    const object = { Bucket: BUCKET_NAME, Key: version.artifactKey };
+    const head = await s3.headObject(object).promise();
+    const size = head.ContentLength;
+    if (!head.ETag || !Number.isSafeInteger(size) || size <= 0 || size > 512 * 1024 * 1024 ||
+        (version.size != null && version.size !== size)) ctx.throw(409, 'Artifact identity or size mismatch');
+    const hash = createHash('sha256');
+    let bytes = 0;
+    for await (const chunk of s3.getObject({ ...object, IfMatch: head.ETag }).createReadStream()) {
+      bytes += chunk.length;
+      if (bytes > size) ctx.throw(409, 'Artifact length changed');
+      hash.update(chunk);
+    }
+    const checksum = hash.digest('hex');
+    if (bytes !== size || (version.checksum && version.checksum !== checksum)) ctx.throw(409, 'Artifact integrity mismatch');
+    integrity = { taskId: String(task._id), modelVersionId: String(version._id), checksum, size };
+  }
+  const url = sameOrigin
+    ? `/fedops/api/model/${encodeURIComponent(runtimeKey)}/versions/${version._id}/download`
+    : await signedDownloadUrl(BUCKET_NAME, version.artifactKey);
   try {
     await recordModelDownload({ task, version, user: ctx.state.user });
   } catch (error) {
@@ -427,7 +467,8 @@ const downloadModelVersion = async (ctx, task) => {
   }
   ctx.body = {
     url,
-    expiresIn: DOWNLOAD_URL_TTL_SECONDS,
+    expiresIn: sameOrigin ? null : DOWNLOAD_URL_TTL_SECONDS,
+    ...(integrity ? { integrity } : {}),
   };
 };
 

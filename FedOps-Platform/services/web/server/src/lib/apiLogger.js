@@ -113,7 +113,7 @@ const apiLogger = async (ctx, next) => {
   catch { await next(); return; }
   if (sensitivePath.startsWith('/fedops/api/auth/') ||
       /\/flower-join-token\/?$/i.test(sensitivePath) ||
-      /\/flower-gateway\/authorize\/?$/i.test(sensitivePath)) {
+      /\/flower-gateway\/authorize(?:-fixed)?(?:\/|$)/i.test(sensitivePath)) {
     await next();
     return;
   }

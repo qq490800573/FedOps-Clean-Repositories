@@ -1,3 +1,0 @@
-# Release And Artifactset
-
-Source/ModelVersion and Published Release identify input; Snapshot and ArtifactSet identify derived deliverables. Registry Publication Job supports idempotent publication and recovery. Owner Review/Confirm must bind the persisted reviewer and Source Authority proof. Do not recover by repointing an immutable release or approving a different source. Read readiness/error responses and resume only the matching publication identity. See `services/studio-api/src/studio_api/features/android_conversion` for request models, source_registry and recovery handling. Exact error identifiers are listed in API-CONTRACTS.md.

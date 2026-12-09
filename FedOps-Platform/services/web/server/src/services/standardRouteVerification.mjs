@@ -1,6 +1,9 @@
 import {createHash} from 'node:crypto';
 import {connect} from 'node:tls';
+import {request as httpsRequest} from 'node:https';
+import {UNIFIED_FLOWER_AUDIENCE} from './flowerJoinGrant.mjs';
 import {isIP} from 'node:net';
+import {readFileSync} from 'node:fs';
 import {gatewayConfig} from './standardGatewayTemplate.mjs';
 const need=(ok,code)=>{if(!ok)throw Object.assign(Error('FLOWER_JOIN_'+code),{status:503});};
 const hex=/^[a-f0-9]{64}$/;
@@ -25,6 +28,26 @@ export function verifyManagerRoute(row,{runtimeKey,runId,releaseId,bundleSha256}
  need(Number.isSafeInteger(row.pid)&&row.pid>0&&/^[0-9]+$/.test(row.startTicks||'')&&isIP(row.serviceClusterIp)&&isIP(row.podIp),'RUNTIME_PROCESS_IDENTITY_INVALID');
  const fields=['runtimeKey','campaignRunId','releaseId','bundleSha256','deploymentUid','generation','podUid','containerId','restartCount','serviceUid','endpointUid','serviceHost','servicePort','targetPort','serviceClusterIp','podIp','pid','startTicks'];
  return Object.fromEntries(fields.map(k=>[k,row[k]]));
+}
+// Callers supply identity from the current server-owned Campaign and Registry.
+export async function observeManagerRoute(scope, {
+ managerUrl,
+ controlSecret=process.env.FEDOPS_CONTROL_SECRET,
+ fetchImpl=fetch,
+}={}){
+ let base;
+ try{base=new URL(managerUrl);}catch{need(false,'MANAGER_CONFIG_INVALID');}
+ need(['http:','https:'].includes(base.protocol)&&base.pathname==='/'&&!base.username&&!base.password&&!base.search&&!base.hash,'MANAGER_CONFIG_INVALID');
+ need(typeof controlSecret==='string'&&controlSecret.length>0&&!/[\r\n]/.test(controlSecret),'MANAGER_AUTH_PENDING');
+ const {runtimeKey,runId,releaseId}=scope;
+ const url=new URL('/internal/standard-runtime-route/'+encodeURIComponent(runtimeKey),base);
+ url.searchParams.set('runId',runId);
+ url.searchParams.set('releaseId',releaseId);
+ const result=await boundedJson(url,{
+  headers:{'x-fedops-control':controlSecret,accept:'application/json'},
+  fetchImpl,maxBytes:65536
+ });
+ return {runtime:verifyManagerRoute(result,scope),observedAtMs:result.observedAtMs};
 }
 function cleanResource(o){const copy=structuredClone(o);delete copy['@type'];return copy;}
 function normalizeListener(o){
@@ -60,7 +83,16 @@ export function verifyGatewayDump(dump,host,service){
  return hash({active,clusters});
 }
 export function checkTls(host,timeout=4000){return new Promise((resolve,reject)=>{
- const socket=connect({host,port:443,servername:host,rejectUnauthorized:true,ALPNProtocols:['h2']});
+ const caFile=process.env.FEDOPS_FLOWER_GATEWAY_CA_FILE;
+ const suffix=process.env.FEDOPS_FLOWER_GATEWAY_DNS_SUFFIX;
+ // This anchor applies only to a verified dynamic Flower hostname, never process-wide.
+ let ca;
+ if(caFile){
+  const match=/^rt-[a-f0-9]{12}-[a-f0-9]{12}\.([a-z0-9.-]+)$/.exec(host);
+  need(match&&suffix&&match[1]===suffix,'GATEWAY_CA_SCOPE_MISMATCH');
+  ca=readFileSync(caFile);
+ }
+ const socket=connect({host,port:443,servername:host,rejectUnauthorized:true,ALPNProtocols:['h2'],...(ca&&{ca})});
  const timer=setTimeout(()=>socket.destroy(Error('FLOWER_JOIN_GATEWAY_TLS_TIMEOUT')),timeout);
  socket.once('secureConnect',()=>{const ok=socket.authorized&&socket.alpnProtocol==='h2';clearTimeout(timer);socket.destroy();ok?resolve():reject(Error('FLOWER_JOIN_GATEWAY_TLS_INVALID'));});
  socket.once('error',e=>{clearTimeout(timer);reject(e);});
@@ -84,3 +116,62 @@ export async function inspectGateway({host,serviceHost,serviceClusterIp,adminUrl
  return revision;
 }
 export function routeRevision(runtime,host,gatewayRevision){need(hex.test(gatewayRevision||''),'GATEWAY_REVISION_INVALID');return hash({runtime,host,gatewayRevision});}
+
+
+// Operator-owned pin for the fixed ingress. The live TLS response must carry
+// the same revision that Envoy enforces and Manager must still see that worker.
+export function fixedGatewayPolicy(pin, {readProof=readFixedProof,clock=Date.now}={}){
+ const {host,address,port,caFile,runtimeKey,campaignRunId,releaseId,runtimeDigest,gatewayRevision,expiresAt}=pin;
+ need(typeof host==='string'&&host.length<=253&&/^(?:[a-z0-9](?:[a-z0-9-]{0,61}[a-z0-9])?\.)+[a-z]{2,63}$/.test(host)&&
+  isIP(address)&&Number.isInteger(port)&&port>=1&&port<=65535&&typeof caFile==='string'&&caFile.startsWith('/')&&
+  [runtimeKey,campaignRunId,releaseId].every(v=>typeof v==='string'&&v.length>0&&v.length<=128)&&
+  hex.test(runtimeDigest)&&hex.test(gatewayRevision)&&Number.isSafeInteger(expiresAt),'FIXED_GATEWAY_PIN_INVALID');
+ const endpoint=Object.freeze({host,tlsServerName:host,port:443,security:'tls',protocol:'grpc',
+  audience:UNIFIED_FLOWER_AUDIENCE,purpose:'endpoint-location-only',expiresAt:new Date(expiresAt).toISOString()});
+ async function observe(){
+  const now=clock();
+  need(expiresAt>now&&expiresAt<=now+10*60*1000,'FIXED_GATEWAY_PIN_EXPIRED');
+  const proof=await readProof({host,address,port,caFile});
+  need(proof?.schemaVersion==='fixed-flower-proof-v1'&&proof.runtimeDigest===runtimeDigest&&
+   proof.gatewayRevision===gatewayRevision&&proof.host===host,'FIXED_GATEWAY_PROOF_MISMATCH');
+  return proof;
+ }
+ return Object.freeze({
+  fixedHostname:host,
+  matchesRuntime:key=>key===runtimeKey,
+  async readEndpoint(scope){
+   if(scope.runtimeKey!==runtimeKey||scope.campaignRunId!==campaignRunId||scope.releaseId!==releaseId)return null;
+   await observe();
+   return endpoint;
+  },
+  async verifyGateway({host:requested,runtime}){
+   need(requested===host&&runtime?.runtimeKey===runtimeKey&&runtime.campaignRunId===campaignRunId&&
+    runtime.releaseId===releaseId&&hash(runtime)===runtimeDigest,'FIXED_GATEWAY_RUNTIME_MISMATCH');
+   const proof=await observe();
+   need(proof.routeRevision===routeRevision(runtime,host,gatewayRevision),'FIXED_GATEWAY_REVISION_MISMATCH');
+   return gatewayRevision;
+  },
+ });
+}
+function readFixedProof({host,address,port,caFile}){
+ return new Promise((resolve,reject)=>{
+  const req=httpsRequest({hostname:address,port,servername:host,ca:readFileSync(caFile),
+   rejectUnauthorized:true,agent:false,path:'/.well-known/fedops-flower-proof',
+   headers:{host,accept:'application/json'},signal:AbortSignal.timeout(1200)},res=>{
+   let size=0;
+   const chunks=[];
+   if(res.statusCode!==200){res.resume();reject(Error('FLOWER_JOIN_FIXED_GATEWAY_UNAVAILABLE'));return;}
+   res.on('data',chunk=>{
+    size+=chunk.length;
+    if(size>4096)req.destroy(Error('FLOWER_JOIN_FIXED_GATEWAY_PROOF_TOO_LARGE'));
+    else chunks.push(chunk);
+   });
+   res.once('error',reject);
+   res.once('end',()=>{
+    try{resolve(JSON.parse(Buffer.concat(chunks).toString('utf8')));}catch(error){reject(error);}
+   });
+  });
+  req.once('error',reject);
+  req.end();
+ });
+}
