@@ -6,7 +6,7 @@ FedOps publishes federated tasks, runs training campaigns, aggregates client con
 | --- | --- | --- |
 | FedOps-Platform | Task and release registry, owner Web console, campaign control, Worker management, artifact storage and gateway | `services/web/{client,server}`, `services/registry`, `services/server/server_manager`, `charts/fedops` |
 | FedOps-AgentStudio | Python workspace, validation, FL participation and Android conversion | `apps/studio-web`, `services/studio-api`, `services/studio-runtime` |
-| FedOps-AgentEdge | Android device model installation, local data preparation, native training, participation and inference | `SBA` (AgentEdge) and `HealthCollector` (optional independent data provider) |
+| FedOps-AgentEdge | Android device model installation, local data preparation, native training, participation and inference | `AgentEdge` and `HealthCollector` (optional independent data provider) |
 
 ## Build and run
 
